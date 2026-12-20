@@ -1,0 +1,17 @@
+{
+  "name": "alertforest",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:mobile": "npm run start -w @alertforest/mobile",
+    "dev:admin": "npm run dev -w @alertforest/admin",
+    "dev:api": "npm run dev -w @alertforest/api",
+    "build:admin": "npm run build -w @alertforest/admin",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build:shared": "npm run build -w @alertforest/shared"
+  }
+}

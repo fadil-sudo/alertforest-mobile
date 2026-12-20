@@ -1,0 +1,1954 @@
+{
+ "styles": {
+  "paint": [
+   {
+    "name": "Forest Green (Primary)",
+    "paints": [
+     "#064E3B"
+    ]
+   },
+   {
+    "name": "Leaf  Green (Secondary)",
+    "paints": [
+     "#15803D"
+    ]
+   },
+   {
+    "name": "Alert",
+    "paints": [
+     "#FF6B00"
+    ]
+   },
+   {
+    "name": "Warning",
+    "paints": [
+     "#FFB800"
+    ]
+   },
+   {
+    "name": "Critical",
+    "paints": [
+     "#E52421"
+    ]
+   },
+   {
+    "name": "Surface",
+    "paints": [
+     "#F4F3ED"
+    ]
+   },
+   {
+    "name": "30",
+    "paints": [
+     "#E5E7EB"
+    ]
+   },
+   {
+    "name": "Secondary Neutral",
+    "paints": [
+     "#647488"
+    ]
+   },
+   {
+    "name": "Background",
+    "paints": [
+     "#081F17"
+    ]
+   },
+   {
+    "name": "Text",
+    "paints": [
+     "#17211D"
+    ]
+   },
+   {
+    "name": "Background Putih",
+    "paints": [
+     "#E7F3EC"
+    ]
+   }
+  ],
+  "text": [
+   {
+    "name": "INTER",
+    "font": {
+     "family": "Inter",
+     "style": "Regular",
+     "variationSettings": {
+      "slnt": 0,
+      "wght": 400
+     }
+    },
+    "size": 12,
+    "lineHeight": {
+     "unit": "AUTO"
+    },
+    "letterSpacing": {
+     "unit": "PERCENT",
+     "value": 0
+    }
+   },
+   {
+    "name": "PLUS JAKARTA SANS",
+    "font": {
+     "family": "Plus Jakarta Sans",
+     "style": "Bold",
+     "variationSettings": {
+      "wght": 700
+     }
+    },
+    "size": 10,
+    "lineHeight": {
+     "unit": "AUTO"
+    },
+    "letterSpacing": {
+     "unit": "PERCENT",
+     "value": 0
+    }
+   },
+   {
+    "name": "IBM PLEX SANS",
+    "font": {
+     "family": "IBM Plex Sans",
+     "style": "SemiBold",
+     "variationSettings": {
+      "wdth": 100,
+      "wght": 600
+     }
+    },
+    "size": 14,
+    "lineHeight": {
+     "unit": "AUTO"
+    },
+    "letterSpacing": {
+     "unit": "PERCENT",
+     "value": 0
+    }
+   },
+   {
+    "name": "Education / Body / 12 Bold",
+    "font": {
+     "family": "Inter",
+     "style": "Bold",
+     "variationSettings": {
+      "slnt": 0,
+      "wght": 700
+     }
+    },
+    "size": 12,
+    "lineHeight": {
+     "unit": "PIXELS",
+     "value": 20
+    },
+    "letterSpacing": {
+     "unit": "PERCENT",
+     "value": 0
+    }
+   },
+   {
+    "name": "Education / Body / 13 Regular",
+    "font": {
+     "family": "Inter",
+     "style": "Regular",
+     "variationSettings": {
+      "slnt": 0,
+      "wght": 400
+     }
+    },
+    "size": 13,
+    "lineHeight": {
+     "unit": "PIXELS",
+     "value": 20
+    },
+    "letterSpacing": {
+     "unit": "PERCENT",
+     "value": 0
+    }
+   },
+   {
+    "name": "Education/Body/13 Semi Bold",
+    "font": {
+     "family": "Inter",
+     "style": "Semi Bold",
+     "variationSettings": {
+      "slnt": 0,
+      "wght": 600
+     }
+    },
+    "size": 14,
+    "lineHeight": {
+     "unit": "PIXELS",
+     "value": 20
+    },
+    "letterSpacing": {
+     "unit": "PERCENT",
+     "value": 0
+    }
+   },
+   {
+    "name": "Education / Body / 12 Semi Bold",
+    "font": {
+     "family": "Inter",
+     "style": "Semi Bold",
+     "variationSettings": {
+      "slnt": 0,
+      "wght": 600
+     }
+    },
+    "size": 12,
+    "lineHeight": {
+     "unit": "PIXELS",
+     "value": 20
+    },
+    "letterSpacing": {
+     "unit": "PERCENT",
+     "value": 0
+    }
+   },
+   {
+    "name": "Education / Heading / 15 Semi Bold",
+    "font": {
+     "family": "Inter",
+     "style": "Semi Bold",
+     "variationSettings": {
+      "slnt": 0,
+      "wght": 600
+     }
+    },
+    "size": 15,
+    "lineHeight": {
+     "unit": "PIXELS",
+     "value": 22
+    },
+    "letterSpacing": {
+     "unit": "PERCENT",
+     "value": 0
+    }
+   },
+   {
+    "name": "Education / Heading / 22 Regular",
+    "font": {
+     "family": "Inter",
+     "style": "Regular",
+     "variationSettings": {
+      "slnt": 0,
+      "wght": 400
+     }
+    },
+    "size": 22,
+    "lineHeight": {
+     "unit": "PIXELS",
+     "value": 22
+    },
+    "letterSpacing": {
+     "unit": "PERCENT",
+     "value": 0
+    }
+   },
+   {
+    "name": "Education / Heading / 14 Semi Bold",
+    "font": {
+     "family": "Inter",
+     "style": "Semi Bold",
+     "variationSettings": {
+      "slnt": 0,
+      "wght": 600
+     }
+    },
+    "size": 14,
+    "lineHeight": {
+     "unit": "PIXELS",
+     "value": 22
+    },
+    "letterSpacing": {
+     "unit": "PERCENT",
+     "value": 0
+    }
+   },
+   {
+    "name": "Education / Label / 11 Regular",
+    "font": {
+     "family": "Inter",
+     "style": "Regular",
+     "variationSettings": {
+      "slnt": 0,
+      "wght": 400
+     }
+    },
+    "size": 11,
+    "lineHeight": {
+     "unit": "PIXELS",
+     "value": 20
+    },
+    "letterSpacing": {
+     "unit": "PERCENT",
+     "value": 0
+    }
+   },
+   {
+    "name": "Education / Label / 9 Bold",
+    "font": {
+     "family": "Inter",
+     "style": "Bold",
+     "variationSettings": {
+      "slnt": 0,
+      "wght": 700
+     }
+    },
+    "size": 9,
+    "lineHeight": {
+     "unit": "PIXELS",
+     "value": 20
+    },
+    "letterSpacing": {
+     "unit": "PERCENT",
+     "value": 0
+    }
+   },
+   {
+    "name": "Education / Label / 8 Bold",
+    "font": {
+     "family": "Inter",
+     "style": "Bold",
+     "variationSettings": {
+      "slnt": 0,
+      "wght": 700
+     }
+    },
+    "size": 8,
+    "lineHeight": {
+     "unit": "PIXELS",
+     "value": 20
+    },
+    "letterSpacing": {
+     "unit": "PERCENT",
+     "value": 0
+    }
+   },
+   {
+    "name": "Education / Label / 10 Regular",
+    "font": {
+     "family": "Inter",
+     "style": "Regular",
+     "variationSettings": {
+      "slnt": 0,
+      "wght": 400
+     }
+    },
+    "size": 10,
+    "lineHeight": {
+     "unit": "PIXELS",
+     "value": 20
+    },
+    "letterSpacing": {
+     "unit": "PERCENT",
+     "value": 0
+    }
+   }
+  ],
+  "effect": [],
+  "grid": []
+ },
+ "pages": {
+  "Design System": {
+   "nodes": 1283,
+   "types": {
+    "TEXT": 436,
+    "RECTANGLE": 278,
+    "FRAME": 104,
+    "GROUP": 150,
+    "VECTOR": 177,
+    "ELLIPSE": 75,
+    "INSTANCE": 23,
+    "LINE": 13,
+    "POLYGON": 7,
+    "COMPONENT": 18,
+    "COMPONENT_SET": 1,
+    "SLICE": 1
+   }
+  },
+  "AlertForest FInal": {
+   "nodes": 14429,
+   "types": {
+    "SECTION": 9,
+    "FRAME": 8062,
+    "VECTOR": 2120,
+    "TEXT": 2784,
+    "RECTANGLE": 899,
+    "GROUP": 288,
+    "COMPONENT": 76,
+    "INSTANCE": 119,
+    "COMPONENT_SET": 32,
+    "POLYGON": 13,
+    "ELLIPSE": 27
+   }
+  },
+  "Mockup Project": {
+   "nodes": 5317,
+   "types": {
+    "RECTANGLE": 287,
+    "FRAME": 3409,
+    "TEXT": 1053,
+    "VECTOR": 567,
+    "GROUP": 1
+   }
+  }
+ },
+ "fonts": {
+  "Inter / Regular": 479,
+  "Inter / Semi Bold": 684,
+  "Inter / Bold": 593,
+  "Inter / Medium": 105,
+  "Plus Jakarta Sans / SemiBold": 317,
+  "IBM Plex Sans / SemiBold": 27,
+  "Inclusive Sans / Medium": 18,
+  "Inter / Extra Bold": 32,
+  "Plus Jakarta Sans / Bold": 324,
+  "Plus Jakarta Sans / Medium": 157,
+  "Plus Jakarta Sans / ExtraBold": 25,
+  "Plus Jakarta Sans / Regular": 211,
+  "Space Grotesk / Bold": 12,
+  "IBM Plex Sans / Medium": 11,
+  "IBM Plex Sans / Regular": 14,
+  "IBM Plex Sans / Bold": 73,
+  "DM Sans / SemiBold": 54,
+  "Space Grotesk / Medium": 3,
+  "DM Sans / Regular": 9,
+  "Inter / Black": 1,
+  "Liberation Serif / Regular": 1,
+  "Liberation Sans / Bold": 5,
+  "SF Pro / Ultralight": 2,
+  "SF Pro / Regular": 2,
+  "Plus Jakarta Sans / Light": 1,
+  "DM Sans / Bold": 2,
+  "Inter / Italic": 3,
+  "Liberation Mono / Regular": 2,
+  "SF Pro / Semibold": 1
+ },
+ "fontSizes": {
+  "5": 2,
+  "6": 6,
+  "7": 11,
+  "8": 117,
+  "9": 55,
+  "10": 326,
+  "11": 553,
+  "12": 775,
+  "13": 288,
+  "14": 210,
+  "15": 214,
+  "16": 196,
+  "17": 9,
+  "18": 128,
+  "20": 83,
+  "22": 6,
+  "24": 97,
+  "26": 2,
+  "28": 19,
+  "32": 9,
+  "34": 1,
+  "36": 3,
+  "40": 3,
+  "48": 6,
+  "64": 11,
+  "100": 2,
+  "128": 5,
+  "17.600000381469727": 1,
+  "9.454545021057129": 1,
+  "8.509090423583984": 3,
+  "8.981818199157715": 1,
+  "7.090909004211426": 2,
+  "7.563636302947998": 1,
+  "6.6181817054748535": 1,
+  "6.5": 3,
+  "8.904000282287598": 4,
+  "10.387999534606934": 4,
+  "8.409333229064941": 2,
+  "7.914666652679443": 2,
+  "7.914668083190918": 2,
+  "7.42000150680542": 2,
+  "7.420003414154053": 2,
+  "10.291666984558105": 8,
+  "9.749998092651367": 8,
+  "9.208333969116211": 24,
+  "9.75": 8,
+  "13.5": 1,
+  "14.5": 1
+ },
+ "colors": {
+  "#000000": 493,
+  "#FFFFFF": 1577,
+  "#EDEDED": 17,
+  "#F6F8F4": 5,
+  "#C83D42": 2,
+  "#EF6C00": 2,
+  "#F59E0B": 20,
+  "#287A59": 2,
+  "#BDCDAA": 6,
+  "#173F35": 69,
+  "#FEF7FF": 1,
+  "#E8BD42": 1,
+  "#278A59": 1,
+  "#CC0000": 4,
+  "#25332E": 1,
+  "#D9D9D9": 23,
+  "#C7C5C5": 6,
+  "#E7E0EC": 1,
+  "#DEDEDE": 3,
+  "#064E3B": 700,
+  "#15803D": 72,
+  "#FFB800": 17,
+  "#E52421": 35,
+  "#F4F3ED": 36,
+  "#E5E7EB": 5,
+  "#647488": 8,
+  "#17211D": 271,
+  "#0B1F17": 3,
+  "#E7F3EC": 162,
+  "#FF6B00": 13,
+  "#B1D6A8": 3,
+  "#79B070": 3,
+  "#63A665": 3,
+  "#509655": 3,
+  "#1E8743": 20,
+  "#097639": 3,
+  "#C5E5CF": 6,
+  "#B8B5B5": 3,
+  "#E6F2EB": 3,
+  "#CFE8D9": 3,
+  "#96CBA6": 3,
+  "#FBF4BB": 3,
+  "#FFCDA9": 3,
+  "#FFBABB": 6,
+  "#F6BE2C": 1,
+  "#FF0033": 4,
+  "#D3171D": 3,
+  "#CCCCCC": 3,
+  "#676A69": 6,
+  "#E5E5E5": 3,
+  "#F7F7F7": 9,
+  "#0C3023": 1,
+  "#F5F5F5": 6,
+  "#081F17": 5,
+  "#EDFDF5": 2,
+  "#A0F0C8": 1,
+  "#FF7D1F": 1,
+  "#00261E": 54,
+  "#414845": 54,
+  "#414844": 76,
+  "#123D32": 7,
+  "#85F8CC": 11,
+  "#6E1F1A": 1,
+  "#FF9D8A": 3,
+  "#5A3806": 1,
+  "#FFB84D": 3,
+  "#2C3A33": 1,
+  "#A8C7A0": 3,
+  "#006C50": 32,
+  "#131E1A": 12,
+  "#E4F1EA": 13,
+  "#002116": 1,
+  "#EAF7F0": 19,
+  "#BA1A1A": 81,
+  "#173B2E": 272,
+  "#141E18": 47,
+  "#FFDAD6": 22,
+  "#93000A": 29,
+  "#ECEFEA": 4,
+  "#004527": 22,
+  "#F7FAF5": 4,
+  "#181C1A": 46,
+  "#DFEBE5": 10,
+  "#006855": 483,
+  "#D9E5DF": 6,
+  "#717975": 1,
+  "#007355": 2,
+  "#F8F9FF": 79,
+  "#4C5E83": 97,
+  "#E5EEFF": 61,
+  "#0B1C30": 235,
+  "#3E4945": 299,
+  "#BFD2FD": 28,
+  "#475A7E": 15,
+  "#90F5D8": 27,
+  "#EFF4FF": 66,
+  "#01846C": 22,
+  "#D7383A": 11,
+  "#B41D25": 69,
+  "#002019": 9,
+  "#D7E2FF": 1,
+  "#DCE9FF": 31,
+  "#6E7A75": 18,
+  "#BDC9C4": 10,
+  "#005141": 2,
+  "#CBDBF5": 6,
+  "#F4FFF9": 5,
+  "#34476A": 12,
+  "#D3E4FE": 7,
+  "#FFF7ED": 4,
+  "#FEF3C7": 8,
+  "#B45309": 10,
+  "#78350F": 7,
+  "#92400E": 2,
+  "#451A03": 4,
+  "#EAF1FB": 1,
+  "#DCE9FE": 1,
+  "#D8E5F8": 1,
+  "#DC2626": 33,
+  "#991B1B": 3,
+  "#475569": 19,
+  "#3B82F6": 5,
+  "#1D4ED8": 2,
+  "#EF4444": 10,
+  "#FEF2F2": 9,
+  "#F4F3F0": 3,
+  "#E9E7E1": 1,
+  "#ECEAE4": 1,
+  "#C5E8C8": 1,
+  "#D4EBD0": 1,
+  "#D8EED6": 1,
+  "#CBE8C9": 1,
+  "#AADAFF": 1,
+  "#E4E0D7": 4,
+  "#DEDAD1": 3,
+  "#B8D5CD": 1,
+  "#E0F2ED": 1,
+  "#705417": 2,
+  "#78716C": 2,
+  "#1A73E8": 36,
+  "#202124": 1,
+  "#5F6368": 7,
+  "#70757A": 1,
+  "#EDEAE2": 2,
+  "#EAE6DC": 2,
+  "#C5E3F6": 2,
+  "#D2ECC9": 4,
+  "#DAF2D3": 2,
+  "#D4EED0": 2,
+  "#D93025": 2,
+  "#33691E": 4,
+  "#B06000": 2,
+  "#E8ECE9": 18,
+  "#F2EFE9": 8,
+  "#DCFCE7": 16,
+  "#E8F5E9": 16,
+  "#E9ECEF": 81,
+  "#F8F9FA": 32,
+  "#1E293B": 38,
+  "#64748B": 57,
+  "#059669": 15,
+  "#2563EB": 12,
+  "#FFFDFD": 1,
+  "#FDE047": 2,
+  "#FEF08A": 2,
+  "#FBBF24": 2,
+  "#FFD54F": 6,
+  "#B91C1C": 11,
+  "#CBD7E6": 2,
+  "#FFFBFF": 5,
+  "#83FC8E": 1,
+  "#404943": 107,
+  "#135438": 12,
+  "#E1EBE4": 5,
+  "#552600": 2,
+  "#DBE5DE": 2,
+  "#151D1A": 16,
+  "#707972": 16,
+  "#B0F1CB": 4,
+  "#773800": 1,
+  "#FFDCC7": 9,
+  "#80F98B": 2,
+  "#007327": 2,
+  "#003C25": 8,
+  "#002112": 1,
+  "#ECF6EF": 2,
+  "#E6F0EA": 41,
+  "#88C7A3": 1,
+  "#C0C9C1": 9,
+  "#003321": 41,
+  "#DEE2E6": 9,
+  "#F9F4F4": 10,
+  "#20C57D": 5,
+  "#723600": 7,
+  "#8BF7C6": 4,
+  "#B8EFD0": 2,
+  "#164B35": 4,
+  "#88F4C3": 29,
+  "#00714E": 42,
+  "#6FDAAB": 2,
+  "#006C4B": 45,
+  "#E0F2E7": 9,
+  "#101E18": 46,
+  "#FFDBCC": 2,
+  "#732D00": 1,
+  "#E6F8ED": 30,
+  "#D2E9C8": 6,
+  "#394C34": 3,
+  "#00251A": 7,
+  "#805602": 16,
+  "#1B1C19": 69,
+  "#C4EBD8": 5,
+  "#F5F3EE": 16,
+  "#FEC56E": 5,
+  "#775000": 5,
+  "#334155": 102,
+  "#2E7D32": 33,
+  "#D97706": 6,
+  "#F2F9EF": 2,
+  "#404942": 38,
+  "#EEF3F1": 1,
+  "#FFDDB0": 6,
+  "#281800": 2,
+  "#FFFCEF": 1,
+  "#FEF7DB": 1,
+  "#F0EEE8": 4,
+  "#FBF9F3": 6,
+  "#EAE8E2": 2,
+  "#FEE2E2": 3,
+  "#933200": 8,
+  "#707971": 9,
+  "#E6E9E4": 5,
+  "#F1F4EF": 12,
+  "#1B6D24": 3,
+  "#AEF2C4": 9,
+  "#002110": 9,
+  "#BA4B1A": 1,
+  "#121D26": 6,
+  "#F8F8F8": 4,
+  "#6C2300": 2,
+  "#FFCDF1": 2,
+  "#94A3B8": 13,
+  "#0F172A": 20,
+  "#FFF1EB": 1,
+  "#C1C1C1": 1,
+  "#5C665F": 13,
+  "#3F7958": 5,
+  "#E8EEE5": 3,
+  "#FAF8F2": 7,
+  "#C66A32": 2,
+  "#F3F6F1": 1,
+  "#EBF1E8": 1,
+  "#E0EADF": 1,
+  "#D4E3D2": 1,
+  "#B3261E": 1,
+  "#4A5550": 2,
+  "#F9E2E0": 1,
+  "#14221B": 1,
+  "#4F5D56": 4,
+  "#1A241E": 1,
+  "#F8F9F8": 14,
+  "#E2E8F0": 5,
+  "#4B6358": 2,
+  "#3D5A50": 1,
+  "#E5EDE9": 1,
+  "#4A685B": 1,
+  "#0A3622": 1,
+  "#29322E": 1,
+  "#E9F3EC": 2,
+  "#006E25": 1,
+  "#311300": 4,
+  "#F2FCF5": 12,
+  "#ECFEF3": 10,
+  "#9CA3AF": 4,
+  "#717973": 6,
+  "#DBECE2": 2,
+  "#047857": 22,
+  "#F8FAFC": 10,
+  "#ECFDF5": 9,
+  "#FFEDD5": 3,
+  "#EA580C": 6,
+  "#6EE7B7": 3,
+  "#F97316": 3,
+  "#9A3412": 3,
+  "#065F46": 7,
+  "#FFFBEB": 3,
+  "#F1F5F9": 11,
+  "#C2410C": 3,
+  "#CBD5E1": 6,
+  "#00362A": 7,
+  "#BFC9C3": 2,
+  "#131B2E": 27,
+  "#A83900": 5,
+  "#404945": 20,
+  "#F2F3FF": 7,
+  "#134E3F": 6,
+  "#B5EFDA": 2,
+  "#D1FAE5": 1,
+  "#EFF6FF": 1,
+  "#FCD34D": 2,
+  "#450A0A": 1,
+  "#FDE68A": 1,
+  "#0284C7": 1,
+  "#E11D48": 2,
+  "#FFF1F2": 2,
+  "#BE123C": 2,
+  "#F0F9FF": 1,
+  "#0369A1": 1,
+  "#083E30": 1,
+  "#60A5FA": 1,
+  "#707975": 9,
+  "#FC6018": 5,
+  "#DAE2FD": 3,
+  "#E2E7FF": 1,
+  "#EAEDFF": 2,
+  "#191515": 1
+ },
+ "radii": {
+  "1": 4,
+  "2": 12,
+  "3": 65,
+  "4": 81,
+  "5": 66,
+  "6": 47,
+  "7": 10,
+  "8": 443,
+  "10": 159,
+  "12": 446,
+  "13": 9,
+  "14": 7,
+  "15": 18,
+  "16": 165,
+  "20": 81,
+  "22": 1,
+  "25": 4,
+  "48": 1,
+  "100": 9,
+  "999": 4,
+  "9999": 1061,
+  "2.948176383972168": 1,
+  "1.5": 50,
+  "13.559322357177734": 1
+ },
+ "spacing": {
+  "gap 0": 5105,
+  "paddingTop 8": 344,
+  "paddingRight 8": 257,
+  "paddingBottom 8": 331,
+  "paddingLeft 8": 363,
+  "gap 10": 93,
+  "paddingTop 16": 267,
+  "paddingRight 32": 12,
+  "paddingBottom 16": 206,
+  "paddingLeft 32": 12,
+  "paddingTop 4": 500,
+  "paddingRight 4": 45,
+  "paddingBottom 4": 207,
+  "paddingLeft 4": 47,
+  "gap 6": 232,
+  "paddingTop 10": 182,
+  "paddingRight 12": 180,
+  "paddingBottom 10": 160,
+  "paddingLeft 12": 172,
+  "gap 8": 520,
+  "paddingRight 10": 253,
+  "paddingBottom 25": 2,
+  "paddingLeft 10": 251,
+  "paddingTop 2": 273,
+  "paddingRight 13.949999809265137": 1,
+  "paddingLeft 13.949999809265137": 1,
+  "paddingRight 11.3100004196167": 1,
+  "paddingLeft 11.3100004196167": 1,
+  "paddingRight 16": 286,
+  "paddingLeft 16": 283,
+  "gap 46.91999816894531": 1,
+  "gap 5.5": 1,
+  "paddingBottom 1.5": 1,
+  "gap 6.010000228881836": 1,
+  "paddingRight 40.22999954223633": 1,
+  "gap 4": 400,
+  "paddingBottom 2": 108,
+  "paddingTop 14": 90,
+  "paddingBottom 14": 85,
+  "paddingTop 9": 1,
+  "paddingRight 14.010000228881836": 1,
+  "paddingLeft 13.979999542236328": 1,
+  "paddingRight 11.890000343322754": 1,
+  "paddingLeft 11.890000343322754": 1,
+  "paddingRight 14.550000190734863": 1,
+  "paddingLeft 14.529999732971191": 1,
+  "paddingRight 14.970000267028809": 1,
+  "paddingLeft 14.949999809265137": 1,
+  "paddingRight 6.230000019073486": 1,
+  "gap 12": 200,
+  "gap -1": 2,
+  "gap 2": 67,
+  "paddingLeft 7.949999809265137": 1,
+  "paddingLeft 19.860000610351562": 1,
+  "paddingRight 72.93000030517578": 1,
+  "gap 209.6699981689453": 50,
+  "paddingTop 1": 60,
+  "paddingRight 1": 50,
+  "paddingBottom 1": 57,
+  "paddingLeft 1": 50,
+  "paddingRight 23.739999771118164": 3,
+  "paddingLeft 23.729999542236328": 3,
+  "paddingRight 28.6299991607666": 1,
+  "paddingLeft 28.6200008392334": 1,
+  "paddingRight 18.18000030517578": 1,
+  "paddingLeft 18.170000076293945": 1,
+  "paddingRight 25.030000686645508": 1,
+  "paddingRight 34.40999984741211": 1,
+  "gap 114": 1,
+  "paddingTop 12": 103,
+  "paddingBottom 12": 81,
+  "gap 31.969999313354492": 1,
+  "paddingRight 14": 96,
+  "paddingLeft 14": 96,
+  "gap 0.5": 6,
+  "paddingTop 1.5": 13,
+  "paddingRight 9.829999923706055": 1,
+  "paddingLeft 9.8100004196167": 1,
+  "paddingRight 6": 17,
+  "paddingLeft 6": 19,
+  "paddingRight 24.309999465942383": 1,
+  "paddingLeft 24.309999465942383": 1,
+  "gap 81.55000305175781": 3,
+  "gap 81.86000061035156": 1,
+  "gap 44.529998779296875": 1,
+  "gap 3.990000009536743": 31,
+  "gap 49.29999923706055": 2,
+  "gap 91.61000061035156": 2,
+  "gap 38.099998474121094": 2,
+  "gap -0.5": 2,
+  "paddingTop 64": 25,
+  "paddingBottom 128": 3,
+  "gap 100.08000183105469": 1,
+  "paddingRight 20": 122,
+  "paddingLeft 20": 134,
+  "paddingTop 24": 36,
+  "paddingRight 24": 33,
+  "paddingBottom 24": 26,
+  "paddingLeft 24": 36,
+  "gap 3.5": 2,
+  "paddingTop 6": 55,
+  "paddingBottom 6": 77,
+  "gap 41.779998779296875": 2,
+  "gap 12.34000015258789": 2,
+  "gap 16": 130,
+  "gap 2.842170943040401e-14": 4,
+  "paddingRight 13.979999542236328": 2,
+  "paddingRight 29.079999923706055": 1,
+  "gap 40.59000015258789": 2,
+  "gap 3.690000057220459": 2,
+  "gap 38.75": 2,
+  "gap 61.52000045776367": 2,
+  "gap 74.69999694824219": 2,
+  "gap 61.25": 2,
+  "gap 92.22000122070312": 2,
+  "gap 65.44999694824219": 2,
+  "gap 3.184999942779541": 1,
+  "paddingTop 13": 10,
+  "paddingBottom 13": 13,
+  "paddingRight 6.75": 4,
+  "paddingTop 80": 6,
+  "paddingBottom 96": 4,
+  "gap -0.5899999737739563": 1,
+  "paddingLeft 0.009999999776482582": 1,
+  "paddingTop 3": 9,
+  "paddingBottom 3": 3,
+  "paddingRight 13": 1,
+  "paddingLeft 13": 1,
+  "paddingBottom 32": 11,
+  "gap 29.1299991607666": 3,
+  "gap 51.54999923706055": 4,
+  "gap 3": 10,
+  "paddingRight 1.9500000476837158": 1,
+  "paddingRight 8.079999923706055": 1,
+  "paddingRight 19.65999984741211": 1,
+  "paddingTop 15.5": 1,
+  "gap 70.75": 3,
+  "gap 40.7400016784668": 1,
+  "paddingRight 12.75": 1,
+  "gap 69.02999877929688": 3,
+  "gap 45.380001068115234": 1,
+  "paddingRight 9.130000114440918": 1,
+  "paddingTop 13.5": 5,
+  "paddingBottom 14.5": 3,
+  "paddingRight 10.479999542236328": 3,
+  "gap 36.20000076293945": 2,
+  "paddingRight 7.619999885559082": 1,
+  "paddingLeft 7.610000133514404": 1,
+  "paddingTop 5": 7,
+  "paddingBottom 5": 9,
+  "paddingRight 2.2699999809265137": 1,
+  "gap 4.002098083496094": 1,
+  "gap 4.269999980926514": 1,
+  "paddingLeft 6.272078037261963": 1,
+  "paddingRight 0.6100000143051147": 1,
+  "gap 1.25": 1,
+  "paddingTop 17": 1,
+  "paddingBottom 17": 1,
+  "paddingRight 48.5": 1,
+  "paddingTop 3.065000057220459": 2,
+  "paddingRight 1.3899999856948853": 2,
+  "paddingLeft 1.3799999952316284": 2,
+  "gap 6.03000020980835": 6,
+  "gap 32.68000030517578": 4,
+  "paddingRight 12.079999923706055": 2,
+  "paddingLeft 12.079999923706055": 2,
+  "gap 3.25": 2,
+  "paddingRight 18.700000762939453": 4,
+  "paddingRight 39.75": 6,
+  "paddingLeft 39.75": 6,
+  "paddingTop 15": 9,
+  "paddingBottom 15": 11,
+  "paddingBottom 40": 3,
+  "paddingRight 79.22000122070312": 1,
+  "paddingRight 21.65999984741211": 1,
+  "paddingTop 3.190000057220459": 1,
+  "paddingRight 6.71999979019165": 2,
+  "gap -17": 2,
+  "paddingRight 23.6299991607666": 2,
+  "paddingRight 26.920000076293945": 2,
+  "paddingTop 20": 21,
+  "paddingBottom 20": 20,
+  "gap 3.200000047683716": 2,
+  "gap 71.55999755859375": 2,
+  "paddingTop 0.800000011920929": 2,
+  "paddingBottom 12.800000190734863": 2,
+  "paddingRight 21.549999237060547": 1,
+  "paddingLeft 21.549999237060547": 1,
+  "gap 65.5": 1,
+  "paddingRight 19.280000686645508": 1,
+  "paddingLeft 19.270000457763672": 1,
+  "gap 1.125": 1,
+  "paddingRight 3.809999942779541": 1,
+  "paddingRight 30.809999465942383": 1,
+  "gap 37.720001220703125": 2,
+  "gap 45.02000045776367": 2,
+  "paddingBottom 0.5600000023841858": 2,
+  "gap 73.91000366210938": 2,
+  "paddingRight 6.869999885559082": 2,
+  "gap 38.66999816894531": 2,
+  "paddingRight 31.5": 2,
+  "paddingLeft 31.479999542236328": 2,
+  "paddingRight 7.409999847412109": 2,
+  "paddingLeft 7.409999847412109": 2,
+  "gap -11": 1,
+  "gap -0.800000011920929": 2,
+  "paddingLeft 9.979999542236328": 2,
+  "paddingRight 10.319999694824219": 3,
+  "paddingRight 1.9800000190734863": 3,
+  "paddingRight 11.640000343322754": 3,
+  "gap 32.720001220703125": 1,
+  "paddingRight 4.730000019073486": 1,
+  "gap 37.36000061035156": 2,
+  "paddingRight 1.1100000143051147": 2,
+  "paddingRight 4.46999979019165": 2,
+  "paddingLeft 11.979999542236328": 7,
+  "paddingTop 3.125": 1,
+  "gap 15.989999771118164": 1,
+  "gap 3.0999999046325684": 1,
+  "paddingTop 0.8999999761581421": 1,
+  "paddingBottom 12.890000343322754": 1,
+  "gap -0.9649999737739563": 9,
+  "paddingRight 26.729999542236328": 9,
+  "paddingLeft 1.0294373035430908": 9,
+  "gap -8.489999771118164": 9,
+  "paddingRight 63.5657844543457": 9,
+  "paddingLeft 63.57078552246094": 9,
+  "paddingRight 1.0299999713897705": 9,
+  "gap 23": 1,
+  "paddingRight 15.069999694824219": 10,
+  "paddingLeft 15.050000190734863": 10,
+  "paddingTop 0.875": 10,
+  "paddingBottom 0.7549999952316284": 10,
+  "paddingRight 19.520000457763672": 6,
+  "paddingRight 40.970001220703125": 6,
+  "paddingBottom 26": 1,
+  "paddingRight 35.220001220703125": 13,
+  "paddingRight 15": 10,
+  "paddingLeft 15": 4,
+  "paddingRight 23.5": 4,
+  "paddingRight 2.619999885559082": 4,
+  "paddingRight 14.479999542236328": 6,
+  "paddingRight 16.809999465942383": 6,
+  "paddingRight 10.890000343322754": 6,
+  "paddingRight 28.200000762939453": 1,
+  "gap 1.3134697675704956": 1,
+  "paddingTop 1.7999999523162842": 1,
+  "paddingRight 31.729999542236328": 1,
+  "paddingLeft 3.3076119422912598": 1,
+  "paddingRight 39.22999954223633": 1,
+  "paddingRight 20.5": 1,
+  "paddingRight 22.829999923706055": 1,
+  "paddingRight 21.020000457763672": 1,
+  "paddingRight 16.90999984741211": 1,
+  "gap 14": 62,
+  "gap 21.989999771118164": 1,
+  "gap 90.91000366210938": 1,
+  "paddingRight 6.5": 1,
+  "gap 124.2300033569336": 1,
+  "paddingBottom 0.75": 2,
+  "gap 269.6199951171875": 20,
+  "gap 81.33000183105469": 1,
+  "gap 119.12000274658203": 1,
+  "gap 108.43000030517578": 1,
+  "paddingBottom 36": 4,
+  "gap 3.299999952316284": 4,
+  "paddingTop 2.700000047683716": 4,
+  "gap 82.91000366210938": 2,
+  "gap 31.25": 2,
+  "paddingRight 10.40999984741211": 2,
+  "gap 95.66999816894531": 3,
+  "gap 7.989999771118164": 7,
+  "gap 62.63999938964844": 3,
+  "paddingRight 2": 3,
+  "paddingLeft 2": 8,
+  "gap 1.5": 11,
+  "paddingRight 13.520000457763672": 2,
+  "paddingLeft 13.5": 2,
+  "gap 141.41000366210938": 2,
+  "gap 66.94999694824219": 2,
+  "gap 40.900001525878906": 2,
+  "gap 89.51000213623047": 3,
+  "gap 54.029998779296875": 3,
+  "gap 5": 3,
+  "gap 72.77999877929688": 3,
+  "gap 52.40999984741211": 3,
+  "gap 75.27999877929688": 3,
+  "gap 14.649999618530273": 3,
+  "paddingTop 3.5": 9,
+  "paddingBottom 4.5": 9,
+  "paddingRight 2.9800000190734863": 3,
+  "paddingRight 36.83000183105469": 3,
+  "paddingRight 52.619998931884766": 3,
+  "gap 222": 2,
+  "paddingRight 65": 2,
+  "paddingLeft 65": 2,
+  "gap 192.5": 1,
+  "paddingTop 18": 4,
+  "gap 48": 1,
+  "gap 80.80000305175781": 1,
+  "paddingRight 36": 2,
+  "paddingLeft 40": 8,
+  "gap 114.04000091552734": 1,
+  "gap 121.36000061035156": 1,
+  "gap 110.72000122070312": 1,
+  "gap 109.80999755859375": 1,
+  "gap 32.400001525878906": 1,
+  "paddingTop 28": 4,
+  "gap 13.25": 1,
+  "paddingTop 128": 1,
+  "paddingTop 32.42190170288086": 1,
+  "gap 94": 1,
+  "gap -1.4210854715202004e-14": 1,
+  "gap 1.0658141036401503e-14": 1,
+  "gap 24.299999237060547": 3,
+  "gap 70.5": 1,
+  "paddingRight 40": 8,
+  "paddingBottom 28": 1,
+  "gap 113.9000015258789": 1,
+  "paddingRight 13.9399995803833": 1,
+  "paddingLeft 13.9399995803833": 1,
+  "paddingRight 48.66999816894531": 1,
+  "paddingRight 19.729999542236328": 1,
+  "paddingRight 43.58000183105469": 1,
+  "paddingRight 137.86000061035156": 1,
+  "paddingLeft 137.86000061035156": 1,
+  "paddingTop 11.75": 1,
+  "paddingRight 78.9800033569336": 1,
+  "paddingBottom 13.25": 1,
+  "paddingLeft 78.97000122070312": 1,
+  "paddingTop 7.25": 1,
+  "paddingRight 68.58000183105469": 1,
+  "paddingBottom 8.75": 1,
+  "paddingLeft 68.55999755859375": 1,
+  "gap 23.040000915527344": 1,
+  "paddingTop 40": 1,
+  "paddingRight 28": 3,
+  "paddingLeft 28": 3,
+  "gap 11.25": 1,
+  "paddingTop 69.62000274658203": 1,
+  "paddingBottom 61.630001068115234": 1,
+  "gap 9.989999771118164": 1,
+  "gap 235.55999755859375": 1,
+  "paddingTop 6.875": 1,
+  "paddingBottom 0.625": 1,
+  "paddingTop 12.845000267028809": 1,
+  "gap -2.842170943040401e-14": 3,
+  "paddingLeft 44": 10,
+  "gap 81.47000122070312": 1,
+  "gap 1": 2,
+  "gap 36.11000061035156": 1,
+  "gap 1.9900000095367432": 4,
+  "gap 97.66000366210938": 1,
+  "gap 78.19000244140625": 1,
+  "gap 24": 4,
+  "paddingBottom 2.5": 11,
+  "paddingRight 67.69999694824219": 2,
+  "paddingRight 38.91999816894531": 2,
+  "paddingBottom 7": 2,
+  "paddingTop 12.5": 12,
+  "paddingBottom 12.5": 6,
+  "paddingRight 44.029998779296875": 2,
+  "paddingRight 27.65999984741211": 2,
+  "gap 1.75": 6,
+  "paddingRight 21.969999313354492": 2,
+  "paddingLeft 21.969999313354492": 2,
+  "paddingRight 18.809999465942383": 2,
+  "paddingBottom 11.75": 4,
+  "paddingLeft 18.799999237060547": 2,
+  "paddingRight 24.639999389648438": 2,
+  "paddingLeft 24.6299991607666": 2,
+  "paddingRight 25.809999465942383": 2,
+  "paddingRight 64": 2,
+  "paddingBottom 13.5": 2,
+  "gap -6.070000171661377": 2,
+  "paddingRight 12.928932189941406": 2,
+  "paddingLeft 12.928932189941406": 2,
+  "paddingRight 28.18000030517578": 2,
+  "paddingLeft 28.170000076293945": 2,
+  "paddingRight 27.90999984741211": 2,
+  "gap 9.970000267028809": 2,
+  "gap 5.989999771118164": 5,
+  "gap 162.6999969482422": 2,
+  "gap 54.38999938964844": 2,
+  "paddingRight 12.239999771118164": 1,
+  "paddingRight 16.170000076293945": 1,
+  "gap 34.16999816894531": 3,
+  "gap 20": 3,
+  "gap 63.72999954223633": 3,
+  "gap 15.850000381469727": 3,
+  "gap 67.11000061035156": 3,
+  "gap 24.889999389648438": 3,
+  "paddingBottom 9": 7,
+  "gap 33.689998626708984": 3,
+  "paddingBottom 8.5": 6,
+  "gap 20.90999984741211": 3,
+  "gap 21.200000762939453": 3,
+  "gap 125.94999694824219": 3,
+  "gap 133.1199951171875": 3,
+  "paddingTop 6.5": 3,
+  "paddingRight 34.79999923706055": 3,
+  "paddingBottom 0.5": 4,
+  "gap 28.540000915527344": 3,
+  "gap 7.5": 6,
+  "paddingBottom 10.5": 6,
+  "gap 145.1699981689453": 3,
+  "gap 45.15999984741211": 2,
+  "paddingLeft 52": 6,
+  "gap 22.3799991607666": 2,
+  "paddingTop 11": 1,
+  "paddingRight 22.270000457763672": 1,
+  "paddingRight 19.329999923706055": 1,
+  "paddingRight 24.09000015258789": 1,
+  "paddingRight 11.300000190734863": 1,
+  "paddingRight 1.590000033378601": 1,
+  "paddingLeft 1.590000033378601": 1,
+  "paddingRight 23.049999237060547": 1,
+  "paddingLeft 23.030000686645508": 1,
+  "paddingRight 39.38999938964844": 1,
+  "paddingLeft 39.38999938964844": 1,
+  "gap 40.34000015258789": 1,
+  "paddingRight 96.33000183105469": 1,
+  "gap 47.810001373291016": 1,
+  "paddingBottom 59": 1,
+  "gap -1.0658141036401503e-14": 1,
+  "paddingTop 0.5": 1,
+  "gap 20.979999542236328": 1,
+  "gap 27.920000076293945": 1,
+  "gap 73.87000274658203": 1,
+  "paddingBottom 30": 1,
+  "gap 16.600000381469727": 1,
+  "gap 1.4210854715202004e-14": 1,
+  "paddingRight 51.400001525878906": 1,
+  "paddingBottom 144": 1,
+  "paddingTop 3.25": 1,
+  "paddingRight 11.460000038146973": 1,
+  "paddingLeft 11.4399995803833": 1,
+  "paddingBottom 26.5": 1
+ },
+ "components": [
+  {
+   "page": "Design System",
+   "id": "469:27",
+   "name": "button",
+   "variants": [
+    "Property 1=Default",
+    "Property 1=Variant2"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Default",
+     "options": [
+      "Default",
+      "Variant2"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2552:1034",
+   "name": "Frame 77",
+   "variants": [
+    "Property 1=Default",
+    "Property 1=Variant2",
+    "Property 1=Variant3"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Default",
+     "options": [
+      "Default",
+      "Variant2",
+      "Variant3"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2552:1041",
+   "name": "Frame 78",
+   "variants": [
+    "Property 1=Default",
+    "Property 1=Variant2",
+    "Property 1=Variant3"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Default",
+     "options": [
+      "Default",
+      "Variant2",
+      "Variant3"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2552:1053",
+   "name": "Frame 79",
+   "variants": [
+    "Property 1=Default",
+    "Property 1=Variant2",
+    "Property 1=Variant3"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Default",
+     "options": [
+      "Default",
+      "Variant2",
+      "Variant3"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2839:1887",
+   "name": "Component 20",
+   "variants": [
+    "Property 1=Frame 86",
+    "Property 1=Frame 85",
+    "Property 1=Frame 84"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Frame 84",
+     "options": [
+      "Frame 86",
+      "Frame 85",
+      "Frame 84"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2526:580",
+   "name": "Understand land",
+   "variants": [
+    "State=Collapsed",
+    "State=Expanded"
+   ],
+   "properties": {
+    "State": {
+     "type": "VARIANT",
+     "default": "Collapsed",
+     "options": [
+      "Expanded",
+      "Collapsed"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2526:1268",
+   "name": "Recognize early",
+   "variants": [
+    "State=Collapsed",
+    "State=Expanded"
+   ],
+   "properties": {
+    "State": {
+     "type": "VARIANT",
+     "default": "Collapsed",
+     "options": [
+      "Expanded",
+      "Collapsed"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2532:1965",
+   "name": "When to stay",
+   "variants": [
+    "State=Collapsed",
+    "State=Expanded"
+   ],
+   "properties": {
+    "State": {
+     "type": "VARIANT",
+     "default": "Collapsed",
+     "options": [
+      "Expanded",
+      "Collapsed"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2532:2006",
+   "name": "When to evacuate",
+   "variants": [
+    "State=Collapsed",
+    "State=Expanded"
+   ],
+   "properties": {
+    "State": {
+     "type": "VARIANT",
+     "default": "Collapsed",
+     "options": [
+      "Expanded",
+      "Collapsed"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2532:2048",
+   "name": "Stay prepared",
+   "variants": [
+    "State=Collapsed",
+    "State=Expanded"
+   ],
+   "properties": {
+    "State": {
+     "type": "VARIANT",
+     "default": "Collapsed",
+     "options": [
+      "Expanded",
+      "Collapsed"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2526:634",
+   "name": "Understanding air pollution",
+   "variants": [
+    "Property 1=Default",
+    "Property 1=Variant2"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Default",
+     "options": [
+      "Variant2",
+      "Default"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2451:325",
+   "name": "01. Apa itu karhutla?",
+   "variants": [
+    "Property 1=Default",
+    "Property 1=Variant2"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Default",
+     "options": [
+      "Default",
+      "Variant2"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2451:465",
+   "name": "02. Penyebab",
+   "variants": [
+    "Property 1=Default",
+    "Property 1=Variant2"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Default",
+     "options": [
+      "Default",
+      "Variant2"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2485:808",
+   "name": "03. Dampak",
+   "variants": [
+    "Property 1=Default",
+    "Property 1=Variant2"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Default",
+     "options": [
+      "Default",
+      "Variant2"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2485:1093",
+   "name": "04. Pencegahan",
+   "variants": [
+    "Property 1=Default",
+    "Property 1=Variant2"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Default",
+     "options": [
+      "Default",
+      "Variant2"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2526:676",
+   "name": "Protect yourself",
+   "variants": [
+    "Property 1=Default",
+    "Property 1=Variant2"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Default",
+     "options": [
+      "Variant2",
+      "Default"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2526:1329",
+   "name": "Clear land",
+   "variants": [
+    "Property 1=Default",
+    "Property 1=Variant2"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Default",
+     "options": [
+      "Variant2",
+      "Default"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2526:757",
+   "name": "Choose mask",
+   "variants": [
+    "Property 1=Default",
+    "Property 1=Variant2"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Default",
+     "options": [
+      "Variant2",
+      "Default"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2526:1369",
+   "name": "Reuse plant",
+   "variants": [
+    "Property 1=Default",
+    "Property 1=Variant2"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Default",
+     "options": [
+      "Variant2",
+      "Default"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2526:930",
+   "name": "Stay informed",
+   "variants": [
+    "Property 1=Default",
+    "Property 1=Variant2"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Default",
+     "options": [
+      "Variant2",
+      "Default"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2526:1410",
+   "name": "Protect crops",
+   "variants": [
+    "Property 1=Default",
+    "Property 1=Variant2"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Default",
+     "options": [
+      "Variant2",
+      "Default"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2229:190",
+   "name": "Component 7",
+   "variants": [
+    "Property 1=Default",
+    "Property 1=Variant2"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Default",
+     "options": [
+      "Default",
+      "Variant2"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2229:254",
+   "name": "isi nama",
+   "variants": [
+    "Property 1=Default",
+    "Property 1=Default"
+   ],
+   "properties": {}
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2465:614",
+   "name": "Component 13",
+   "variants": [
+    "Property 1=Varian 1",
+    "Property 1=New value",
+    "Property 1=Varian Lengkap"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Varian Lengkap",
+     "options": [
+      "Varian 1",
+      "Varian Lengkap",
+      "New value"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2514:1204",
+   "name": "Component 18",
+   "variants": [
+    "Property 1=Selected",
+    "Property 1=Unselected"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Selected",
+     "options": [
+      "Selected",
+      "Unselected"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2514:1191",
+   "name": "Component 17",
+   "variants": [
+    "Property 1=Selected",
+    "Property 1=Unselected"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Selected",
+     "options": [
+      "Selected",
+      "Unselected"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2514:1178",
+   "name": "Component 16",
+   "variants": [
+    "Property 1=Selected",
+    "Property 1=Unselected"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Selected",
+     "options": [
+      "Selected",
+      "Unselected"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2514:1165",
+   "name": "Component 15",
+   "variants": [
+    "Property 1=Selected",
+    "Property 1=Unselected"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Selected",
+     "options": [
+      "Selected",
+      "Unselected"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2514:1121",
+   "name": "Component 14",
+   "variants": [
+    "Property 1=Selected",
+    "Property 1=Unselected"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Selected",
+     "options": [
+      "Selected",
+      "Unselected"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "1960:514",
+   "name": "Search Bar",
+   "variants": [
+    "Property 1=Default",
+    "Property 1=Default",
+    "Property 1=Default",
+    "Property 1=Default"
+   ],
+   "properties": {}
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2019:737",
+   "name": "Component 4",
+   "variants": [
+    "Property 1=Group 107",
+    "Property 1=Button - Selected Administrative Unit Card"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Button - Selected Administrative Unit Card",
+     "options": [
+      "Group 107",
+      "Button - Selected Administrative Unit Card"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2321:313",
+   "name": "Button",
+   "variants": [
+    "Property 1=Default",
+    "Property 1=Variant2"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Default",
+     "options": [
+      "Default",
+      "Variant2"
+     ]
+    }
+   }
+  },
+  {
+   "page": "AlertForest FInal",
+   "id": "2536:2622",
+   "name": "Category Filter Chips (Horizontal Scrollable):margin",
+   "variants": [
+    "Property 1=Default",
+    "Property 1=Variant2",
+    "Property 1=Variant3",
+    "Property 1=Variant4",
+    "Property 1=Variant5",
+    "Property 1=Variant6"
+   ],
+   "properties": {
+    "Property 1": {
+     "type": "VARIANT",
+     "default": "Default",
+     "options": [
+      "Default",
+      "Variant2",
+      "Variant3",
+      "Variant4",
+      "Variant5",
+      "Variant6"
+     ]
+    }
+   }
+  }
+ ],
+ "instances": {
+  "notifications": 1,
+  "Home": 1,
+  "Map pin": 14,
+  "Book open": 1,
+  "add": 1,
+  "Navigation / Map": 2,
+  "Navigation / House_01": 2,
+  "Edit / Add_Plus_Circle": 2,
+  "Interface / Book_Open": 3,
+  "Shape / Shield": 15,
+  "Navigation / Navigation": 2,
+  "Arrow / Chevron_Right": 5,
+  "button": 1,
+  "Component 7": 3,
+  "Frame 77": 1,
+  "Frame 79": 1,
+  "Frame 78": 1,
+  "Component 20": 2,
+  "Component 13": 9,
+  "Component 2": 13,
+  "Button": 7,
+  "Component 4": 1,
+  "Search Bar": 2,
+  "Category Filter Chips (Horizontal Scrollable):margin": 2,
+  "01. Apa itu karhutla?": 1,
+  "Understanding air pollution": 4,
+  "02. Penyebab": 1,
+  "Education Accordion / Penyebab": 3,
+  "03. Dampak": 1,
+  "Education Accordion / Dampak": 3,
+  "04. Pencegahan": 1,
+  "Education Accordion / Pencegahan": 3,
+  "Protect yourself": 1,
+  "Choose mask": 1,
+  "Stay informed": 1,
+  "Recognize early": 1,
+  "When to stay": 1,
+  "When to evacuate": 1,
+  "Stay prepared": 1,
+  "Understand land": 1,
+  "Clear land": 1,
+  "Reuse plant": 1,
+  "Protect crops": 1,
+  "isi nama": 2,
+  "Component 16": 2,
+  "Component 14": 2,
+  "Component 15": 2,
+  "Component 17": 2,
+  "Component 18": 2,
+  "Component 8/Container": 1,
+  "X": 2,
+  "\ud83e\udde9 Status Bar \u203a Time": 1,
+  "\ud83e\udde9 Status Bar \u203a Dynamic Island": 1,
+  "\ud83e\udde9 Status Bar \u203a Cellular Icon": 1,
+  "\ud83e\udde9 Status Bar \u203a Wi-Fi Icon": 1,
+  "\ud83e\udde9 Status Bar \u203a Battery Icon": 1,
+  "Component 5": 2
+ },
+ "images": 162,
+ "imageHashCount": 80
+}

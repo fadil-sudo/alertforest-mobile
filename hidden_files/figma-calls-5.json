@@ -1,0 +1,4 @@
+[
+ {"name":"figma_diagnose","arguments":{"verbose":true}},
+ {"name":"figma_get_variables","arguments":{"verbosity":"standard","format":"full"}}
+]

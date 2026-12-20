@@ -1,0 +1,1 @@
+{"code":"return {fileKey: figma.fileKey, currentPage: {id: figma.currentPage.id, name: figma.currentPage.name, children: figma.currentPage.children.length}, pages: figma.root.children.map(p=>({id:p.id,name:p.name}))};","timeout":30000}

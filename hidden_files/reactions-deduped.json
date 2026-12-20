@@ -1,0 +1,7901 @@
+[
+ {
+  "page": "Design System",
+  "section": null,
+  "screen": {
+   "id": "469:27",
+   "name": "button"
+  },
+  "source": {
+   "id": "469:26",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_HOVER",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "469:28",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "Design System",
+  "section": null,
+  "screen": {
+   "id": "469:31",
+   "name": "Frame 9"
+  },
+  "source": {
+   "id": "473:25",
+   "name": "button",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_HOVER",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "469:28",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "Design System",
+  "section": null,
+  "screen": {
+   "id": "532:26",
+   "name": "coba2"
+  },
+  "source": {
+   "id": "532:55",
+   "name": "Mulai",
+   "type": "TEXT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": null,
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "emergency action guide",
+  "screen": {
+   "id": "1401:2921",
+   "name": "emergency action guide"
+  },
+  "source": {
+   "id": "1401:2938",
+   "name": "Button - Siaga Mode",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1401:3381",
+   "name": "emergency action guide",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.3,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "emergency action guide",
+  "screen": {
+   "id": "1401:2921",
+   "name": "emergency action guide"
+  },
+  "source": {
+   "id": "1401:2940",
+   "name": "Container",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1401:3381",
+   "name": "emergency action guide",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.3,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "emergency action guide",
+  "screen": {
+   "id": "1401:2921",
+   "name": "emergency action guide"
+  },
+  "source": {
+   "id": "1401:2942",
+   "name": "Button - Evakuasi Mode",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1401:3116",
+   "name": "emergency action guide evacuation",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.3,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "emergency action guide",
+  "screen": {
+   "id": "1401:2921",
+   "name": "emergency action guide"
+  },
+  "source": {
+   "id": "1401:2945",
+   "name": "Container",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1401:3116",
+   "name": "emergency action guide evacuation",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.3,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "emergency action guide",
+  "screen": {
+   "id": "1401:2921",
+   "name": "emergency action guide"
+  },
+  "source": {
+   "id": "1401:3110",
+   "name": "Action 2: Citizen Report Button",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1978:532",
+   "name": "Education & Safety Recourse",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "PUSH",
+   "duration": 0.3,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "emergency action guide",
+  "screen": {
+   "id": "1401:3116",
+   "name": "emergency action guide evacuation"
+  },
+  "source": {
+   "id": "1401:3116",
+   "name": "emergency action guide evacuation",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "961:1849",
+   "name": "01 - Evacuation Home",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "emergency action guide",
+  "screen": {
+   "id": "1401:3116",
+   "name": "emergency action guide evacuation"
+  },
+  "source": {
+   "id": "1401:3131",
+   "name": "Container",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1401:2921",
+   "name": "emergency action guide",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "emergency action guide",
+  "screen": {
+   "id": "1401:3116",
+   "name": "emergency action guide evacuation"
+  },
+  "source": {
+   "id": "1401:3135",
+   "name": "Button",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1401:3381",
+   "name": "emergency action guide",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.744255542755127,
+   "easing": "QUICK"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "emergency action guide",
+  "screen": {
+   "id": "1401:3116",
+   "name": "emergency action guide evacuation"
+  },
+  "source": {
+   "id": "1401:3139",
+   "name": "Alert",
+   "type": "TEXT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1401:3381",
+   "name": "emergency action guide",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.744255542755127,
+   "easing": "QUICK"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "emergency action guide",
+  "screen": {
+   "id": "1401:3116",
+   "name": "emergency action guide evacuation"
+  },
+  "source": {
+   "id": "1401:3284",
+   "name": "Container",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "961:1849",
+   "name": "01 - Evacuation Home",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "emergency action guide",
+  "screen": {
+   "id": "1401:3381",
+   "name": "emergency action guide"
+  },
+  "source": {
+   "id": "2456:282",
+   "name": "Icon",
+   "type": "VECTOR"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "2123:672",
+   "name": "emergency action guide",
+   "type": "FRAME"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "emergency action guide",
+  "screen": {
+   "id": "1401:3381",
+   "name": "emergency action guide"
+  },
+  "source": {
+   "id": "1401:3385",
+   "name": "Button",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1401:2921",
+   "name": "emergency action guide",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.3593306839466095,
+   "easing": "BOUNCY"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "emergency action guide",
+  "screen": {
+   "id": "1401:3381",
+   "name": "emergency action guide"
+  },
+  "source": {
+   "id": "1401:3389",
+   "name": "Monitor",
+   "type": "TEXT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1401:2921",
+   "name": "emergency action guide",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.9582165479660034,
+   "easing": "BOUNCY"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "emergency action guide",
+  "screen": {
+   "id": "1401:3381",
+   "name": "emergency action guide"
+  },
+  "source": {
+   "id": "2456:281",
+   "name": "See all",
+   "type": "TEXT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "2123:672",
+   "name": "emergency action guide",
+   "type": "FRAME"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "961:1849",
+   "name": "01 - Evacuation Home"
+  },
+  "source": {
+   "id": "961:1849",
+   "name": "01 - Evacuation Home",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "961:2117",
+   "name": "03 - Safe Point Details",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "961:2117",
+   "name": "03 - Safe Point Details"
+  },
+  "source": {
+   "id": "961:2117",
+   "name": "03 - Safe Point Details",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "961:2433",
+   "name": "02 - Find Safe Points",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "961:2117",
+   "name": "03 - Safe Point Details"
+  },
+  "source": {
+   "id": "961:2409",
+   "name": "Button - Secondary Quick Return Action",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "2115:1100",
+   "name": "HOTSPOTS DETAIL",
+   "type": "FRAME"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "961:2117",
+   "name": "03 - Safe Point Details"
+  },
+  "source": {
+   "id": "961:3381",
+   "name": "Container",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "961:1849",
+   "name": "01 - Evacuation Home",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "961:2433",
+   "name": "02 - Find Safe Points"
+  },
+  "source": {
+   "id": "961:2655",
+   "name": "Link",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1857:436",
+   "name": "05 - Live Evacuation Navigation",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "961:2433",
+   "name": "02 - Find Safe Points"
+  },
+  "source": {
+   "id": "961:2687",
+   "name": "Button",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1986:4058",
+   "name": "02 - Find Safe Points",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "961:2433",
+   "name": "02 - Find Safe Points"
+  },
+  "source": {
+   "id": "961:2732",
+   "name": "Button",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "662:25",
+   "name": "Community Incident Reporting",
+   "type": "FRAME"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "962:3693",
+   "name": "07 - Safety Check"
+  },
+  "source": {
+   "id": "2257:185",
+   "name": "Button - Kembali",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1321:1614",
+   "name": "Html \u2192 Body",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "1857:436",
+   "name": "05 - Live Evacuation Navigation"
+  },
+  "source": {
+   "id": "1857:436",
+   "name": "05 - Live Evacuation Navigation",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1857:693",
+   "name": "05 - Live Evacuation Navigation",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "1857:436",
+   "name": "05 - Live Evacuation Navigation"
+  },
+  "source": {
+   "id": "1857:677",
+   "name": "Container",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1986:4058",
+   "name": "02 - Find Safe Points",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "1986:4058",
+   "name": "02 - Find Safe Points"
+  },
+  "source": {
+   "id": "1986:4058",
+   "name": "02 - Find Safe Points",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "961:2433",
+   "name": "02 - Find Safe Points",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.744255542755127,
+   "easing": "QUICK"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "1857:693",
+   "name": "05 - Live Evacuation Navigation"
+  },
+  "source": {
+   "id": "1857:694",
+   "name": "Main",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1986:3062",
+   "name": "05 - Live Evacuation Navigation",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "1857:693",
+   "name": "05 - Live Evacuation Navigation"
+  },
+  "source": {
+   "id": "1857:861",
+   "name": "Container",
+   "type": "FRAME"
+  },
+  "trigger": "ON_DRAG",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": null,
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.3,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "1857:693",
+   "name": "05 - Live Evacuation Navigation"
+  },
+  "source": {
+   "id": "1857:930",
+   "name": "End Navigation Secondary/Exit Action Button",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1986:3062",
+   "name": "05 - Live Evacuation Navigation",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "1857:693",
+   "name": "05 - Live Evacuation Navigation"
+  },
+  "source": {
+   "id": "1857:940",
+   "name": "Container",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1857:436",
+   "name": "05 - Live Evacuation Navigation",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "1986:3062",
+   "name": "05 - Live Evacuation Navigation"
+  },
+  "source": {
+   "id": "1867:1236",
+   "name": "Main",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1321:1614",
+   "name": "Html \u2192 Body",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "1321:1614",
+   "name": "Html \u2192 Body"
+  },
+  "source": {
+   "id": "1321:1687",
+   "name": "Container",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1321:1841",
+   "name": "Html \u2192 Body",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "1321:1614",
+   "name": "Html \u2192 Body"
+  },
+  "source": {
+   "id": "1321:1738",
+   "name": "Air Quality Comparison Strip at Destination:margin",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1321:1841",
+   "name": "Html \u2192 Body",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "1321:1614",
+   "name": "Html \u2192 Body"
+  },
+  "source": {
+   "id": "1321:1809",
+   "name": "Primary & Secondary Action Buttons (Stacked, Ergonomic Thumb Zone):margin",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "790:802",
+   "name": "Main Dashboard Low",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "1321:1614",
+   "name": "Html \u2192 Body"
+  },
+  "source": {
+   "id": "1321:1822",
+   "name": "Header",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1986:3062",
+   "name": "05 - Live Evacuation Navigation",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "1321:1614",
+   "name": "Html \u2192 Body"
+  },
+  "source": {
+   "id": "1321:1826",
+   "name": "Button - Kembali",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1986:3062",
+   "name": "05 - Live Evacuation Navigation",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "1321:1841",
+   "name": "Html \u2192 Body"
+  },
+  "source": {
+   "id": "1321:1841",
+   "name": "Html \u2192 Body",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1321:1614",
+   "name": "Html \u2192 Body",
+   "type": "FRAME"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "1321:1841",
+   "name": "Html \u2192 Body"
+  },
+  "source": {
+   "id": "1321:1902",
+   "name": "Section - Arrival Details Bento Card",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1321:1614",
+   "name": "Html \u2192 Body",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "1321:1841",
+   "name": "Html \u2192 Body"
+  },
+  "source": {
+   "id": "1321:1965",
+   "name": "Air Quality Comparison Strip at Destination:margin",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "962:3693",
+   "name": "07 - Safety Check",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "1321:1841",
+   "name": "Html \u2192 Body"
+  },
+  "source": {
+   "id": "1321:2036",
+   "name": "Primary & Secondary Action Buttons (Stacked, Ergonomic Thumb Zone):margin",
+   "type": "FRAME"
+  },
+  "trigger": "ON_DRAG",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "790:802",
+   "name": "Main Dashboard Low",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "EVACUATION MODULE REVISI",
+  "screen": {
+   "id": "1321:1841",
+   "name": "Html \u2192 Body"
+  },
+  "source": {
+   "id": "1321:2053",
+   "name": "Button - Kembali",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1321:1614",
+   "name": "Html \u2192 Body",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "662:25",
+   "name": "Community Incident Reporting"
+  },
+  "source": {
+   "id": "664:914",
+   "name": "Main Action Button:margin",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "732:580",
+   "name": "Community Incident Reporting",
+   "type": "FRAME"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "662:25",
+   "name": "Community Incident Reporting"
+  },
+  "source": {
+   "id": "832:198",
+   "name": "Background+Border",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "790:802",
+   "name": "Main Dashboard Low",
+   "type": "FRAME"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "732:580",
+   "name": "Community Incident Reporting"
+  },
+  "source": {
+   "id": "832:202",
+   "name": "Background+Border",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "662:25",
+   "name": "Community Incident Reporting",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "732:580",
+   "name": "Community Incident Reporting"
+  },
+  "source": {
+   "id": "731:191",
+   "name": "Primary CTA Button (Forest green background #135438, high touch target)",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "2081:495",
+   "name": "iPhone 16 - 1",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "732:580",
+   "name": "Community Incident Reporting"
+  },
+  "source": {
+   "id": "731:191",
+   "name": "Primary CTA Button (Forest green background #135438, high touch target)",
+   "type": "FRAME"
+  },
+  "trigger": "ON_DRAG",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "2447:262",
+   "name": "iPhone 16 - 2",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.3,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "732:580",
+   "name": "Community Incident Reporting"
+  },
+  "source": {
+   "id": "2282:211",
+   "name": "Component 7",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2229:191",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "732:580",
+   "name": "Community Incident Reporting"
+  },
+  "source": {
+   "id": "2552:1060",
+   "name": "Frame 77",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2552:1035",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "732:580",
+   "name": "Community Incident Reporting"
+  },
+  "source": {
+   "id": "2552:1068",
+   "name": "Frame 79",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2552:1054",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "732:580",
+   "name": "Community Incident Reporting"
+  },
+  "source": {
+   "id": "2552:1064",
+   "name": "Frame 78",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2552:1042",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "732:580",
+   "name": "Community Incident Reporting"
+  },
+  "source": {
+   "id": "2841:1922",
+   "name": "Component 20",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2839:1885",
+   "name": "Property 1=Frame 85",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "732:580",
+   "name": "Community Incident Reporting"
+  },
+  "source": {
+   "id": "I2841:1922;2839:1689",
+   "name": "Icon",
+   "type": "VECTOR"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": null,
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "2081:495",
+   "name": "iPhone 16 - 1"
+  },
+  "source": {
+   "id": "2081:596",
+   "name": "Button",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "790:802",
+   "name": "Main Dashboard Low",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 0.744255542755127,
+   "easing": "QUICK"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "2081:495",
+   "name": "iPhone 16 - 1"
+  },
+  "source": {
+   "id": "2081:605",
+   "name": "Container",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "732:580",
+   "name": "Community Incident Reporting",
+   "type": "FRAME"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "2447:262",
+   "name": "iPhone 16 - 2"
+  },
+  "source": {
+   "id": "2056:402",
+   "name": "Button",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "662:25",
+   "name": "Community Incident Reporting",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "2552:1034",
+   "name": "Frame 77"
+  },
+  "source": {
+   "id": "2552:1033",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2552:1035",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "2552:1034",
+   "name": "Frame 77"
+  },
+  "source": {
+   "id": "2552:1035",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2552:1072",
+   "name": "Property 1=Variant3",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "2552:1041",
+   "name": "Frame 78"
+  },
+  "source": {
+   "id": "2552:1040",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2552:1042",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "2552:1041",
+   "name": "Frame 78"
+  },
+  "source": {
+   "id": "2552:1042",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2552:1076",
+   "name": "Property 1=Variant3",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "2552:1053",
+   "name": "Frame 79"
+  },
+  "source": {
+   "id": "2552:1052",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2552:1054",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "2552:1053",
+   "name": "Frame 79"
+  },
+  "source": {
+   "id": "2552:1054",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2552:1080",
+   "name": "Property 1=Variant3",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "2839:1887",
+   "name": "Component 20"
+  },
+  "source": {
+   "id": "2841:1956",
+   "name": "Group 172",
+   "type": "GROUP"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2839:1885",
+   "name": "Property 1=Frame 85",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "2839:1887",
+   "name": "Component 20"
+  },
+  "source": {
+   "id": "2839:1777",
+   "name": "Group 164",
+   "type": "GROUP"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2839:1884",
+   "name": "Property 1=Frame 84",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "2839:1887",
+   "name": "Component 20"
+  },
+  "source": {
+   "id": "2841:2022",
+   "name": "Group 164",
+   "type": "GROUP"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2839:1886",
+   "name": "Property 1=Frame 86",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "2839:1887",
+   "name": "Component 20"
+  },
+  "source": {
+   "id": "2841:2034",
+   "name": "Icon",
+   "type": "VECTOR"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": null,
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Community incident reporting",
+  "screen": {
+   "id": "2839:1887",
+   "name": "Component 20"
+  },
+  "source": {
+   "id": "2839:1884",
+   "name": "Property 1=Frame 84",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2839:1885",
+   "name": "Property 1=Frame 85",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1229",
+   "name": "MODAL LOW "
+  },
+  "source": {
+   "id": "I2794:2065;2465:548",
+   "name": "Group 137",
+   "type": "GROUP"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "659:25",
+   "name": "Community incident reporting",
+   "type": "SECTION"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.38328564167022705,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1229",
+   "name": "MODAL LOW "
+  },
+  "source": {
+   "id": "I2794:2065;2465:553",
+   "name": "Group 138",
+   "type": "GROUP"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "674:266",
+   "name": "Safe Point Reporting",
+   "type": "SECTION"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.38328564167022705,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1229",
+   "name": "MODAL LOW "
+  },
+  "source": {
+   "id": "I2794:2065;2465:586",
+   "name": "Item - Tab 3: Report",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2465:613",
+   "name": "Property 1=Varian 1",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1229",
+   "name": "MODAL LOW "
+  },
+  "source": {
+   "id": "I2794:2065;2465:586",
+   "name": "Item - Tab 3: Report",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "OVERLAY",
+  "destination": {
+   "id": "2717:619",
+   "name": "Popup Report",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "MOVE_IN",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1229",
+   "name": "MODAL LOW "
+  },
+  "source": {
+   "id": "1944:1387",
+   "name": "Area settings",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": null,
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1229",
+   "name": "MODAL LOW "
+  },
+  "source": {
+   "id": "1944:1406",
+   "name": "Later",
+   "type": "TEXT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "790:802",
+   "name": "Main Dashboard Low",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1229",
+   "name": "MODAL LOW "
+  },
+  "source": {
+   "id": "2321:527",
+   "name": "Button",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_HOVER",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2321:314",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1229",
+   "name": "MODAL LOW "
+  },
+  "source": {
+   "id": "2321:527",
+   "name": "Button",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1944:2174",
+   "name": "DETAIL LOW",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1229",
+   "name": "MODAL LOW "
+  },
+  "source": {
+   "id": "1944:1351",
+   "name": "Item - Tab 2: Map",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "2115:656",
+   "name": "FIRE DIRECTION",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1229",
+   "name": "MODAL LOW "
+  },
+  "source": {
+   "id": "1944:1369",
+   "name": "Item - Tab 4: Learn",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1978:532",
+   "name": "Education & Safety Recourse",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1422",
+   "name": "MODAL MODERATE "
+  },
+  "source": {
+   "id": "I2794:2132;2465:548",
+   "name": "Group 137",
+   "type": "GROUP"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "659:25",
+   "name": "Community incident reporting",
+   "type": "SECTION"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.38328564167022705,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1422",
+   "name": "MODAL MODERATE "
+  },
+  "source": {
+   "id": "I2794:2132;2465:553",
+   "name": "Group 138",
+   "type": "GROUP"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "674:266",
+   "name": "Safe Point Reporting",
+   "type": "SECTION"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.38328564167022705,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1422",
+   "name": "MODAL MODERATE "
+  },
+  "source": {
+   "id": "I2794:2132;2465:586",
+   "name": "Item - Tab 3: Report",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2465:613",
+   "name": "Property 1=Varian 1",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1422",
+   "name": "MODAL MODERATE "
+  },
+  "source": {
+   "id": "I2794:2132;2465:586",
+   "name": "Item - Tab 3: Report",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "OVERLAY",
+  "destination": {
+   "id": "2717:619",
+   "name": "Popup Report",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "MOVE_IN",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1422",
+   "name": "MODAL MODERATE "
+  },
+  "source": {
+   "id": "1944:1583",
+   "name": "Area settings",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": null,
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1422",
+   "name": "MODAL MODERATE "
+  },
+  "source": {
+   "id": "1944:1602",
+   "name": "Later",
+   "type": "TEXT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1950:288",
+   "name": "Main Dashboard Moderate",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1422",
+   "name": "MODAL MODERATE "
+  },
+  "source": {
+   "id": "2321:531",
+   "name": "Button",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_HOVER",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2321:314",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1422",
+   "name": "MODAL MODERATE "
+  },
+  "source": {
+   "id": "2321:531",
+   "name": "Button",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1944:2008",
+   "name": "DETAIL MODERATE",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1422",
+   "name": "MODAL MODERATE "
+  },
+  "source": {
+   "id": "1944:1547",
+   "name": "Item - Tab 2: Map",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "2115:656",
+   "name": "FIRE DIRECTION",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1422",
+   "name": "MODAL MODERATE "
+  },
+  "source": {
+   "id": "1944:1565",
+   "name": "Item - Tab 4: Learn",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1978:532",
+   "name": "Education & Safety Recourse",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1618",
+   "name": "MODAL CRITICAL"
+  },
+  "source": {
+   "id": "1944:1758",
+   "name": "Item - Tab 2: Map",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "2115:656",
+   "name": "FIRE DIRECTION",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1618",
+   "name": "MODAL CRITICAL"
+  },
+  "source": {
+   "id": "1944:1776",
+   "name": "Item - Tab 4: Learn",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1978:532",
+   "name": "Education & Safety Recourse",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1618",
+   "name": "MODAL CRITICAL"
+  },
+  "source": {
+   "id": "I2839:1241;2465:548",
+   "name": "Group 137",
+   "type": "GROUP"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "659:25",
+   "name": "Community incident reporting",
+   "type": "SECTION"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.38328564167022705,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1618",
+   "name": "MODAL CRITICAL"
+  },
+  "source": {
+   "id": "I2839:1241;2465:553",
+   "name": "Group 138",
+   "type": "GROUP"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "674:266",
+   "name": "Safe Point Reporting",
+   "type": "SECTION"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.38328564167022705,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1618",
+   "name": "MODAL CRITICAL"
+  },
+  "source": {
+   "id": "I2839:1241;2465:586",
+   "name": "Item - Tab 3: Report",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2465:613",
+   "name": "Property 1=Varian 1",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1618",
+   "name": "MODAL CRITICAL"
+  },
+  "source": {
+   "id": "I2839:1241;2465:586",
+   "name": "Item - Tab 3: Report",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "OVERLAY",
+  "destination": {
+   "id": "2717:619",
+   "name": "Popup Report",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "MOVE_IN",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1618",
+   "name": "MODAL CRITICAL"
+  },
+  "source": {
+   "id": "1944:1794",
+   "name": "Area settings",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": null,
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1618",
+   "name": "MODAL CRITICAL"
+  },
+  "source": {
+   "id": "1944:1813",
+   "name": "Later",
+   "type": "TEXT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "2159:572",
+   "name": "Main Dashboard Critical",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1618",
+   "name": "MODAL CRITICAL"
+  },
+  "source": {
+   "id": "2321:536",
+   "name": "Button",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_HOVER",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2321:314",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1618",
+   "name": "MODAL CRITICAL"
+  },
+  "source": {
+   "id": "2321:536",
+   "name": "Button",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1944:1830",
+   "name": "DETAIL CRITICAL",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1830",
+   "name": "DETAIL CRITICAL"
+  },
+  "source": {
+   "id": "2321:589",
+   "name": "Button",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_HOVER",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2321:314",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1830",
+   "name": "DETAIL CRITICAL"
+  },
+  "source": {
+   "id": "2321:589",
+   "name": "Button",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1401:3116",
+   "name": "emergency action guide evacuation",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1830",
+   "name": "DETAIL CRITICAL"
+  },
+  "source": {
+   "id": "2485:1234",
+   "name": "Container",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "790:802",
+   "name": "Main Dashboard Low",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:1830",
+   "name": "DETAIL CRITICAL"
+  },
+  "source": {
+   "id": "2485:1234",
+   "name": "Container",
+   "type": "FRAME"
+  },
+  "trigger": "ON_DRAG",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": null,
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:2008",
+   "name": "DETAIL MODERATE"
+  },
+  "source": {
+   "id": "2321:584",
+   "name": "Button",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_HOVER",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2321:314",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:2008",
+   "name": "DETAIL MODERATE"
+  },
+  "source": {
+   "id": "2321:584",
+   "name": "Button",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1401:3381",
+   "name": "emergency action guide",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:2008",
+   "name": "DETAIL MODERATE"
+  },
+  "source": {
+   "id": "2485:1225",
+   "name": "Container",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "790:802",
+   "name": "Main Dashboard Low",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:2008",
+   "name": "DETAIL MODERATE"
+  },
+  "source": {
+   "id": "2485:1225",
+   "name": "Container",
+   "type": "FRAME"
+  },
+  "trigger": "ON_DRAG",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": null,
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:2174",
+   "name": "DETAIL LOW"
+  },
+  "source": {
+   "id": "1944:2302",
+   "name": "Bottom CTA Actions",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1401:2921",
+   "name": "emergency action guide",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:2174",
+   "name": "DETAIL LOW"
+  },
+  "source": {
+   "id": "2321:559",
+   "name": "Button",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_HOVER",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2321:314",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:2174",
+   "name": "DETAIL LOW"
+  },
+  "source": {
+   "id": "1944:2311",
+   "name": "Container",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "790:802",
+   "name": "Main Dashboard Low",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:2174",
+   "name": "DETAIL LOW"
+  },
+  "source": {
+   "id": "1944:2311",
+   "name": "Container",
+   "type": "FRAME"
+  },
+  "trigger": "ON_DRAG",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": null,
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:2349",
+   "name": "VALIDATION ERROR 3"
+  },
+  "source": {
+   "id": "1944:2377",
+   "name": "Back to Home",
+   "type": "TEXT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "790:802",
+   "name": "Main Dashboard Low",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:2349",
+   "name": "VALIDATION ERROR 3"
+  },
+  "source": {
+   "id": "2321:556",
+   "name": "Button",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_HOVER",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2321:314",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:2349",
+   "name": "VALIDATION ERROR 3"
+  },
+  "source": {
+   "id": "2321:556",
+   "name": "Button",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1944:2628",
+   "name": "VALIDATION ERROR 4",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:2349",
+   "name": "VALIDATION ERROR 3"
+  },
+  "source": {
+   "id": "1944:2411",
+   "name": "Area settings",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": null,
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "2143:1138",
+   "name": "PUSH NOTIF"
+  },
+  "source": {
+   "id": "1792:1806",
+   "name": "PUSH NOTIF",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1944:1830",
+   "name": "DETAIL CRITICAL",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "2156:331",
+   "name": "PUSH NOTIF"
+  },
+  "source": {
+   "id": "2156:331",
+   "name": "PUSH NOTIF",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "2143:1138",
+   "name": "PUSH NOTIF",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 0.744255542755127,
+   "easing": "QUICK"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:2628",
+   "name": "VALIDATION ERROR 4"
+  },
+  "source": {
+   "id": "1944:2690",
+   "name": "Area settings",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": null,
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "monitored risk & early warning system",
+  "screen": {
+   "id": "1944:2628",
+   "name": "VALIDATION ERROR 4"
+  },
+  "source": {
+   "id": "1962:2776",
+   "name": "Ambient Backdrop Scrim",
+   "type": "VECTOR"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "790:802",
+   "name": "Main Dashboard Low",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "696:408",
+   "name": " location  detail"
+  },
+  "source": {
+   "id": "696:410",
+   "name": "Background+Border",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "790:252",
+   "name": "Location Permission",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "696:408",
+   "name": " location  detail"
+  },
+  "source": {
+   "id": "696:507",
+   "name": "Button",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "855:391",
+   "name": "choose current location",
+   "type": "FRAME"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "696:408",
+   "name": " location  detail"
+  },
+  "source": {
+   "id": "1244:307",
+   "name": "Skip for now",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "790:802",
+   "name": "Main Dashboard Low",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "790:252",
+   "name": "Location Permission"
+  },
+  "source": {
+   "id": "790:271",
+   "name": "Button - Primary Action: Current Location",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "855:391",
+   "name": "choose current location",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "790:252",
+   "name": "Location Permission"
+  },
+  "source": {
+   "id": "790:274",
+   "name": "Button - Secondary Action: Manual Selection",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "855:447",
+   "name": "Choose Manual Location",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.38328564167022705,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "855:391",
+   "name": "choose current location"
+  },
+  "source": {
+   "id": "855:529",
+   "name": "Background+Border",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "790:252",
+   "name": "Location Permission",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "855:391",
+   "name": "choose current location"
+  },
+  "source": {
+   "id": "855:433",
+   "name": "Button - Primary CTA: Start Monitoring",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "790:802",
+   "name": "Main Dashboard Low",
+   "type": "FRAME"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "855:391",
+   "name": "choose current location"
+  },
+  "source": {
+   "id": "855:442",
+   "name": "Change Location",
+   "type": "TEXT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "696:408",
+   "name": " location  detail",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "855:391",
+   "name": "choose current location"
+  },
+  "source": {
+   "id": "1244:302",
+   "name": "Skip for now",
+   "type": "TEXT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "790:802",
+   "name": "Main Dashboard Low",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "855:391",
+   "name": "choose current location"
+  },
+  "source": {
+   "id": "I2019:740;2019:733",
+   "name": "Icon",
+   "type": "VECTOR"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2019:736",
+   "name": "Property 1=Group 107",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "855:447",
+   "name": "Choose Manual Location"
+  },
+  "source": {
+   "id": "2019:660",
+   "name": "Button - Selected Administrative Unit Card",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "696:408",
+   "name": " location  detail",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "855:447",
+   "name": "Choose Manual Location"
+  },
+  "source": {
+   "id": "855:517",
+   "name": "Action Confirmation Button:shadow",
+   "type": "RECTANGLE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "790:802",
+   "name": "Main Dashboard Low",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "855:447",
+   "name": "Choose Manual Location"
+  },
+  "source": {
+   "id": "855:525",
+   "name": "Background+Border",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "790:252",
+   "name": "Location Permission",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "855:447",
+   "name": "Choose Manual Location"
+  },
+  "source": {
+   "id": "1960:539",
+   "name": "Search Bar",
+   "type": "INSTANCE"
+  },
+  "trigger": "MOUSE_ENTER",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "1960:512",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 0.12776172161102295,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "927:523",
+   "name": "VALIDATION ERROR"
+  },
+  "source": {
+   "id": "927:584",
+   "name": "Choose Location Manually",
+   "type": "TEXT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "855:447",
+   "name": "Choose Manual Location",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "790:802",
+   "name": "Main Dashboard Low"
+  },
+  "source": {
+   "id": "790:802",
+   "name": "Main Dashboard Low",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1944:1229",
+   "name": "MODAL LOW ",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "790:802",
+   "name": "Main Dashboard Low"
+  },
+  "source": {
+   "id": "790:844",
+   "name": "Button",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1944:2174",
+   "name": "DETAIL LOW",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "790:802",
+   "name": "Main Dashboard Low"
+  },
+  "source": {
+   "id": "1519:318",
+   "name": "Item - Tab 2: Map",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "2115:656",
+   "name": "FIRE DIRECTION",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "790:802",
+   "name": "Main Dashboard Low"
+  },
+  "source": {
+   "id": "1519:336",
+   "name": "Item - Tab 4: Learn",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1978:532",
+   "name": "Education & Safety Recourse",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "790:802",
+   "name": "Main Dashboard Low"
+  },
+  "source": {
+   "id": "I2839:1166;2465:548",
+   "name": "Group 137",
+   "type": "GROUP"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "659:25",
+   "name": "Community incident reporting",
+   "type": "SECTION"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.38328564167022705,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "790:802",
+   "name": "Main Dashboard Low"
+  },
+  "source": {
+   "id": "I2839:1166;2465:553",
+   "name": "Group 138",
+   "type": "GROUP"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "674:266",
+   "name": "Safe Point Reporting",
+   "type": "SECTION"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.38328564167022705,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "790:802",
+   "name": "Main Dashboard Low"
+  },
+  "source": {
+   "id": "I2839:1166;2465:586",
+   "name": "Item - Tab 3: Report",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2465:613",
+   "name": "Property 1=Varian 1",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "790:802",
+   "name": "Main Dashboard Low"
+  },
+  "source": {
+   "id": "I2839:1166;2465:586",
+   "name": "Item - Tab 3: Report",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "OVERLAY",
+  "destination": {
+   "id": "2717:619",
+   "name": "Popup Report",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "MOVE_IN",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "790:802",
+   "name": "Main Dashboard Low"
+  },
+  "source": {
+   "id": "790:964",
+   "name": "Area settings",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "696:408",
+   "name": " location  detail",
+   "type": "FRAME"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "1791:592",
+   "name": "Onboarding"
+  },
+  "source": {
+   "id": "1791:612",
+   "name": "Call to Action Button:shadow",
+   "type": "RECTANGLE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1791:627",
+   "name": "Intel Risk Preparadnes",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_IN_AND_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "1791:627",
+   "name": "Intel Risk Preparadnes"
+  },
+  "source": {
+   "id": "1791:663",
+   "name": "Button - Set Monitoring Area:shadow",
+   "type": "RECTANGLE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "790:252",
+   "name": "Location Permission",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "1950:288",
+   "name": "Main Dashboard Moderate"
+  },
+  "source": {
+   "id": "1950:288",
+   "name": "Main Dashboard Moderate",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1944:1422",
+   "name": "MODAL MODERATE ",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "1950:288",
+   "name": "Main Dashboard Moderate"
+  },
+  "source": {
+   "id": "1950:330",
+   "name": "Link",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1944:2008",
+   "name": "DETAIL MODERATE",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "1950:288",
+   "name": "Main Dashboard Moderate"
+  },
+  "source": {
+   "id": "I2839:1095;2465:548",
+   "name": "Group 137",
+   "type": "GROUP"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "659:25",
+   "name": "Community incident reporting",
+   "type": "SECTION"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.38328564167022705,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "1950:288",
+   "name": "Main Dashboard Moderate"
+  },
+  "source": {
+   "id": "I2839:1095;2465:553",
+   "name": "Group 138",
+   "type": "GROUP"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "674:266",
+   "name": "Safe Point Reporting",
+   "type": "SECTION"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.38328564167022705,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "1950:288",
+   "name": "Main Dashboard Moderate"
+  },
+  "source": {
+   "id": "I2839:1095;2465:586",
+   "name": "Item - Tab 3: Report",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2465:613",
+   "name": "Property 1=Varian 1",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "1950:288",
+   "name": "Main Dashboard Moderate"
+  },
+  "source": {
+   "id": "I2839:1095;2465:586",
+   "name": "Item - Tab 3: Report",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "OVERLAY",
+  "destination": {
+   "id": "2717:619",
+   "name": "Popup Report",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "MOVE_IN",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "1950:288",
+   "name": "Main Dashboard Moderate"
+  },
+  "source": {
+   "id": "1950:413",
+   "name": "Item - Tab 2: Map",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "2115:656",
+   "name": "FIRE DIRECTION",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "1950:288",
+   "name": "Main Dashboard Moderate"
+  },
+  "source": {
+   "id": "1950:431",
+   "name": "Item - Tab 4: Learn",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1978:532",
+   "name": "Education & Safety Recourse",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "1950:288",
+   "name": "Main Dashboard Moderate"
+  },
+  "source": {
+   "id": "1950:449",
+   "name": "Area settings",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": null,
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "2159:572",
+   "name": "Main Dashboard Critical"
+  },
+  "source": {
+   "id": "2159:572",
+   "name": "Main Dashboard Critical",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1944:1618",
+   "name": "MODAL CRITICAL",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "2159:572",
+   "name": "Main Dashboard Critical"
+  },
+  "source": {
+   "id": "2159:408",
+   "name": "Action Button",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1944:1830",
+   "name": "DETAIL CRITICAL",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "2159:572",
+   "name": "Main Dashboard Critical"
+  },
+  "source": {
+   "id": "I2792:1011;2465:548",
+   "name": "Group 137",
+   "type": "GROUP"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "659:25",
+   "name": "Community incident reporting",
+   "type": "SECTION"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.38328564167022705,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "2159:572",
+   "name": "Main Dashboard Critical"
+  },
+  "source": {
+   "id": "I2792:1011;2465:553",
+   "name": "Group 138",
+   "type": "GROUP"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "674:266",
+   "name": "Safe Point Reporting",
+   "type": "SECTION"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.38328564167022705,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "2159:572",
+   "name": "Main Dashboard Critical"
+  },
+  "source": {
+   "id": "I2792:1011;2465:586",
+   "name": "Item - Tab 3: Report",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2465:613",
+   "name": "Property 1=Varian 1",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "2159:572",
+   "name": "Main Dashboard Critical"
+  },
+  "source": {
+   "id": "I2792:1011;2465:586",
+   "name": "Item - Tab 3: Report",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "OVERLAY",
+  "destination": {
+   "id": "2717:619",
+   "name": "Popup Report",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "MOVE_IN",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "2159:572",
+   "name": "Main Dashboard Critical"
+  },
+  "source": {
+   "id": "2159:623",
+   "name": "Item - Tab 2: Map",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "2115:656",
+   "name": "FIRE DIRECTION",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "2159:572",
+   "name": "Main Dashboard Critical"
+  },
+  "source": {
+   "id": "2159:641",
+   "name": "Item - Tab 4: Learn",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1978:532",
+   "name": "Education & Safety Recourse",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Onboarding & Lokasi Pengguna",
+  "screen": {
+   "id": "2224:185",
+   "name": "Splash S9 \u2014 Splash selesai"
+  },
+  "source": {
+   "id": "2224:185",
+   "name": "Splash S9 \u2014 Splash selesai",
+   "type": "FRAME"
+  },
+  "trigger": "AFTER_TIMEOUT",
+  "timeout": 1,
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1791:592",
+   "name": "Onboarding",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "1978:532",
+   "name": "Education & Safety Recourse"
+  },
+  "source": {
+   "id": "747:36",
+   "name": "Container",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "2615:775",
+   "name": "Education & Safety Recourse",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "1978:532",
+   "name": "Education & Safety Recourse"
+  },
+  "source": {
+   "id": "747:84",
+   "name": "Button",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1978:822",
+   "name": "Education & Safety resource",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "1978:532",
+   "name": "Education & Safety Recourse"
+  },
+  "source": {
+   "id": "747:145",
+   "name": "Article Item 1 (Links to F02)",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "2485:1455",
+   "name": "Education & Safety resource",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "1978:532",
+   "name": "Education & Safety Recourse"
+  },
+  "source": {
+   "id": "747:167",
+   "name": "Article Item 2 (PLTB)",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "2526:1055",
+   "name": "Education & Safety resource",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "1978:532",
+   "name": "Education & Safety Recourse"
+  },
+  "source": {
+   "id": "747:187",
+   "name": "Article Item 3 (Tanggap Darurat)",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "2526:1659",
+   "name": "Education & Safety resource",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "1978:532",
+   "name": "Education & Safety Recourse"
+  },
+  "source": {
+   "id": "I2614:730;2536:2582",
+   "name": "Category Filter Chips (Horizontal Scrollable)",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2536:2623",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "1978:532",
+   "name": "Education & Safety Recourse"
+  },
+  "source": {
+   "id": "I2794:1931;2465:548",
+   "name": "Group 137",
+   "type": "GROUP"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "659:25",
+   "name": "Community incident reporting",
+   "type": "SECTION"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.38328564167022705,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "1978:532",
+   "name": "Education & Safety Recourse"
+  },
+  "source": {
+   "id": "I2794:1931;2465:553",
+   "name": "Group 138",
+   "type": "GROUP"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "674:266",
+   "name": "Safe Point Reporting",
+   "type": "SECTION"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.38328564167022705,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "1978:532",
+   "name": "Education & Safety Recourse"
+  },
+  "source": {
+   "id": "I2794:1931;2465:586",
+   "name": "Item - Tab 3: Report",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2465:613",
+   "name": "Property 1=Varian 1",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "1978:532",
+   "name": "Education & Safety Recourse"
+  },
+  "source": {
+   "id": "I2794:1931;2465:586",
+   "name": "Item - Tab 3: Report",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "OVERLAY",
+  "destination": {
+   "id": "2717:619",
+   "name": "Popup Report",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "MOVE_IN",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "1978:532",
+   "name": "Education & Safety Recourse"
+  },
+  "source": {
+   "id": "2224:997",
+   "name": "Vector",
+   "type": "VECTOR"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "790:802",
+   "name": "Main Dashboard Low",
+   "type": "FRAME"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "1978:532",
+   "name": "Education & Safety Recourse"
+  },
+  "source": {
+   "id": "2224:1004",
+   "name": "Vector",
+   "type": "VECTOR"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "2115:656",
+   "name": "FIRE DIRECTION",
+   "type": "FRAME"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "1978:822",
+   "name": "Education & Safety resource"
+  },
+  "source": {
+   "id": "2485:1321",
+   "name": "01. Apa itu karhutla?",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2451:326",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "1978:822",
+   "name": "Education & Safety resource"
+  },
+  "source": {
+   "id": "2485:720",
+   "name": "02. Penyebab",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2451:466",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "1978:822",
+   "name": "Education & Safety resource"
+  },
+  "source": {
+   "id": "2485:1068",
+   "name": "03. Dampak",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2485:909",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "1978:822",
+   "name": "Education & Safety resource"
+  },
+  "source": {
+   "id": "2485:1147",
+   "name": "04. Pencegahan",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2485:1094",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "1978:822",
+   "name": "Education & Safety resource"
+  },
+  "source": {
+   "id": "1372:469",
+   "name": "Container",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1978:532",
+   "name": "Education & Safety Recourse",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "2485:1455",
+   "name": "Education & Safety resource"
+  },
+  "source": {
+   "id": "2526:1046",
+   "name": "Understanding air pollution",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:635",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "2485:1455",
+   "name": "Education & Safety resource"
+  },
+  "source": {
+   "id": "2526:734",
+   "name": "Protect yourself",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:702",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "2485:1455",
+   "name": "Education & Safety resource"
+  },
+  "source": {
+   "id": "2526:859",
+   "name": "Choose mask",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:783",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "2485:1455",
+   "name": "Education & Safety resource"
+  },
+  "source": {
+   "id": "2526:970",
+   "name": "Stay informed",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:956",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "2526:1659",
+   "name": "Education & Safety resource"
+  },
+  "source": {
+   "id": "2532:2144",
+   "name": "Recognize early",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:1269",
+   "name": "State=Expanded",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "2526:1659",
+   "name": "Education & Safety resource"
+  },
+  "source": {
+   "id": "2532:2135",
+   "name": "When to stay",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2532:1991",
+   "name": "State=Expanded",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "2526:1659",
+   "name": "Education & Safety resource"
+  },
+  "source": {
+   "id": "2532:2126",
+   "name": "When to evacuate",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2532:2032",
+   "name": "State=Expanded",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "2526:1659",
+   "name": "Education & Safety resource"
+  },
+  "source": {
+   "id": "2532:2117",
+   "name": "Stay prepared",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2532:2074",
+   "name": "State=Expanded",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "2526:1055",
+   "name": "Education & Safety resource"
+  },
+  "source": {
+   "id": "2526:1574",
+   "name": "Understand land",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:581",
+   "name": "State=Expanded",
+   "type": "COMPONENT"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "2526:1055",
+   "name": "Education & Safety resource"
+  },
+  "source": {
+   "id": "2526:1583",
+   "name": "Clear land",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:1355",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "2526:1055",
+   "name": "Education & Safety resource"
+  },
+  "source": {
+   "id": "2526:1592",
+   "name": "Reuse plant",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:1395",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Education & Safety Resource",
+  "screen": {
+   "id": "2526:1055",
+   "name": "Education & Safety resource"
+  },
+  "source": {
+   "id": "2526:1650",
+   "name": "Protect crops",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:1436",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2526:580",
+   "name": "Understand land"
+  },
+  "source": {
+   "id": "2526:606",
+   "name": "State=Collapsed",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:581",
+   "name": "State=Expanded",
+   "type": "COMPONENT"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2526:580",
+   "name": "Understand land"
+  },
+  "source": {
+   "id": "2526:581",
+   "name": "State=Expanded",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:606",
+   "name": "State=Collapsed",
+   "type": "COMPONENT"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2526:1268",
+   "name": "Recognize early"
+  },
+  "source": {
+   "id": "2526:1294",
+   "name": "State=Collapsed",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:1269",
+   "name": "State=Expanded",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2526:1268",
+   "name": "Recognize early"
+  },
+  "source": {
+   "id": "2526:1269",
+   "name": "State=Expanded",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:1294",
+   "name": "State=Collapsed",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2532:1965",
+   "name": "When to stay"
+  },
+  "source": {
+   "id": "2532:1966",
+   "name": "State=Collapsed",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2532:1991",
+   "name": "State=Expanded",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2532:1965",
+   "name": "When to stay"
+  },
+  "source": {
+   "id": "2532:1991",
+   "name": "State=Expanded",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2532:1966",
+   "name": "State=Collapsed",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2532:2006",
+   "name": "When to evacuate"
+  },
+  "source": {
+   "id": "2532:2007",
+   "name": "State=Collapsed",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2532:2032",
+   "name": "State=Expanded",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2532:2006",
+   "name": "When to evacuate"
+  },
+  "source": {
+   "id": "2532:2032",
+   "name": "State=Expanded",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2532:2007",
+   "name": "State=Collapsed",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2532:2048",
+   "name": "Stay prepared"
+  },
+  "source": {
+   "id": "2532:2049",
+   "name": "State=Collapsed",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2532:2074",
+   "name": "State=Expanded",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2532:2048",
+   "name": "Stay prepared"
+  },
+  "source": {
+   "id": "2532:2074",
+   "name": "State=Expanded",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2532:2049",
+   "name": "State=Collapsed",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2526:634",
+   "name": "Understanding air pollution"
+  },
+  "source": {
+   "id": "1301:242",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:635",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2526:634",
+   "name": "Understanding air pollution"
+  },
+  "source": {
+   "id": "2526:635",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "1301:242",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2451:325",
+   "name": "01. Apa itu karhutla?"
+  },
+  "source": {
+   "id": "2451:313",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2451:326",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2451:325",
+   "name": "01. Apa itu karhutla?"
+  },
+  "source": {
+   "id": "2451:326",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2451:313",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2451:465",
+   "name": "02. Penyebab"
+  },
+  "source": {
+   "id": "2451:464",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2451:466",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2451:465",
+   "name": "02. Penyebab"
+  },
+  "source": {
+   "id": "2451:466",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2451:464",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2485:808",
+   "name": "03. Dampak"
+  },
+  "source": {
+   "id": "2485:807",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2485:909",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2485:808",
+   "name": "03. Dampak"
+  },
+  "source": {
+   "id": "2485:909",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2485:807",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2485:1093",
+   "name": "04. Pencegahan"
+  },
+  "source": {
+   "id": "2485:1088",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2485:1094",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2485:1093",
+   "name": "04. Pencegahan"
+  },
+  "source": {
+   "id": "2485:1094",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2485:1088",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2526:676",
+   "name": "Protect yourself"
+  },
+  "source": {
+   "id": "2526:677",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:702",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2526:676",
+   "name": "Protect yourself"
+  },
+  "source": {
+   "id": "2526:702",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:677",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2526:1329",
+   "name": "Clear land"
+  },
+  "source": {
+   "id": "2526:1330",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:1355",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2526:1329",
+   "name": "Clear land"
+  },
+  "source": {
+   "id": "2526:1355",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:1330",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2526:757",
+   "name": "Choose mask"
+  },
+  "source": {
+   "id": "2526:758",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:783",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2526:757",
+   "name": "Choose mask"
+  },
+  "source": {
+   "id": "2526:783",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:758",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2526:1369",
+   "name": "Reuse plant"
+  },
+  "source": {
+   "id": "2526:1370",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:1395",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2526:1369",
+   "name": "Reuse plant"
+  },
+  "source": {
+   "id": "2526:1395",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:1370",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2526:930",
+   "name": "Stay informed"
+  },
+  "source": {
+   "id": "2526:931",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:956",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2526:930",
+   "name": "Stay informed"
+  },
+  "source": {
+   "id": "2526:956",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:931",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2526:1410",
+   "name": "Protect crops"
+  },
+  "source": {
+   "id": "2526:1411",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:1436",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2526:1410",
+   "name": "Protect crops"
+  },
+  "source": {
+   "id": "2526:1436",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2526:1411",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "674:754",
+   "name": "Safe point submission succes"
+  },
+  "source": {
+   "id": "674:864",
+   "name": "Button - Kembali ke Dashboard",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "860:2286",
+   "name": "Form kosong",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "674:754",
+   "name": "Safe point submission succes"
+  },
+  "source": {
+   "id": "674:848",
+   "name": "Primary Navigation Actions",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "790:802",
+   "name": "Main Dashboard Low",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "846:663",
+   "name": "Safe Point Submission Error"
+  },
+  "source": {
+   "id": "846:719",
+   "name": "Button",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "860:2286",
+   "name": "Form kosong",
+   "type": "FRAME"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "860:2286",
+   "name": "Form kosong"
+  },
+  "source": {
+   "id": "2229:256",
+   "name": "isi nama",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2229:253",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "860:2286",
+   "name": "Form kosong"
+  },
+  "source": {
+   "id": "846:554",
+   "name": "Button",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "2523:1407",
+   "name": "Form Terisi",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "860:2286",
+   "name": "Form kosong"
+  },
+  "source": {
+   "id": "2514:1214",
+   "name": "Component 16",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2514:1176",
+   "name": "Property 1=Unselected",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.15000000596046448,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "860:2286",
+   "name": "Form kosong"
+  },
+  "source": {
+   "id": "2514:1148",
+   "name": "Component 14",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2514:1120",
+   "name": "Property 1=Selected",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.15000000596046448,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "860:2286",
+   "name": "Form kosong"
+  },
+  "source": {
+   "id": "2514:1207",
+   "name": "Component 15",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2514:1164",
+   "name": "Property 1=Selected",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.15000000596046448,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "860:2286",
+   "name": "Form kosong"
+  },
+  "source": {
+   "id": "2514:1218",
+   "name": "Component 17",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2514:1189",
+   "name": "Property 1=Unselected",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.15000000596046448,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "860:2286",
+   "name": "Form kosong"
+  },
+  "source": {
+   "id": "2514:1235",
+   "name": "Component 18",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2514:1202",
+   "name": "Property 1=Unselected",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.15000000596046448,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "860:2286",
+   "name": "Form kosong"
+  },
+  "source": {
+   "id": "2571:598",
+   "name": "Component 7",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2229:191",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "860:2286",
+   "name": "Form kosong"
+  },
+  "source": {
+   "id": "846:625",
+   "name": "SUBMISSION AREA",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "674:754",
+   "name": "Safe point submission succes",
+   "type": "FRAME"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "860:2286",
+   "name": "Form kosong"
+  },
+  "source": {
+   "id": "846:625",
+   "name": "SUBMISSION AREA",
+   "type": "FRAME"
+  },
+  "trigger": "ON_DRAG",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "846:663",
+   "name": "Safe Point Submission Error",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "860:2286",
+   "name": "Form kosong"
+  },
+  "source": {
+   "id": "846:640",
+   "name": "Button - Kembali ke Dashboard",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "790:802",
+   "name": "Main Dashboard Low",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "2523:1407",
+   "name": "Form Terisi"
+  },
+  "source": {
+   "id": "2523:1449",
+   "name": "isi nama",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2229:253",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "2523:1407",
+   "name": "Form Terisi"
+  },
+  "source": {
+   "id": "2523:1575",
+   "name": "Component 16",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2514:1176",
+   "name": "Property 1=Unselected",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.15000000596046448,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "2523:1407",
+   "name": "Form Terisi"
+  },
+  "source": {
+   "id": "2523:1576",
+   "name": "Component 14",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2514:1120",
+   "name": "Property 1=Selected",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.15000000596046448,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "2523:1407",
+   "name": "Form Terisi"
+  },
+  "source": {
+   "id": "2523:1577",
+   "name": "Component 15",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2514:1164",
+   "name": "Property 1=Selected",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.15000000596046448,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "2523:1407",
+   "name": "Form Terisi"
+  },
+  "source": {
+   "id": "2523:1578",
+   "name": "Component 17",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2514:1189",
+   "name": "Property 1=Unselected",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.15000000596046448,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "2523:1407",
+   "name": "Form Terisi"
+  },
+  "source": {
+   "id": "2523:1579",
+   "name": "Component 18",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2514:1202",
+   "name": "Property 1=Unselected",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.15000000596046448,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "2523:1407",
+   "name": "Form Terisi"
+  },
+  "source": {
+   "id": "2571:610",
+   "name": "Component 7",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2229:191",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "2523:1407",
+   "name": "Form Terisi"
+  },
+  "source": {
+   "id": "2523:1587",
+   "name": "SUBMISSION AREA",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "674:754",
+   "name": "Safe point submission succes",
+   "type": "FRAME"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "2523:1407",
+   "name": "Form Terisi"
+  },
+  "source": {
+   "id": "2523:1587",
+   "name": "SUBMISSION AREA",
+   "type": "FRAME"
+  },
+  "trigger": "ON_DRAG",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "846:663",
+   "name": "Safe Point Submission Error",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Safe Point Reporting",
+  "screen": {
+   "id": "2523:1407",
+   "name": "Form Terisi"
+  },
+  "source": {
+   "id": "2523:1598",
+   "name": "Button - Kembali ke Dashboard",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "790:802",
+   "name": "Main Dashboard Low",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2229:190",
+   "name": "Component 7"
+  },
+  "source": {
+   "id": "2229:189",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2229:191",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2229:190",
+   "name": "Component 7"
+  },
+  "source": {
+   "id": "2229:193",
+   "name": "X",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2229:189",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2229:254",
+   "name": "isi nama"
+  },
+  "source": {
+   "id": "2229:262",
+   "name": "X",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2229:252",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2229:254",
+   "name": "isi nama"
+  },
+  "source": {
+   "id": "2229:252",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2229:253",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2465:614",
+   "name": "Component 13"
+  },
+  "source": {
+   "id": "2465:424",
+   "name": "Group 138",
+   "type": "GROUP"
+  },
+  "trigger": "AFTER_TIMEOUT",
+  "timeout": 0.10000000149011612,
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2465:611",
+   "name": "Property 1=Varian Lengkap",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2465:614",
+   "name": "Component 13"
+  },
+  "source": {
+   "id": "2465:586",
+   "name": "Item - Tab 3: Report",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2465:613",
+   "name": "Property 1=Varian 1",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2465:614",
+   "name": "Component 13"
+  },
+  "source": {
+   "id": "2465:522",
+   "name": "Item - Tab 3: Report",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2465:612",
+   "name": "Property 1=New value",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2514:1204",
+   "name": "Component 18"
+  },
+  "source": {
+   "id": "2514:1203",
+   "name": "Property 1=Selected",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2514:1202",
+   "name": "Property 1=Unselected",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.15000000596046448,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2514:1204",
+   "name": "Component 18"
+  },
+  "source": {
+   "id": "2514:1202",
+   "name": "Property 1=Unselected",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2514:1203",
+   "name": "Property 1=Selected",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.15000000596046448,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2514:1191",
+   "name": "Component 17"
+  },
+  "source": {
+   "id": "2514:1190",
+   "name": "Property 1=Selected",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2514:1189",
+   "name": "Property 1=Unselected",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.15000000596046448,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2514:1191",
+   "name": "Component 17"
+  },
+  "source": {
+   "id": "2514:1189",
+   "name": "Property 1=Unselected",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2514:1190",
+   "name": "Property 1=Selected",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.15000000596046448,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2514:1178",
+   "name": "Component 16"
+  },
+  "source": {
+   "id": "2514:1177",
+   "name": "Property 1=Selected",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2514:1176",
+   "name": "Property 1=Unselected",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.15000000596046448,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2514:1178",
+   "name": "Component 16"
+  },
+  "source": {
+   "id": "2514:1176",
+   "name": "Property 1=Unselected",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2514:1177",
+   "name": "Property 1=Selected",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.15000000596046448,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2514:1165",
+   "name": "Component 15"
+  },
+  "source": {
+   "id": "2514:1164",
+   "name": "Property 1=Selected",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2514:1163",
+   "name": "Property 1=Unselected",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.15000000596046448,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2514:1165",
+   "name": "Component 15"
+  },
+  "source": {
+   "id": "2514:1163",
+   "name": "Property 1=Unselected",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2514:1164",
+   "name": "Property 1=Selected",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.15000000596046448,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2514:1121",
+   "name": "Component 14"
+  },
+  "source": {
+   "id": "2514:1120",
+   "name": "Property 1=Selected",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2514:1119",
+   "name": "Property 1=Unselected",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.15000000596046448,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2514:1121",
+   "name": "Component 14"
+  },
+  "source": {
+   "id": "2514:1119",
+   "name": "Property 1=Unselected",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2514:1120",
+   "name": "Property 1=Selected",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.15000000596046448,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "1753:360",
+   "name": "Splash S0 \u2014 Latar awal"
+  },
+  "source": {
+   "id": "1753:360",
+   "name": "Splash S0 \u2014 Latar awal",
+   "type": "FRAME"
+  },
+  "trigger": "AFTER_TIMEOUT",
+  "timeout": 0.07999999821186066,
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1753:365",
+   "name": "Splash S1 \u2014 Logo mulai muncul",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.11999999731779099,
+   "easing": "LINEAR"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "1753:365",
+   "name": "Splash S1 \u2014 Logo mulai muncul"
+  },
+  "source": {
+   "id": "1753:365",
+   "name": "Splash S1 \u2014 Logo mulai muncul",
+   "type": "FRAME"
+  },
+  "trigger": "AFTER_TIMEOUT",
+  "timeout": 0.0010000000474974513,
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1753:370",
+   "name": "Splash S2 \u2014 Logo membesar",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.1599999964237213,
+   "easing": "LINEAR"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "1753:370",
+   "name": "Splash S2 \u2014 Logo membesar"
+  },
+  "source": {
+   "id": "1753:370",
+   "name": "Splash S2 \u2014 Logo membesar",
+   "type": "FRAME"
+  },
+  "trigger": "AFTER_TIMEOUT",
+  "timeout": 0.0010000000474974513,
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1753:375",
+   "name": "Splash S3 \u2014 Logo hampir menetap",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.1599999964237213,
+   "easing": "LINEAR"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "1753:375",
+   "name": "Splash S3 \u2014 Logo hampir menetap"
+  },
+  "source": {
+   "id": "1753:375",
+   "name": "Splash S3 \u2014 Logo hampir menetap",
+   "type": "FRAME"
+  },
+  "trigger": "AFTER_TIMEOUT",
+  "timeout": 0.0010000000474974513,
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1753:380",
+   "name": "Splash S4 \u2014 Nama mulai muncul",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.11999999731779099,
+   "easing": "LINEAR"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "1753:380",
+   "name": "Splash S4 \u2014 Nama mulai muncul"
+  },
+  "source": {
+   "id": "1753:380",
+   "name": "Splash S4 \u2014 Nama mulai muncul",
+   "type": "FRAME"
+  },
+  "trigger": "AFTER_TIMEOUT",
+  "timeout": 0.0010000000474974513,
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1753:385",
+   "name": "Splash S5 \u2014 Nama menguat",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.1599999964237213,
+   "easing": "LINEAR"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "1753:385",
+   "name": "Splash S5 \u2014 Nama menguat"
+  },
+  "source": {
+   "id": "1753:385",
+   "name": "Splash S5 \u2014 Nama menguat",
+   "type": "FRAME"
+  },
+  "trigger": "AFTER_TIMEOUT",
+  "timeout": 0.0010000000474974513,
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1753:390",
+   "name": "Splash S6 \u2014 Tagline mulai muncul",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "LINEAR"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "1753:390",
+   "name": "Splash S6 \u2014 Tagline mulai muncul"
+  },
+  "source": {
+   "id": "1753:390",
+   "name": "Splash S6 \u2014 Tagline mulai muncul",
+   "type": "FRAME"
+  },
+  "trigger": "AFTER_TIMEOUT",
+  "timeout": 0.0010000000474974513,
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1753:395",
+   "name": "Splash S7 \u2014 Identitas mulai muncul",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "LINEAR"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "1753:395",
+   "name": "Splash S7 \u2014 Identitas mulai muncul"
+  },
+  "source": {
+   "id": "1753:395",
+   "name": "Splash S7 \u2014 Identitas mulai muncul",
+   "type": "FRAME"
+  },
+  "trigger": "AFTER_TIMEOUT",
+  "timeout": 0.0010000000474974513,
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1753:400",
+   "name": "Splash S8 \u2014 Identitas lengkap",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "LINEAR"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "1753:400",
+   "name": "Splash S8 \u2014 Identitas lengkap"
+  },
+  "source": {
+   "id": "1753:400",
+   "name": "Splash S8 \u2014 Identitas lengkap",
+   "type": "FRAME"
+  },
+  "trigger": "AFTER_TIMEOUT",
+  "timeout": 0.0010000000474974513,
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1753:405",
+   "name": "Splash S9 \u2014 Splash selesai",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.07999999821186066,
+   "easing": "LINEAR"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "1960:514",
+   "name": "Search Bar"
+  },
+  "source": {
+   "id": "1960:513",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "trigger": "MOUSE_ENTER",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "1960:512",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 0.12776172161102295,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "1960:514",
+   "name": "Search Bar"
+  },
+  "source": {
+   "id": "1960:512",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "1960:511",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "1960:514",
+   "name": "Search Bar"
+  },
+  "source": {
+   "id": "1960:508",
+   "name": "Vector",
+   "type": "VECTOR"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "1960:513",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_IN_AND_OUT_BACK"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "1960:523",
+   "name": "Frame 74"
+  },
+  "source": {
+   "id": "1960:524",
+   "name": "Search Bar",
+   "type": "INSTANCE"
+  },
+  "trigger": "MOUSE_ENTER",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "1960:512",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 0.12776172161102295,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2019:737",
+   "name": "Component 4"
+  },
+  "source": {
+   "id": "855:515",
+   "name": "Icon",
+   "type": "VECTOR"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2019:735",
+   "name": "Property 1=Button - Selected Administrative Unit Card",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2019:737",
+   "name": "Component 4"
+  },
+  "source": {
+   "id": "2019:735",
+   "name": "Property 1=Button - Selected Administrative Unit Card",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "696:408",
+   "name": " location  detail",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2019:737",
+   "name": "Component 4"
+  },
+  "source": {
+   "id": "2019:733",
+   "name": "Icon",
+   "type": "VECTOR"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2019:736",
+   "name": "Property 1=Group 107",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2159:383",
+   "name": "Main Dashboard Critical"
+  },
+  "source": {
+   "id": "2159:513",
+   "name": "Item - Tab 3: Report",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "662:25",
+   "name": "Community Incident Reporting",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2321:313",
+   "name": "Button"
+  },
+  "source": {
+   "id": "2321:312",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_HOVER",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2321:314",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Fire Detection & Hotspots",
+  "screen": {
+   "id": "1794:1188",
+   "name": "SELECT HOTSPOTS ACTION"
+  },
+  "source": {
+   "id": "2167:192",
+   "name": "Container",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "2115:656",
+   "name": "FIRE DIRECTION",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Fire Detection & Hotspots",
+  "screen": {
+   "id": "1794:1188",
+   "name": "SELECT HOTSPOTS ACTION"
+  },
+  "source": {
+   "id": "2167:194",
+   "name": "SVG",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "SCROLL_TO",
+  "destination": null,
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Fire Detection & Hotspots",
+  "screen": {
+   "id": "1794:1188",
+   "name": "SELECT HOTSPOTS ACTION"
+  },
+  "source": {
+   "id": "2167:195",
+   "name": "Vector",
+   "type": "VECTOR"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "2115:1100",
+   "name": "HOTSPOTS DETAIL",
+   "type": "FRAME"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Fire Detection & Hotspots",
+  "screen": {
+   "id": "1794:1188",
+   "name": "SELECT HOTSPOTS ACTION"
+  },
+  "source": {
+   "id": "1794:939",
+   "name": "Background",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1401:2921",
+   "name": "emergency action guide",
+   "type": "FRAME"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Fire Detection & Hotspots",
+  "screen": {
+   "id": "1794:1188",
+   "name": "SELECT HOTSPOTS ACTION"
+  },
+  "source": {
+   "id": "1794:956",
+   "name": "Background",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1944:2174",
+   "name": "DETAIL LOW",
+   "type": "FRAME"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Fire Detection & Hotspots",
+  "screen": {
+   "id": "1794:1188",
+   "name": "SELECT HOTSPOTS ACTION"
+  },
+  "source": {
+   "id": "1794:978",
+   "name": "Background",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "961:1849",
+   "name": "01 - Evacuation Home",
+   "type": "FRAME"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Fire Detection & Hotspots",
+  "screen": {
+   "id": "2115:656",
+   "name": "FIRE DIRECTION"
+  },
+  "source": {
+   "id": "2115:503",
+   "name": "Button",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "2115:1100",
+   "name": "HOTSPOTS DETAIL",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Fire Detection & Hotspots",
+  "screen": {
+   "id": "2115:656",
+   "name": "FIRE DIRECTION"
+  },
+  "source": {
+   "id": "2159:696",
+   "name": "Area settings",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "696:408",
+   "name": " location  detail",
+   "type": "FRAME"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Fire Detection & Hotspots",
+  "screen": {
+   "id": "2115:656",
+   "name": "FIRE DIRECTION"
+  },
+  "source": {
+   "id": "2112:1768",
+   "name": "Item - Tab 1: Home (Active)",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "790:802",
+   "name": "Main Dashboard Low",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Fire Detection & Hotspots",
+  "screen": {
+   "id": "2115:656",
+   "name": "FIRE DIRECTION"
+  },
+  "source": {
+   "id": "2112:1785",
+   "name": "Item - Tab 3: Report",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "OVERLAY",
+  "destination": {
+   "id": "2717:619",
+   "name": "Popup Report",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "MOVE_IN",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Fire Detection & Hotspots",
+  "screen": {
+   "id": "2115:656",
+   "name": "FIRE DIRECTION"
+  },
+  "source": {
+   "id": "2112:1795",
+   "name": "Button",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1978:532",
+   "name": "Education & Safety Recourse",
+   "type": "FRAME"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Fire Detection & Hotspots",
+  "screen": {
+   "id": "2115:1100",
+   "name": "HOTSPOTS DETAIL"
+  },
+  "source": {
+   "id": "2112:1730",
+   "name": "SVG",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "SCROLL_TO",
+  "destination": null,
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Fire Detection & Hotspots",
+  "screen": {
+   "id": "2115:1100",
+   "name": "HOTSPOTS DETAIL"
+  },
+  "source": {
+   "id": "2112:1731",
+   "name": "Vector",
+   "type": "VECTOR"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "2115:656",
+   "name": "FIRE DIRECTION",
+   "type": "FRAME"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Fire Detection & Hotspots",
+  "screen": {
+   "id": "2115:1100",
+   "name": "HOTSPOTS DETAIL"
+  },
+  "source": {
+   "id": "2112:1468",
+   "name": "Main - MAIN SCROLL CONTENT",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": null,
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.744255542755127,
+   "easing": "QUICK"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": "Fire Detection & Hotspots",
+  "screen": {
+   "id": "2115:1100",
+   "name": "HOTSPOTS DETAIL"
+  },
+  "source": {
+   "id": "2112:1680",
+   "name": "Button - Primary Action",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "1794:1188",
+   "name": "SELECT HOTSPOTS ACTION",
+   "type": "FRAME"
+  },
+  "transition": {
+   "type": "DISSOLVE",
+   "duration": 1.0220937728881836,
+   "easing": "GENTLE"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2536:2622",
+   "name": "Category Filter Chips (Horizontal Scrollable):margin"
+  },
+  "source": {
+   "id": "2536:2582",
+   "name": "Category Filter Chips (Horizontal Scrollable)",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2536:2623",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2536:2622",
+   "name": "Category Filter Chips (Horizontal Scrollable):margin"
+  },
+  "source": {
+   "id": "2536:2623",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2536:2621",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2536:2622",
+   "name": "Category Filter Chips (Horizontal Scrollable):margin"
+  },
+  "source": {
+   "id": "2536:2624",
+   "name": "Category Filter Chips (Horizontal Scrollable)",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2536:2638",
+   "name": "Property 1=Variant3",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2536:2622",
+   "name": "Category Filter Chips (Horizontal Scrollable):margin"
+  },
+  "source": {
+   "id": "2536:2638",
+   "name": "Property 1=Variant3",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2536:2621",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2536:2622",
+   "name": "Category Filter Chips (Horizontal Scrollable):margin"
+  },
+  "source": {
+   "id": "2536:2639",
+   "name": "Category Filter Chips (Horizontal Scrollable)",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2536:2653",
+   "name": "Property 1=Variant4",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2536:2622",
+   "name": "Category Filter Chips (Horizontal Scrollable):margin"
+  },
+  "source": {
+   "id": "2536:2639",
+   "name": "Category Filter Chips (Horizontal Scrollable)",
+   "type": "FRAME"
+  },
+  "trigger": "ON_DRAG",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2536:2623",
+   "name": "Property 1=Variant2",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2536:2622",
+   "name": "Category Filter Chips (Horizontal Scrollable):margin"
+  },
+  "source": {
+   "id": "2536:2653",
+   "name": "Property 1=Variant4",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2536:2621",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2536:2622",
+   "name": "Category Filter Chips (Horizontal Scrollable):margin"
+  },
+  "source": {
+   "id": "2536:2654",
+   "name": "Category Filter Chips (Horizontal Scrollable)",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2536:2668",
+   "name": "Property 1=Variant5",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2536:2622",
+   "name": "Category Filter Chips (Horizontal Scrollable):margin"
+  },
+  "source": {
+   "id": "2536:2668",
+   "name": "Property 1=Variant5",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2536:2621",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2536:2622",
+   "name": "Category Filter Chips (Horizontal Scrollable):margin"
+  },
+  "source": {
+   "id": "2536:2669",
+   "name": "Category Filter Chips (Horizontal Scrollable)",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2536:2683",
+   "name": "Property 1=Variant6",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2536:2622",
+   "name": "Category Filter Chips (Horizontal Scrollable):margin"
+  },
+  "source": {
+   "id": "2536:2683",
+   "name": "Property 1=Variant6",
+   "type": "COMPONENT"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2536:2668",
+   "name": "Property 1=Variant5",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2536:2622",
+   "name": "Category Filter Chips (Horizontal Scrollable):margin"
+  },
+  "source": {
+   "id": "2536:2684",
+   "name": "Category Filter Chips (Horizontal Scrollable)",
+   "type": "FRAME"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2536:2621",
+   "name": "Property 1=Default",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.30000001192092896,
+   "easing": "EASE_OUT"
+  }
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2717:619",
+   "name": "Popup Report"
+  },
+  "source": {
+   "id": "2715:609",
+   "name": "Group 137",
+   "type": "GROUP"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "659:25",
+   "name": "Community incident reporting",
+   "type": "SECTION"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2717:619",
+   "name": "Popup Report"
+  },
+  "source": {
+   "id": "2715:594",
+   "name": "Group 138",
+   "type": "GROUP"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "NAVIGATE",
+  "destination": {
+   "id": "674:266",
+   "name": "Safe Point Reporting",
+   "type": "SECTION"
+  },
+  "transition": null
+ },
+ {
+  "page": "AlertForest FInal",
+  "section": null,
+  "screen": {
+   "id": "2841:1891",
+   "name": "Component 20"
+  },
+  "source": {
+   "id": "2841:1891",
+   "name": "Component 20",
+   "type": "INSTANCE"
+  },
+  "trigger": "ON_CLICK",
+  "action": "NODE",
+  "navigation": "CHANGE_TO",
+  "destination": {
+   "id": "2839:1885",
+   "name": "Property 1=Frame 85",
+   "type": "COMPONENT"
+  },
+  "transition": {
+   "type": "SMART_ANIMATE",
+   "duration": 0.20000000298023224,
+   "easing": "EASE_OUT"
+  }
+ }
+]

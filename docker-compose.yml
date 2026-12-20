@@ -1,0 +1,18 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: alertforest
+      POSTGRES_USER: alertforest
+      POSTGRES_PASSWORD: alertforest
+    ports: ["5432:5432"]
+    volumes: ["alertforest-db:/var/lib/postgresql/data"]
+  # Valhalla routing (exclude_polygons untuk reroute menghindari zona bahaya).
+  # Butuh tile OSM Indonesia; aktifkan saat tahap routing nyata.
+  valhalla:
+    image: ghcr.io/valhalla/valhalla:latest
+    profiles: ["routing"]
+    ports: ["8002:8002"]
+    volumes: ["./infra/valhalla:/custom_files"]
+volumes:
+  alertforest-db:

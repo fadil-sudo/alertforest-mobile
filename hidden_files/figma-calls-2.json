@@ -1,0 +1,5 @@
+[
+ {"name":"figma_get_file_data","arguments":{"fileUrl":"https://www.figma.com/design/LpV2YBMkOA2y4oeTni1JFX/Alert-Forest--Copy-","depth":2,"verbosity":"summary","nodeIds":["0:1"]}},
+ {"name":"figma_get_file_data","arguments":{"fileUrl":"https://www.figma.com/design/LpV2YBMkOA2y4oeTni1JFX/Alert-Forest--Copy-","depth":2,"verbosity":"summary","nodeIds":["610:2"]}},
+ {"name":"figma_get_file_data","arguments":{"fileUrl":"https://www.figma.com/design/LpV2YBMkOA2y4oeTni1JFX/Alert-Forest--Copy-","depth":2,"verbosity":"summary","nodeIds":["10:2"]}}
+]

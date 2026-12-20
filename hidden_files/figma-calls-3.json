@@ -1,0 +1,4 @@
+[
+ {"name":"figma_get_file_data","arguments":{"fileUrl":"https://www.figma.com/design/LpV2YBMkOA2y4oeTni1JFX/Alert-Forest--Copy-","depth":3,"verbosity":"full","nodeIds":["680:2"]}},
+ {"name":"figma_get_file_data","arguments":{"fileUrl":"https://www.figma.com/design/LpV2YBMkOA2y4oeTni1JFX/Alert-Forest--Copy-","depth":3,"verbosity":"standard","nodeIds":["330:328"]}}
+]

@@ -1,0 +1,47 @@
+import type { Locale } from './types';
+export declare const translations: {
+    readonly id: {
+        readonly appTagline: "Kenali Risikonya. Bersiap Lebih Awal.";
+        readonly tabHome: "Beranda";
+        readonly tabMap: "Peta";
+        readonly tabReport: "Lapor";
+        readonly tabLearn: "Belajar";
+        readonly currentAreaRisk: "Risiko Area Saat Ini";
+        readonly low: "Rendah";
+        readonly moderate: "Sedang";
+        readonly critical: "Kritis";
+        readonly viewRiskDetails: "Lihat Detail Risiko";
+        readonly nearestHotspot: "Hotspot terdekat";
+        readonly hotspotsInRadius: "hotspot dalam radius";
+        readonly lastUpdated: "Terakhir diperbarui";
+        readonly reportIncident: "Lapor Insiden";
+        readonly reportSafePoint: "Lapor Titik Aman";
+        readonly mapTitle: "Peta Hotspot";
+        readonly learnTitle: "Edukasi & Keselamatan";
+        readonly adminTitle: "Dashboard Admin AlertForest";
+        readonly verificationQueue: "Antrean Verifikasi Laporan";
+    };
+    readonly en: {
+        readonly appTagline: "Know the Risk. Prepare Early.";
+        readonly tabHome: "Home";
+        readonly tabMap: "Map";
+        readonly tabReport: "Report";
+        readonly tabLearn: "Learn";
+        readonly currentAreaRisk: "Current Area Risk";
+        readonly low: "Low";
+        readonly moderate: "Moderate";
+        readonly critical: "Critical";
+        readonly viewRiskDetails: "View Risk Details";
+        readonly nearestHotspot: "Nearest hotspot";
+        readonly hotspotsInRadius: "hotspots within radius";
+        readonly lastUpdated: "Last updated";
+        readonly reportIncident: "Report Incident";
+        readonly reportSafePoint: "Report Safe Point";
+        readonly mapTitle: "Hotspot Map";
+        readonly learnTitle: "Education & Safety";
+        readonly adminTitle: "AlertForest Admin Dashboard";
+        readonly verificationQueue: "Report Verification Queue";
+    };
+};
+export type TranslationKey = keyof typeof translations.id;
+export declare function t(locale: Locale, key: TranslationKey): string;

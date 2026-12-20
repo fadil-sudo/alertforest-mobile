@@ -1,0 +1,7 @@
+[
+ {"name":"figma_diagnose","arguments":{"verbose":true}},
+ {"name":"figma_get_file_data","arguments":{"fileUrl":"https://www.figma.com/design/LpV2YBMkOA2y4oeTni1JFX/Alert-Forest--Copy-","depth":1,"verbosity":"summary","enrich":true}},
+ {"name":"figma_get_variables","arguments":{"fileUrl":"https://www.figma.com/design/LpV2YBMkOA2y4oeTni1JFX/Alert-Forest--Copy-","verbosity":"summary","format":"summary"}},
+ {"name":"figma_get_styles","arguments":{"fileUrl":"https://www.figma.com/design/LpV2YBMkOA2y4oeTni1JFX/Alert-Forest--Copy-","verbosity":"standard"}},
+ {"name":"figma_get_design_system_kit","arguments":{"fileKey":"LpV2YBMkOA2y4oeTni1JFX","format":"compact","include":["tokens","components","styles"]}}
+]
