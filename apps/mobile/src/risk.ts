@@ -23,7 +23,21 @@ const DIRS = ['Utara', 'Timur Laut', 'Timur', 'Tenggara', 'Selatan', 'Barat Daya
 // skor 0-100 dari kekeringan cuaca + angin + asap (AQI/PM2.5) di titik GPS user.
 // Hotspot FIRMS asli menyusul (butuh MAP_KEY); sampai itu masuk, komponen
 // hotspot belum dihitung dan sumber data ditulis jujur di UI.
+// Mode uji Critical: simulasi berlabel untuk menilai tampilan level kritis,
+// karena skor >=75 tidak tercapai lokasi nyata tanpa komponen hotspot FIRMS.
+let simCritical = false;
+export function setSimCritical(on: boolean) { simCritical = on; }
+export function isSimCritical() { return simCritical; }
+
 export async function computeRisk(place: UserPlace): Promise<RiskResult> {
+  if (simCritical) {
+    return {
+      score: 88, level: 'critical', tempC: 36, humidity: 32, windKmh: 34,
+      windDir: 'Tenggara', aqi: 168, pm25: 92, precipMm: 0,
+      reasons: ['Mode uji: data simulasi, bukan kondisi asli', 'Kelembapan rendah 32% — vegetasi mudah terbakar', 'Angin kencang 34 km/jam mempercepat sebaran api'],
+      updatedAt: new Date().toISOString(), source: 'Simulasi uji Critical',
+    };
+  }
   const wxUrl =
     `https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}` +
     `&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation` +

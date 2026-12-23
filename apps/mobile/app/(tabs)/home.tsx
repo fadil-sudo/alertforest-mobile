@@ -4,13 +4,13 @@ import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { GREEN, DARK, MUTED } from '../../src/ui';
 import { detectGpsPlace, loadSavedPlace, FALLBACK_PLACE, refreshPlaceName, type UserPlace } from '../../src/location';
-import { computeRisk, type RiskResult } from '../../src/risk';
+import { computeRisk, setSimCritical, isSimCritical, type RiskResult } from '../../src/risk';
 
 type Level = 'low' | 'moderate' | 'critical';
 const DATA: Record<Level, any> = {
   low: { label: 'LOW', color: '#15803D', bg: '#E7F3EC', iconBg: '#CDE8D6', modalDesc: 'Risiko kebakaran di daerahmu rendah.', modalAction: 'Tetap pantau kondisi lingkungan dan hindari aktivitas yang bisa memicu api.', desc: 'Conditions are generally safe in your area.', temp: '28°C', tempLabel: 'Temp', wind: '12', windLabel: 'km/h Wind', aqi: '32', aqiLabel: 'Good Air', nearbyTitle: 'No Nearby Incidents', nearby: 'Zero thermal anomalies recorded in Harjosari Regency within the last 24 hours.', precTitle: 'Tetap waspada', prec: 'Jangan membakar lahan atau sampah di area terbuka.' },
   moderate: { label: 'MODERATE', color: '#8A5A00', bg: '#FBF0DC', iconBg: '#F6C87E', modalDesc: 'Risiko kebakaran di daerahmu meningkat.', modalAction: 'Siaga, pantau informasi terbaru, dan siapkan tas darurat serta rute evakuasi.', desc: 'Risk conditions are elevated in your area.', temp: '31°C', tempLabel: 'Temp', wind: '16', windLabel: 'km/h Wind', aqi: '68', aqiLabel: 'Moderate', nearbyTitle: '1 hotspot nearby', nearby: 'Thermal anomaly detected 8.4 km Northeast (Sungai Laur sector). Monitoring teams notified.', precTitle: 'Hindari pembakaran terbuka', prec: 'Kondisi kering membuat api mudah menyebar. Siapkan masker dan air minum.' },
-  critical: { label: 'CRITICAL', color: '#B3261E', bg: '#FBE7E4', iconBg: '#F3B3AC', modalDesc: 'Daerahmu berisiko kritis.', modalAction: 'Ikuti panduan evakuasi dan bergerak ke titik aman terdekat.', desc: 'Fire risk is very high in your area. Immediate vigilance and protective measures required.', temp: '36°C', tempLabel: 'High Heat', wind: '28', windLabel: 'km/h Dry Gusts', aqi: '210', aqiLabel: 'Hazardous', nearbyTitle: 'Reported fire points', nearby: 'Rapid fire progression detected in Harjosari buffer zone. High wind gusts expanding thermal plumes southward.', precTitle: 'Batasi aktivitas luar', prec: 'Pakai masker N95, tutup jendela, dan siapkan evakuasi.' },
+  critical: { label: 'CRITICAL', color: '#B3261E', bg: '#FBE7E4', iconBg: '#F3B3AC', modalDesc: 'Daerahmu berisiko kritis.', modalAction: 'Ikuti panduan evakuasi dan bergerak ke titik aman terdekat.', desc: 'Fire risk is very high in your area. Immediate vigilance and protective measures required.', temp: '36°C', tempLabel: 'High Heat', wind: '28', windLabel: 'km/h Dry Gusts', aqi: '210', aqiLabel: 'Hazardous', nearbyTitle: 'Reported fire points', nearby: 'Api mendekati area lokasimu. Bergerak ke titik aman.', precTitle: 'Mulai rute ke titik aman', prec: 'Pakai masker N95, tutup jendela, dan siapkan evakuasi.' },
 };
 
 export default function Home() {
@@ -57,13 +57,15 @@ export default function Home() {
 
       {areaOpen ? (
         <View style={st.areaMenu}>
-          {[area].map(a => (
-            <Pressable key={a} style={st.areaItem} onPress={() => setAreaOpen(false)}>
-              <Feather name="map-pin" size={16} color={GREEN} />
-              <Text style={[st.areaItemText, a === area && { color: GREEN, fontWeight: '800' }]}>{a}</Text>
-              {a === area ? <Feather name="check" size={16} color={GREEN} /> : null}
-            </Pressable>
-          ))}
+          <Pressable style={st.areaItem} onPress={() => setAreaOpen(false)}>
+            <Feather name="map-pin" size={16} color={GREEN} />
+            <Text style={[st.areaItemText, { color: GREEN, fontWeight: '800' }]}>{area}</Text>
+            <Feather name="check" size={16} color={GREEN} />
+          </Pressable>
+          <Pressable style={st.areaItem} onPress={() => { const on = !isSimCritical(); setSimCritical(on); setRetry((v) => v + 1); setAreaOpen(false); if (on) router.push('/critical' as any); }}>
+            <Feather name="alert-triangle" size={16} color="#B3261E" />
+            <Text style={st.areaItemText}>{isSimCritical() ? 'Matikan mode uji Critical' : 'Mode uji: simulasi Critical'}</Text>
+          </Pressable>
         </View>
       ) : null}
 
@@ -111,8 +113,8 @@ export default function Home() {
         ))}
       </View>
 
-      <Text style={st.h2}>Recommended Precautions</Text>
-      <Pressable style={st.card} onPress={() => router.push('/emergency' as any)}>
+      <Text style={st.h2}>Tindakan yang disarankan</Text>
+      <Pressable style={st.card} onPress={() => router.push((level === 'critical' ? '/critical' : '/emergency') as any)}>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <View style={[st.miniIcon, { backgroundColor: d.iconBg }]}><Feather name="shield" size={20} color={d.color} /></View>
           <View style={{ flex: 1, gap: 4 }}>
@@ -121,12 +123,6 @@ export default function Home() {
           </View>
         </View>
       </Pressable>
-      {level === 'critical' ? (
-        <Pressable style={st.card} onPress={() => router.push('/evacuation' as any)}>
-          <Text style={st.cardTitle}>Review Evacuation Corridors</Text>
-          <Text style={st.body}>Kenali titik aman terdekat dari lokasimu dan siapkan tas darurat.</Text>
-        </Pressable>
-      ) : null}
 
       <Modal visible={alert} transparent animationType="fade" onRequestClose={() => setAlert(false)}>
         <Pressable style={st.overlay} onPress={() => setAlert(false)}>

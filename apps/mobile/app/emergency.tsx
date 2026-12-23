@@ -226,8 +226,8 @@ export default function Emergency() {
             </View>
             <Text style={st.small}>Peta lokasimu. Titik aman terdaftar dan rute bebas asap menyusul setelah backend terhubung.</Text>
           </View>
-          <Pressable style={st.primary} onPress={() => router.push('/evacuation' as any)}>
-            <Text style={st.primaryText}>Lihat titik aman dan rute</Text></Pressable>
+          <Pressable style={st.primary} onPress={() => router.push('/critical' as any)}>
+            <Text style={st.primaryText}>Mulai rute ke titik aman</Text></Pressable>
           <Pressable style={st.primary} onPress={() => router.push('/report-safe' as any)}>
             <Text style={st.primaryText}>Daftarkan titik aman</Text></Pressable>
         </>
