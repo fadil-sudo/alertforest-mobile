@@ -1,81 +1,64 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { GREEN, DARK, MUTED } from '../src/ui';
+import InteractiveMap from '../src/InteractiveMap';
+import { loadSavedPlace, FALLBACK_PLACE, refreshPlaceName, type UserPlace } from '../src/location';
+import { computeRisk, type RiskResult } from '../src/risk';
 
 export default function Hotspot() {
   const [sheet, setSheet] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [place, setPlace] = useState<UserPlace>(() => loadSavedPlace() ?? FALLBACK_PLACE);
+  useEffect(() => { refreshPlaceName(place).then(setPlace); }, []);
+  const [risk, setRisk] = useState<RiskResult | null>(null);
+  useEffect(() => { computeRisk(place).then(setRisk).catch(() => {}); }, [place.lat, place.lon]);
+  const rec = !risk ? 'risk' : risk.score >= 75 ? 'evac' : risk.score >= 40 ? 'alert' : 'risk';
   return (
     <ScrollView style={st.page} contentContainerStyle={st.content}>
       <View style={st.header}>
         <Pressable onPress={() => router.back()}><Feather name="chevron-left" size={24} color={DARK} /></Pressable>
-        <Text style={st.title}>Hotspots Details</Text>
+        <Text style={st.title}>Detail hotspot</Text>
       </View>
-      <View style={st.dangerPill}><Text style={st.dangerText}>⚠  EXTREME DANGER (LEVEL 4)</Text></View>
+      <View style={[st.dangerPill, { backgroundColor: risk?.level === 'critical' ? '#FDECEA' : risk?.level === 'moderate' ? '#FEF3C7' : '#E7F3EC' }]}>
+        <Text style={[st.dangerText, { color: risk?.level === 'critical' ? '#B3261E' : risk?.level === 'moderate' ? '#B45309' : '#15803D' }]}>
+          {risk ? `${risk.level === 'low' ? 'Risiko rendah' : risk.level === 'moderate' ? 'Risiko sedang' : 'Risiko kritis'} · skor ${risk.score}/100` : 'Menghitung risiko…'}
+        </Text>
+      </View>
       <View style={st.card}>
-        <Text style={st.h1}>Sei Kampar Peat Dome & Protected Forest Area</Text>
-        <Text style={st.loc}>◎  Pangkalan Kerinci District, Pelalawan Regency, Riau</Text>
+        <Text style={st.h1}>{place.name}</Text>
+        <Text style={st.loc}>{place.region}</Text>
         <View style={st.coordRow}>
-          <Text style={st.coord}>◎  0.2831° N, 101.8315° E</Text>
-          <Pressable style={st.copyBtn} onPress={() => setCopied(true)}><Text style={[st.copyText, copied && { color: GREEN }]}>{copied ? "✓ copied" : "⧉ copy"}</Text></Pressable>
+          <Text style={st.coord}>{Math.abs(place.lat).toFixed(4)}° {place.lat < 0 ? 'S' : 'N'}, {place.lon.toFixed(4)}° E</Text>
+          <Pressable style={st.copyBtn} onPress={() => setCopied(true)}><Text style={[st.copyText, copied && { color: GREEN }]}>{copied ? 'Tersalin' : 'Salin'}</Text></Pressable>
         </View>
       </View>
-      <View style={st.map}>
-        <Image source={require('../assets/map-current.jpg')} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} resizeMode="cover" />
+      <View style={[st.map, { overflow: 'hidden' }]}>
+        <InteractiveMap center={{ lat: place.lat, lon: place.lon }} zoom={12} mode="2d"
+          userLocation={{ lat: place.lat, lon: place.lon }}
+          radiusKm={risk?.level === 'critical' ? 5 : risk?.level === 'moderate' ? 3 : 1}
+          markers={[]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
         <View style={st.smokeBadge}>
-          <View style={st.smokeIcon}><Feather name="wind" size={17} color="#C2410C" /></View>
-          <View><Text style={st.smokeLabel}>Smoke Dispersion Direction</Text><Text style={st.smokeVal}>16 km/j • Northwest</Text></View>
-        </View>
-        <View style={st.zone} />
-        <View style={st.centerPin}><View style={st.centerDot} /></View>
-        <View style={st.distPill}><Text style={st.distText}>◎  3.8 km from your location</Text></View>
-      </View>
-      <Text style={st.h2}>((•))  Satellite Sensor Telemetry</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        <View style={st.metric}>
-          <View style={st.metricHead}><Text style={st.metricLabel}>Thermal Power</Text><Feather name="zap" size={17} color="#F59E0B" /></View>
-          <Text style={st.metricVal}>142.4 <Text style={st.metricUnit}>MW</Text></Text>
-          <View style={[st.subBox, { backgroundColor: '#FBF0DC' }]}><Text style={[st.subText, { color: '#C2410C' }]}>High Thermal Intensity</Text></View>
-        </View>
-        <View style={st.metric}>
-          <View style={st.metricHead}><Text style={st.metricLabel}>Temperature</Text><Feather name="thermometer" size={17} color="#E52421" /></View>
-          <Text style={st.metricVal}>75.4 <Text style={st.metricUnit}>°C</Text></Text>
-          <View style={[st.subBox, { backgroundColor: '#EEF2FB' }]}><Text style={st.subText}>348.6 Kelvin</Text></View>
-        </View>
-        <View style={st.metric}>
-          <View style={st.metricHead}><Text style={st.metricLabel}>Data Trust</Text><Feather name="check-circle" size={17} color={GREEN} /></View>
-          <Text style={[st.metricVal, { color: GREEN }]}>98%</Text>
-          <View style={[st.subBox, { backgroundColor: '#E7F3EC' }]}><Text style={[st.subText, { color: GREEN }]}>Very High Accuracy</Text></View>
-        </View>
-        <View style={st.metric}>
-          <View style={st.metricHead}><Text style={st.metricLabel}>Natural Fuel</Text><Feather name="feather" size={17} color="#C2410C" /></View>
-          <Text style={st.metricVal}>Dry Peat</Text>
-          <View style={[st.subBox, { backgroundColor: '#FBF0DC' }]}><Text style={[st.subText, { color: '#C2410C' }]}>Depth &gt; 3 meters</Text></View>
+          <View style={st.smokeIcon}><Feather name="wind" size={17} color={GREEN} /></View>
+          <View><Text style={st.smokeLabel}>Angin</Text><Text style={st.smokeVal}>{risk ? `${Math.round(risk.windKmh)} km/jam · ${risk.windDir}` : 'Memuat…'}</Text></View>
         </View>
       </View>
-      <Text style={st.h2}>Detection Dynamics & Timeline</Text>
-      {[['Early Satellite Detection', '09:14 WIB', 'Today • Accumulated emissions begin to be detected'],
-        ['Latest Updates', '10:28 WIB', '14 minutes ago via the BPBD ground station']].map(([t, time, sub]) => (
-        <View key={t} style={{ flexDirection: 'row', gap: 14 }}>
-          <View style={st.dot} />
-          <View style={{ flex: 1 }}><Text style={st.timelineTitle}>{t} · {time}</Text><Text style={st.small}>{sub}</Text></View>
+      <Text style={st.h2}>Kondisi terukur</Text>
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <View style={[st.metric, { flex: 1 }]}>
+          <Text style={st.metricLabel}>Skor risiko</Text>
+          <Text style={st.metricVal}>{risk?.score ?? '—'} <Text style={st.metricUnit}>/100</Text></Text>
+          <Text style={st.small}>{risk?.reasons[0] ?? ''}</Text>
         </View>
-      ))}
-      <View style={[st.card, { backgroundColor: '#FBF0DC' }]}>
-        <Text style={[st.label, { color: '#8A5A00' }]}>FIRE SPREAD ESTIMATION</Text>
-        <Text style={st.body}>Crawling 45 meters per hour towards the dry canal side.</Text>
+        <View style={[st.metric, { flex: 1 }]}>
+          <Text style={st.metricLabel}>Suhu dan kelembapan</Text>
+          <Text style={st.metricVal}>{risk ? `${Math.round(risk.tempC)}°C` : '—'} <Text style={st.metricUnit}>{risk ? `${Math.round(risk.humidity)}%` : ''}</Text></Text>
+          <Text style={st.small}>{risk ? `PM2.5 ${Math.round(risk.pm25)} µg/m³ · AQI ${Math.round(risk.aqi)}` : ''}</Text>
+        </View>
       </View>
-      <Text style={st.h2}>Field Visual Report</Text>
-      <Text style={st.small}>2 Verified Photos</Text>
-      {[['Manggala Agni Patrol', '15m ago • Sei Kampar Post'], ['BPBD Reconnaissance Drone', '32m ago • Canal Sector 3']].map(([t, sub]) => (
-        <View key={t} style={[st.card, { flexDirection: 'row', alignItems: 'center', gap: 14 }]}>
-          <View style={st.thumb}><Feather name="image" size={22} color={GREEN} /></View>
-          <View><Text style={st.timelineTitle}>{t}</Text><Text style={st.small}>{sub}</Text></View>
-        </View>
-      ))}
-      <Text style={st.h2}>Select Quick Action</Text>
+      <Text style={st.small}>{risk ? `Sumber: ${risk.source}. Titik api satelit masuk setelah backend dan FIRMS terhubung.` : ''}</Text>
+      
       <Pressable style={st.cta} onPress={() => setSheet(true)}>
         <Text style={st.ctaText}>Select Hotspots Action</Text>
       </Pressable>
@@ -84,53 +67,47 @@ export default function Hotspot() {
         <Pressable style={st.overlay} onPress={() => setSheet(false)}>
           <Pressable style={st.sheet} onPress={() => {}}>
             <View style={st.grab} />
-            <Text style={st.sheetH1}>Select Actions for Hotspots</Text>
-            <Text style={st.sheetCode}>HS-RIAU-042</Text>
+            <Text style={st.sheetH1}>Rekomendasi tindakan</Text>
+            <Text style={st.sheetCode}>{place.name}, {place.region}</Text>
             <ScrollView showsVerticalScrollIndicator={false}>
-              <Text style={st.sheetRisk}><Text style={{ color: '#B3261E' }}>Risk Level: Critical (Level 4)</Text>   3.8 km</Text>
-              <Text style={st.small}>Select a mitigation step:</Text>
-              <Pressable style={st.actionCard} onPress={() => { setSheet(false); router.push('/risk-detail?level=critical' as any); }}>
+              <Text style={st.sheetRisk}><Text style={{ color: '#B3261E' }}>Skor risiko {risk?.score ?? '—'}/100 ({risk?.level.toUpperCase() ?? '…'})</Text></Text>
+              <Text style={st.small}>Satu rekomendasi berdasarkan skor risiko lokasimu:</Text>
+              {rec === 'risk' ? <Pressable style={st.actionCard} onPress={() => { setSheet(false); router.push('/risk-detail' as any); }}>
                 <View style={{ flexDirection: 'row', gap: 14 }}>
                   <View style={[st.actionIcon, { backgroundColor: GREEN }]}><Feather name="bar-chart-2" size={24} color="#fff" /></View>
                   <View style={{ flex: 1 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <Text style={st.actionTitle}>View Risk Detail</Text>
-                      <View style={[st.pill, { backgroundColor: '#B9E7C8' }]}><Text style={[st.pillText, { color: GREEN }]}>Expose to Risk →</Text></View>
-                    </View>
-                    <Text style={st.navLabel}>NAVIGATION TO SCREEN B02</Text>
-                  </View>
+                      <Text style={st.actionTitle}>Pantau detail risiko</Text>
+                                          </View>
+                                      </View>
                 </View>
-                <Text style={st.body}>A comprehensive analysis of the vulnerability profile of peat biomass, historical data on the distribution of hotspots, and the BMKG's fire weather index forecasts.</Text>
-              </Pressable>
-              <Pressable style={st.actionCard} onPress={() => { setSheet(false); router.push('/risk-detail?level=critical' as any); }}>
+                <Text style={st.body}>Skor di bawah 40. Kondisi area aman. Pantau perubahan cuaca dan baca detail risikonya.</Text>
+              </Pressable> : null}
+              {rec === 'alert' ? <Pressable style={st.actionCard} onPress={() => { setSheet(false); router.push('/risk-detail' as any); }}>
                 <View style={{ flexDirection: 'row', gap: 14 }}>
                   <View style={[st.actionIcon, { backgroundColor: '#F59E0B' }]}><Feather name="radio" size={24} color="#fff" /></View>
                   <View style={{ flex: 1 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <Text style={st.actionTitle}>View Alert Details</Text>
-                      <View style={[st.pill, { backgroundColor: '#F59E0B' }]}><Text style={[st.pillText, { color: '#fff' }]}>Open Alert →</Text></View>
-                    </View>
-                    <Text style={st.navLabel}>NAVIGATION TO SCREEN C02/C03</Text>
-                  </View>
+                      <Text style={st.actionTitle}>Periksa peringatan</Text>
+                                          </View>
+                                      </View>
                 </View>
-                <Text style={st.body}>Check official information regarding early warning sirens, danger zones within the radius of dense smoke (based on the Air Pollutant Standard Index/ISPU), and alert notifications from emergency command posts.</Text>
-              </Pressable>
-              <Pressable style={[st.actionCard, { backgroundColor: '#E52421' }]} onPress={() => { setSheet(false); router.push('/evacuation' as any); }}>
+                <Text style={st.body}>Skor 40 sampai 74. Periksa peringatan terbaru dan siapkan tas darurat.</Text>
+              </Pressable> : null}
+              {rec === 'evac' ? <Pressable style={[st.actionCard, { backgroundColor: '#E52421' }]} onPress={() => { setSheet(false); router.push('/evacuation' as any); }}>
                 <View style={{ flexDirection: 'row', gap: 14 }}>
                   <View style={[st.actionIcon, { backgroundColor: '#fff' }]}><Feather name="navigation" size={24} color={GREEN} /></View>
                   <View style={{ flex: 1 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <Text style={[st.actionTitle, { color: '#fff' }]}>Begin Evacuation</Text>
-                      <View style={[st.pill, { backgroundColor: '#fff' }]}><Text style={[st.pillText, { color: GREEN }]}>Evacuation →</Text></View>
-                    </View>
+                      <Text style={[st.actionTitle, { color: '#fff' }]}>Mulai evakuasi</Text>
+                                          </View>
                     <View style={st.recBadge}><Text style={st.recText}>RECOMMENDED</Text></View>
-                    <Text style={[st.navLabel, { color: '#FFD9D6' }]}>NAVIGATION TO SCREEN G01/G03</Text>
                   </View>
                 </View>
-                <Text style={[st.body, { color: '#FFE9E7' }]}>Get instant access to safe, smoke-free route maps leading to the nearest assembly point, with turn-by-turn navigation.</Text>
-              </Pressable>
+                <Text style={[st.body, { color: '#FFE9E7' }]}>Skor 75 ke atas. Segera bergerak ke titik aman terdekat.</Text>
+              </Pressable> : null}
               <Pressable style={st.cancel} onPress={() => setSheet(false)}>
-                <Text style={st.cancelText}>Cancel / Close Action Sheet</Text>
+                <Text style={st.cancelText}>Tutup</Text>
               </Pressable>
             </ScrollView>
           </Pressable>
@@ -181,7 +158,7 @@ const st = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(8,31,23,0.45)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: '#fff', borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 24, paddingTop: 14, paddingBottom: 28, maxHeight: '92%' },
   grab: { alignSelf: 'center', width: 52, height: 5, borderRadius: 3, backgroundColor: '#CBD5CE', marginBottom: 16 },
-  sheetH1: { fontFamily: 'PlusJakartaSans', fontSize: 25, fontWeight: '800', color: '#14213D', lineHeight: 31 },
+  sheetH1: { letterSpacing: -0.3, fontFamily: 'PlusJakartaSans', fontSize: 25, fontWeight: '800', color: '#14213D', lineHeight: 31 },
   sheetCode: { fontFamily: 'PlusJakartaSans', fontSize: 25, fontWeight: '800', color: '#C2410C', marginBottom: 8 },
   sheetRisk: { fontFamily: 'PlusJakartaSans', fontSize: 14.5, fontWeight: '800', color: DARK, marginBottom: 4 },
   actionCard: { backgroundColor: '#EEF2FB', borderRadius: 20, padding: 18, gap: 12, marginTop: 14 },

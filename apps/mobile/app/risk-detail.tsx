@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { GREEN, DARK, MUTED } from '../src/ui';
+import InteractiveMap from '../src/InteractiveMap';
+import { loadSavedPlace, FALLBACK_PLACE, refreshPlaceName, type UserPlace } from '../src/location';
+import { computeRisk, type RiskResult } from '../src/risk';
 
 type Level = 'low' | 'moderate' | 'critical';
 const DATA: Record<Level, any> = {
@@ -11,9 +14,28 @@ const DATA: Record<Level, any> = {
   critical: { score: 95, color: '#E52421', desc: 'Environmental conditions are extremely dry, with an increase in hotspots and wind speeds that could potentially accelerate the spread of fire.', aqi: '240', aqiSub: 'Very Unhealthy', hot: '7 Active Points', hotSub: '5.5 km radius', temp: '36°C', hum: '19%', tempSub: 'Extreme Dryness', wind: '48', windSub: 'Northeast (Very Fast)', buffer: 'Buffer: 5.6 km', spots: '7 Spot Detected', home: 'Home', cta: 'View Evacuation Route', guide: ['Immediately head to a safe location if there is a fire threat nearby, and follow the instructions of the personnel in charge.', 'Bring an emergency go-bag (containing important documents, medications, and other essential supplies). Do not delay evacuation to pack heavy items.', 'Avoid the fire area and exposure to smoke. Use an appropriate respirator if available, and follow the instructions of officials.'] },
 };
 export default function RiskDetail() {
-  const params = useLocalSearchParams<{ level?: string }>();
-  const [level, setLevel] = useState<Level>((params.level as Level) || 'moderate');
-  const d = DATA[level];
+  const [place, setPlace] = useState<UserPlace>(() => loadSavedPlace() ?? FALLBACK_PLACE);
+  useEffect(() => { refreshPlaceName(place).then(setPlace); }, []);
+  const [risk, setRisk] = useState<RiskResult | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { computeRisk(place).then(setRisk).catch(() => setFailed(true)); }, []);
+  const level: Level = risk?.level ?? 'low';
+  const guide = DATA[level];
+  const d = {
+    ...guide,
+    score: risk?.score ?? 0,
+    color: level === 'low' ? '#0B5C46' : level === 'moderate' ? '#F59E0B' : '#E52421',
+    desc: risk ? risk.reasons.join('. ') + '.' : failed ? 'Gagal mengambil data untuk lokasimu.' : 'Menghitung risiko dari lokasimu…',
+    aqi: risk ? String(Math.round(risk.aqi)) : '—',
+    aqiSub: risk ? (risk.aqi <= 50 ? 'Good' : risk.aqi <= 100 ? 'Moderate' : 'Unhealthy') : '',
+    hot: 'Belum terhubung', hotSub: 'FIRMS menyusul',
+    temp: risk ? `${Math.round(risk.tempC)}°C` : '—', hum: risk ? `${Math.round(risk.humidity)}%` : '',
+    tempSub: risk ? `PM2.5 ${Math.round(risk.pm25)} µg/m³` : '',
+    wind: risk ? String(Math.round(risk.windKmh)) : '—', windSub: risk ? risk.windDir : '',
+    buffer: `Radius pantau ${level === 'low' ? 1 : level === 'moderate' ? 3 : 5} km`,
+    spots: risk ? `Skor ${risk.score}/100 · ${risk.source}` : 'Menghitung…',
+    home: place.name,
+  };
   const metrics = [
     ['Air Quality', 'wind', '#C2410C', d.aqi, 'PM2.5', d.aqiSub],
     [level === 'critical' ? 'Hotspots' : 'Hotspot', 'fire', '#E52421', d.hot, '', d.hotSub],
@@ -26,21 +48,14 @@ export default function RiskDetail() {
         <Pressable style={st.back} onPress={() => router.back()}><Feather name="chevron-left" size={19} color={DARK} /></Pressable>
         <Text style={st.title}>Alert Details</Text>
       </View>
-      <View style={st.levelRow}>
-        {(['low', 'moderate', 'critical'] as Level[]).map(l => (
-          <Pressable key={l} onPress={() => setLevel(l)} style={[st.levelChip, level === l && { backgroundColor: DATA[l].color, borderColor: DATA[l].color }]}>
-            <Text style={[st.levelText, level === l && { color: '#fff' }]}>{l.toUpperCase()} {DATA[l].score}</Text>
-          </Pressable>
-        ))}
-      </View>
       <View style={st.card}>
-        <Text style={st.loc}>◎  Harjosari, Pekanbaru</Text>
+        <Text style={st.loc}>◎  {place.label}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
           <Text style={[st.score, { color: d.color }]}>{d.score}</Text>
           <Text style={st.of}> /100</Text>
           <View style={{ flex: 1, alignItems: 'flex-end' }}>
-            <Text style={[st.trend, { color: d.color }]}>↗ Actively Increasing</Text>
-            <Text style={st.small}>Updated 4 mins ago</Text>
+            <Text style={[st.trend, { color: d.color }]}>{level.toUpperCase()}</Text>
+            <Text style={st.small}>{risk ? 'Baru dihitung' : ''}</Text>
           </View>
         </View>
         <View style={st.bar}><View style={[st.barFill, { width: d.score + '%', backgroundColor: d.color }]} /></View>
@@ -62,12 +77,11 @@ export default function RiskDetail() {
           <Text style={st.h2}>▦ Fire Hazard Zoning</Text><Text style={st.small}>{d.buffer}</Text>
         </View>
         <View style={st.map}>
-          <Image source={require('../assets/map-current.jpg')} style={StyleSheet.absoluteFill} resizeMode="cover" />
-          <View style={[st.zone, { borderColor: level === 'low' ? GREEN : '#E52421' }]} />
-          <View style={st.homePin}><Feather name="home" size={17} color="#fff" /></View>
-          <View style={st.homeLabel}><Text style={st.homeText}>{d.home}</Text></View>
-          {level !== 'low' ? <View style={[st.firePin, { left: '30%', bottom: 18 }]}><MaterialCommunityIcons name="fire" size={16} color="#fff" /></View> : null}
-          {level === 'critical' ? <><View style={[st.firePin, { left: '18%', top: 22 }]}><MaterialCommunityIcons name="fire" size={16} color="#fff" /></View><View style={[st.firePin, { right: '14%', top: 44 }]}><MaterialCommunityIcons name="fire" size={16} color="#fff" /></View></> : null}
+          <InteractiveMap center={{ lat: place.lat, lon: place.lon }} zoom={12} mode="2d"
+            userLocation={{ lat: place.lat, lon: place.lon }}
+            radiusKm={level === 'low' ? 1 : level === 'moderate' ? 3 : 5}
+            markers={[]}
+            style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
           <View style={st.spots}><Text style={st.spotsText}>●  {d.spots}</Text></View>
         </View>
       </View>

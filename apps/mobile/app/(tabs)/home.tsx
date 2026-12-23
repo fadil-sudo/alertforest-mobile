@@ -1,22 +1,45 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { GREEN, DARK, MUTED } from '../../src/ui';
+import { detectGpsPlace, loadSavedPlace, FALLBACK_PLACE, refreshPlaceName, type UserPlace } from '../../src/location';
+import { computeRisk, type RiskResult } from '../../src/risk';
 
 type Level = 'low' | 'moderate' | 'critical';
 const DATA: Record<Level, any> = {
-  low: { label: 'LOW', color: '#15803D', bg: '#E7F3EC', iconBg: '#CDE8D6', modalDesc: 'The fire risk in your area is low.', modalAction: 'keep monitoring the environmental conditions and avoid activities that could trigger a fire', desc: 'Conditions are generally safe in your area.', temp: '28°C', tempLabel: 'Temp', wind: '12', windLabel: 'km/h Wind', aqi: '32', aqiLabel: 'Good Air', nearbyTitle: 'No Nearby Incidents', nearby: 'Zero thermal anomalies recorded in Harjosari Regency within the last 24 hours.', precTitle: 'Dry Season Monitoring Active', prec: 'Dry season protocols are initiated across South Kalimantan borders.' },
-  moderate: { label: 'MODERATE', color: '#8A5A00', bg: '#FBF0DC', iconBg: '#F6C87E', modalDesc: 'The fire risk in your area is increasing.', modalAction: 'stay alert and monitor the latest information and prepare your own evacuation route', desc: 'Risk conditions are elevated in your area.', temp: '31°C', tempLabel: 'Temp', wind: '16', windLabel: 'km/h Wind', aqi: '68', aqiLabel: 'Moderate', nearbyTitle: '1 hotspot nearby', nearby: 'Thermal anomaly detected 8.4 km Northeast (Sungai Laur sector). Monitoring teams notified.', precTitle: 'Fire Prevention Alert', prec: 'Avoid open agricultural burning. Dry vegetation index is increasing across peatlands.' },
-  critical: { label: 'CRITICAL', color: '#B3261E', bg: '#FBE7E4', iconBg: '#F3B3AC', modalDesc: 'Your area is at critical fire risk.', modalAction: 'pay immediate attention to safety instructions and evacuation information.', desc: 'Fire risk is very high in your area. Immediate vigilance and protective measures required.', temp: '36°C', tempLabel: 'High Heat', wind: '28', windLabel: 'km/h Dry Gusts', aqi: '210', aqiLabel: 'Hazardous', nearbyTitle: 'Reported fire points', nearby: 'Rapid fire progression detected in Harjosari buffer zone. High wind gusts expanding thermal plumes southward.', precTitle: 'Limit Outdoor Exposure', prec: 'Dense peat smoke contains fine particulates. Wear N95 respirators indoors and seal windows.' },
+  low: { label: 'LOW', color: '#15803D', bg: '#E7F3EC', iconBg: '#CDE8D6', modalDesc: 'Risiko kebakaran di daerahmu rendah.', modalAction: 'Tetap pantau kondisi lingkungan dan hindari aktivitas yang bisa memicu api.', desc: 'Conditions are generally safe in your area.', temp: '28°C', tempLabel: 'Temp', wind: '12', windLabel: 'km/h Wind', aqi: '32', aqiLabel: 'Good Air', nearbyTitle: 'No Nearby Incidents', nearby: 'Zero thermal anomalies recorded in Harjosari Regency within the last 24 hours.', precTitle: 'Tetap waspada', prec: 'Jangan membakar lahan atau sampah di area terbuka.' },
+  moderate: { label: 'MODERATE', color: '#8A5A00', bg: '#FBF0DC', iconBg: '#F6C87E', modalDesc: 'Risiko kebakaran di daerahmu meningkat.', modalAction: 'Siaga, pantau informasi terbaru, dan siapkan tas darurat serta rute evakuasi.', desc: 'Risk conditions are elevated in your area.', temp: '31°C', tempLabel: 'Temp', wind: '16', windLabel: 'km/h Wind', aqi: '68', aqiLabel: 'Moderate', nearbyTitle: '1 hotspot nearby', nearby: 'Thermal anomaly detected 8.4 km Northeast (Sungai Laur sector). Monitoring teams notified.', precTitle: 'Hindari pembakaran terbuka', prec: 'Kondisi kering membuat api mudah menyebar. Siapkan masker dan air minum.' },
+  critical: { label: 'CRITICAL', color: '#B3261E', bg: '#FBE7E4', iconBg: '#F3B3AC', modalDesc: 'Daerahmu berisiko kritis.', modalAction: 'Ikuti panduan evakuasi dan bergerak ke titik aman terdekat.', desc: 'Fire risk is very high in your area. Immediate vigilance and protective measures required.', temp: '36°C', tempLabel: 'High Heat', wind: '28', windLabel: 'km/h Dry Gusts', aqi: '210', aqiLabel: 'Hazardous', nearbyTitle: 'Reported fire points', nearby: 'Rapid fire progression detected in Harjosari buffer zone. High wind gusts expanding thermal plumes southward.', precTitle: 'Batasi aktivitas luar', prec: 'Pakai masker N95, tutup jendela, dan siapkan evakuasi.' },
 };
 
 export default function Home() {
-  const [level, setLevel] = useState<Level>('moderate');
   const [alert, setAlert] = useState(false);
   const [areaOpen, setAreaOpen] = useState(false);
-  const [area, setArea] = useState("Harjosari, Riau");
-  const d = DATA[level];
+  const [place, setPlace] = useState<UserPlace>(() => loadSavedPlace() ?? FALLBACK_PLACE);
+  const [risk, setRisk] = useState<RiskResult | null>(null);
+  const [riskError, setRiskError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const area = place.label;
+  useEffect(() => {
+    (loadSavedPlace()?.source === 'manual' ? Promise.resolve(null) : detectGpsPlace()).then((p) => { if (p) setPlace(p); });
+  }, []);
+  useEffect(() => {
+    let live = true;
+    setRiskError(false); computeRisk(place).then((r) => { if (live) setRisk(r); }).catch(() => { if (live) setRiskError(true); });
+    return () => { live = false; };
+  }, [place.lat, place.lon, retry]);
+  const level: Level = risk?.level ?? 'moderate';
+  const base = DATA[level];
+  const d = risk ? {
+    ...base,
+    desc: `Skor risiko ${risk.score}/100 di ${place.name}. ${risk.reasons[0]}.`,
+    temp: `${Math.round(risk.tempC)}°C`, tempLabel: 'Temp',
+    wind: `${Math.round(risk.windKmh)}`, windLabel: `km/h ${risk.windDir}`,
+    aqi: `${Math.round(risk.aqi)}`, aqiLabel: risk.aqi <= 50 ? 'Good Air' : risk.aqi <= 100 ? 'Moderate' : 'Unhealthy',
+    nearbyTitle: 'Kondisi sekitar lokasimu',
+    nearby: risk.reasons.join('. ') + '.',
+  } : base;
   return (
     <ScrollView style={st.page} contentContainerStyle={st.content}>
       <View style={st.header}>
@@ -26,7 +49,7 @@ export default function Home() {
           <Text style={st.area}>Area settings: {area}</Text>
         </View>
         <Pressable onPress={() => setAreaOpen(!areaOpen)}><Feather name={areaOpen ? "chevron-up" : "chevron-down"} size={18} color={DARK} /></Pressable>
-        <Pressable onPress={() => setAlert(true)} style={{ marginLeft: 14 }}>
+        <Pressable onPress={() => risk && setAlert(true)} style={{ marginLeft: 14, opacity: risk ? 1 : 0.35 }}>
           <Feather name="bell" size={23} color={DARK} />
           <View style={st.dot} />
         </Pressable>
@@ -34,8 +57,8 @@ export default function Home() {
 
       {areaOpen ? (
         <View style={st.areaMenu}>
-          {['Harjosari, Riau', 'Bukit Batu, Bengkalis', 'Sei Kampar, Pelalawan'].map(a => (
-            <Pressable key={a} style={st.areaItem} onPress={() => { setArea(a); setAreaOpen(false); }}>
+          {[area].map(a => (
+            <Pressable key={a} style={st.areaItem} onPress={() => setAreaOpen(false)}>
               <Feather name="map-pin" size={16} color={GREEN} />
               <Text style={[st.areaItemText, a === area && { color: GREEN, fontWeight: '800' }]}>{a}</Text>
               {a === area ? <Feather name="check" size={16} color={GREEN} /> : null}
@@ -43,14 +66,15 @@ export default function Home() {
           ))}
         </View>
       ) : null}
-      <View style={st.levelRow}>
-        {(['low', 'moderate', 'critical'] as Level[]).map(l => (
-          <Pressable key={l} onPress={() => setLevel(l)} style={[st.levelChip, level === l && { backgroundColor: DATA[l].color }]}>
-            <Text style={[st.levelText, level === l && { color: '#fff' }]}>{DATA[l].label}</Text>
-          </Pressable>
-        ))}
-      </View>
 
+      {!risk ? (
+        <View style={[st.riskCard, { backgroundColor: '#EEF2EE' }]}>
+          <Text style={[st.riskKicker, { color: MUTED }]}>CURRENT AREA RISK</Text>
+          <Text style={[st.riskLevel, { color: DARK, fontSize: 22 }]}>{riskError ? 'Data belum tersedia' : 'Menghitung…'}</Text>
+          <Text style={st.riskDesc}>{riskError ? `Gagal mengambil data cuaca untuk ${area}. Periksa koneksi lalu coba lagi.` : `Mengambil cuaca dan kualitas udara di ${area}…`}</Text>
+          {riskError ? <Pressable style={st.riskBtn} onPress={() => setRetry((v) => v + 1)}><Text style={st.riskBtnText}>Coba lagi</Text></Pressable> : null}
+        </View>
+      ) : (
       <View style={[st.riskCard, { backgroundColor: d.bg }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <View style={[st.riskIcon, { backgroundColor: d.iconBg }]}><MaterialCommunityIcons name="fire" size={30} color={d.color} /></View>
@@ -60,11 +84,12 @@ export default function Home() {
           </View>
         </View>
         <Text style={st.riskDesc}>{d.desc}</Text>
-        <Text style={st.updated}>◷  Last Updated: 10 Apr 2025, 09:41</Text>
+        <Text style={st.updated}>◷  {risk ? `Dihitung dari GPS ${place.lat.toFixed(4)}, ${place.lon.toFixed(4)} · ${risk.source}` : 'Menghitung risiko dari lokasimu…'}</Text>
         <Pressable style={st.riskBtn} onPress={() => router.push(('/risk-detail?level='+level) as any)}>
           <Text style={st.riskBtnText}>View Risk Details  →</Text>
         </Pressable>
       </View>
+      )}
 
       <Text style={st.h2}>Nearby Fire Activity</Text>
       <Pressable style={st.card} onPress={() => router.push('/(tabs)/map' as any)}>
@@ -73,7 +98,6 @@ export default function Home() {
           <Text style={st.cardTitle}>{d.nearbyTitle}</Text>
         </View>
         <Text style={st.body}>{d.nearby}</Text>
-        {level === 'critical' ? <Text style={[st.body, { color: GREEN, fontWeight: '700' }]}>Satellite Hotspots Tracked · Live Map →</Text> : null}
       </Pressable>
 
       <Text style={st.h2}>Environmental Conditions</Text>
@@ -100,7 +124,7 @@ export default function Home() {
       {level === 'critical' ? (
         <Pressable style={st.card} onPress={() => router.push('/evacuation' as any)}>
           <Text style={st.cardTitle}>Review Evacuation Corridors</Text>
-          <Text style={st.body}>Identify nearest designated Safe Points at Ketapang Civic Center and prepare emergency kits.</Text>
+          <Text style={st.body}>Kenali titik aman terdekat dari lokasimu dan siapkan tas darurat.</Text>
         </Pressable>
       ) : null}
 
@@ -111,7 +135,7 @@ export default function Home() {
               <MaterialCommunityIcons name="fire" size={40} color={d.color} />
               <View style={[st.modalDot, { backgroundColor: d.color }]} />
             </View>
-            <Text style={st.modalLoc}>Harjosari, Pekanbaru</Text>
+            <Text style={st.modalLoc}>{area}</Text>
             <Text style={st.modalTitle}>{level === 'low' ? 'Low' : level === 'moderate' ? 'Moderate' : 'Critical'} Risk Warning</Text>
             <Text style={st.modalDesc}>{d.modalDesc}</Text>
             <View style={[st.modalBox, { backgroundColor: d.bg }]}>

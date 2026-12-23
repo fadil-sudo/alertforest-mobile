@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { GREEN, DARK, s, TopBar, PrimaryBtn, Chip } from '../src/ui';
+import InteractiveMap from '../src/InteractiveMap';
+import { loadSavedPlace, FALLBACK_PLACE, refreshPlaceName, type UserPlace } from '../src/location';
+import { computeRisk, type RiskResult } from '../src/risk';
 
 type Step = 'home' | 'find' | 'detail' | 'preview' | 'nav' | 'arrival' | 'safety';
 const POINTS = [
@@ -10,16 +13,29 @@ const POINTS = [
   ['Masjid Raya Al Muhajirin', '1.6 km', '7 min by car', 'Capacity: 120/300 people', 'Pertanian Barat Street', ['Air Conditioning']],
   ['SDN 04 Posko Lapangan', '2.4 km', '11 min by car', 'Capacity: 60/150 people', 'Parit Bugis Street', ['Mask Distribution']],
 ];
-function MapBox({ h = 240, children }: any) {
+const HOME_PT = { lat: 0.5071, lon: 101.4478 };
+const SAFE_PT = { lat: 0.5145, lon: 101.4555 }; // GOR Bukit Batu (contoh)
+const ROUTE = [HOME_PT, { lat: 0.5098, lon: 101.4502 }, { lat: 0.5122, lon: 101.4508 }, { lat: 0.5138, lon: 101.4536 }, SAFE_PT];
+function MapBox({ h = 240, mode = '2d', children, place }: any) {
+  const home = { lat: place.lat, lon: place.lon };
+  const safe = { lat: place.lat + 0.0074, lon: place.lon + 0.0077 };
+  const route = [home, { lat: place.lat + 0.0027, lon: place.lon + 0.0024 }, { lat: place.lat + 0.0051, lon: place.lon + 0.003 }, safe];
   return (
     <View style={[st.map, { height: h }]}>
-      <Image source={require('../assets/map-harjosari.png')} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      <InteractiveMap center={{ lat: place.lat + 0.0037, lon: place.lon + 0.0038 }} zoom={14} mode={mode}
+        userLocation={home} route={mode === '3d-nav' ? route : undefined}
+        markers={[{ id: 'safe', lat: safe.lat, lon: safe.lon, kind: 'safe', label: 'Titik aman contoh' }]}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
       {children}
     </View>
   );
 }
 export default function Evacuation() {
   const [step, setStep] = useState<Step>('home');
+  const [place, setPlace] = useState<UserPlace>(() => loadSavedPlace() ?? FALLBACK_PLACE);
+  const [risk, setRisk] = useState<RiskResult | null>(null);
+  useEffect(() => { refreshPlaceName(place).then(setPlace); }, []);
+  useEffect(() => { computeRisk(place).then(setRisk).catch(() => {}); }, [place.lat, place.lon]);
   const [safe, setSafe] = useState(false);
   if (step === 'home') return (
     <ScrollView style={s.page} contentContainerStyle={s.content}>
@@ -27,14 +43,14 @@ export default function Evacuation() {
       <Text style={s.body}>Find the nearest safe location and a smoke-free route.</Text>
       <View style={s.card}>
         <Text style={s.label}>Your Current Location</Text>
-        <Text style={s.h2}>Bukit Batu District, Bengkalis, Riau</Text>
-        <Text style={{ fontFamily: 'PlusJakartaSans', fontWeight: '800', color: '#8A5A00' }}>Alert Level 2: Moderate Smoke Haze</Text>
-        <Text style={s.body}>Wind is blowing east (14 km/h), away from residential areas. There are 2 safe evacuation points ready to receive residents.</Text>
+        <Text style={s.h2}>{place.name}, {place.region}</Text>
+        <Text style={{ fontFamily: 'PlusJakartaSans', fontWeight: '800', color: '#8A5A00' }}>{risk ? `Skor risiko ${risk.score}/100 · ${risk.level.toUpperCase()}` : 'Menghitung risiko…'}</Text>
+        <Text style={s.body}>{risk ? `Angin ${Math.round(risk.windKmh)} km/jam dari ${risk.windDir}. Titik aman di bawah masih contoh, data aslinya menyusul backend.` : ''}</Text>
       </View>
       <Text style={s.label}>EVACUATION CORRIDOR MAP · 2 Routes · Wind 14 km/h NW</Text>
-      <MapBox>
-        <View style={[st.tag, { top: 16, left: 16 }]}><Text style={st.tagText}>🔥 Titik Api #4 (4.2 km)</Text></View>
-        <View style={[st.tag, { bottom: 52, right: 16 }]}><Text style={st.tagText}>GOR Bukit Batu • 1.2 km</Text></View>
+      <MapBox place={place}>
+        <View style={[st.tag, { top: 16, left: 16 }]}><Text style={st.tagText}>Radius pantau lokasimu</Text></View>
+        <View style={[st.tag, { bottom: 52, right: 16 }]}><Text style={st.tagText}>Titik aman contoh • 1,2 km</Text></View>
         <View style={[st.tag, { bottom: 16, left: 16 }]}><Text style={st.tagText}>◎ Your Position</Text></View>
       </MapBox>
       <View style={s.card}>
@@ -51,8 +67,8 @@ export default function Evacuation() {
   );
   if (step === 'find') return (
     <ScrollView style={s.page} contentContainerStyle={s.content}>
-      <TopBar title="Find Safe Points" sub="Bukit Batu District" />
-      <MapBox h={260}>
+      <TopBar title="Find Safe Points" sub={place.label} />
+      <MapBox h={260} place={place}>
         <View style={[st.tag, { top: 16, left: 16 }]}><Text style={st.tagText}>◎ Your Location</Text></View>
         <View style={[st.tag, { top: 60, right: 16 }]}><Text style={st.tagText}>GOR Serbaguna • 0.8 km (Open)</Text></View>
         <View style={[st.tag, { bottom: 60, left: 16 }]}><Text style={st.tagText}>Masjid Raya • 1.6 km</Text></View>
@@ -86,7 +102,7 @@ export default function Evacuation() {
       <TopBar title="Safe Point Details" />
       <Text style={s.h1}>GOR Serbaguna Bukit Batu</Text>
       <Text style={s.body}>Indoor Sports Hall • Smoke Sealed & Filtered · 0.8 km from your location · ~10 min on foot</Text>
-      <MapBox h={220}>
+      <MapBox h={220} place={place}>
         <View style={[st.tag, { top: 16, left: 16 }]}><Text style={st.tagText}>Safe Entry Route: Gate 2 (North)</Text></View>
         <View style={[st.tag, { bottom: 16, right: 16 }]}><Text style={st.tagText}>Gate 2 - Main Entry (Smoke Curtain Active)</Text></View>
       </MapBox>
@@ -115,7 +131,7 @@ export default function Evacuation() {
   if (step === 'preview') return (
     <ScrollView style={s.page} contentContainerStyle={s.content}>
       <TopBar title="Route Preview" />
-      <MapBox h={340}>
+      <MapBox h={340} mode="3d-nav" place={place}>
         <View style={[st.tag, { top: 16, left: 16 }]}><Text style={st.tagText}>◎ Your Position</Text></View>
         <View style={[st.tag, { bottom: 60, right: 16 }]}><Text style={st.tagText}>GOR Bukit Batu · 1.2 km</Text></View>
         <View style={[st.tag, { bottom: 16, left: 16 }]}><Text style={[st.tagText, { color: GREEN }]}>✓ Smoke-free corridor · Wind 14 km/h NW</Text></View>
@@ -131,7 +147,7 @@ export default function Evacuation() {
   if (step === 'nav') return (
     <ScrollView style={s.page} contentContainerStyle={s.content}>
       <TopBar title="Live Evacuation Navigation" />
-      <MapBox h={360}>
+      <MapBox h={360} mode="3d-nav" place={place}>
         <View style={[st.tag, { top: 16, left: 16 }]}><Text style={[st.tagText, { color: '#B3261E' }]}>🔥 ACTIVE FIREPOINT · Radius 1.8 km West</Text></View>
         <View style={[st.tag, { top: 56, right: 16 }]}><Text style={st.tagText}>SMOKE · 12 km/h NE · +3 min</Text></View>
         <View style={[st.tag, { bottom: 16, left: 16 }]}><Text style={st.tagText}>◎ Your Position · 28 KM/H</Text></View>

@@ -1,32 +1,51 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { GREEN, DARK, MUTED } from '../../src/ui';
+import InteractiveMap from '../../src/InteractiveMap';
+import { detectGpsPlace, loadSavedPlace, FALLBACK_PLACE, type UserPlace } from '../../src/location';
+import { computeRisk, type RiskResult } from '../../src/risk';
 
 const FILTERS = [['all', '18', GREEN], ['Crictical', '3', '#E52421'], ['Tall', '5', '#FF6B00'], ['Currently', '6', '#FFB800']];
-const PINS = [
-  { top: '16%', left: '52%', mw: '142 MW', color: '#E52421', level: 'Crictical', label: 'ZONA KUBAH GAMBUT DALAM' },
-  { top: '40%', left: '66%', mw: '118 MW', color: '#E52421', level: 'Crictical', label: '' },
-  { top: '64%', left: '16%', mw: '78 MW', color: '#FF6B00', level: 'Tall', label: '' },
+// Pin simulasi relatif terhadap lokasimu (nanti diganti hotspot FIRMS asli).
+const pinOffsets = [
+  { id: 'hs-042', dLat: 0.0219, dLon: -0.0248, mw: '142 MW', color: '#E52421', level: 'Crictical', label: '142 MW · KUBAH GAMBUT' },
+  { id: 'hs-043', dLat: -0.0181, dLon: 0.0232, mw: '118 MW', color: '#E52421', level: 'Crictical', label: '118 MW' },
+  { id: 'hs-044', dLat: -0.0351, dLon: -0.0428, mw: '78 MW', color: '#FF6B00', level: 'Tall', label: '78 MW' },
 ];
 export default function MapScreen() {
   const [filter, setFilter] = useState('all');
   const [zoom, setZoom] = useState(1);
   const [legendOn, setLegendOn] = useState(true);
+  const [place, setPlace] = useState<UserPlace>(() => loadSavedPlace() ?? FALLBACK_PLACE);
+  useEffect(() => { (loadSavedPlace()?.source === 'manual' ? Promise.resolve(null) : detectGpsPlace()).then((p) => { if (p) setPlace(p); }); }, []);
+  const [risk, setRisk] = useState<RiskResult | null>(null);
+  useEffect(() => { computeRisk(place).then(setRisk).catch(() => {}); }, [place.lat, place.lon]);
+  const CENTER = { lat: place.lat, lon: place.lon };
+  const PINS = pinOffsets.map((o) => ({ ...o, lat: place.lat + o.dLat, lon: place.lon + o.dLon }));
   return (
     <ScrollView style={st.page} contentContainerStyle={st.content}>
       <View style={st.header}>
         <Image source={require('../../assets/logo.png')} style={st.logo} resizeMode="contain" />
         <View style={{ flex: 1 }}>
           <Text style={st.brand}>AlertForest</Text>
-          <Text style={st.area}>Area settings: Harjosari, Riau</Text>
+          <Text style={st.area}>Area settings: {place.label}</Text>
         </View>
         <Feather name="chevron-down" size={18} color={DARK} />
         <View style={{ marginLeft: 14 }}><Feather name="bell" size={23} color={DARK} /><View style={st.dot} /></View>
       </View>
       <View style={st.mapWrap}>
-        <Image source={require('../../assets/map-manual.jpg')} style={[{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }, { transform: [{ scale: zoom }] }]} resizeMode="cover" />
+        <InteractiveMap
+          center={CENTER}
+          zoom={12}
+          mode="2d"
+          userLocation={CENTER}
+          radiusKm={5}
+          markers={PINS.filter(p => filter === 'all' || p.level === filter).map(p => ({ id: p.id, lat: p.lat, lon: p.lon, label: p.label, color: p.color, kind: 'fire' as const }))}
+          onMarkerPress={() => router.push('/hotspot' as any)}
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+        />
         <View style={st.search}>
           <Feather name="search" size={18} color={DARK} />
           <TextInput placeholder="Search for a forest, village, or coordinates..." placeholderTextColor="#8A978E" style={st.searchInput} />
@@ -41,15 +60,6 @@ export default function MapScreen() {
             </Pressable>
           ))}
         </View>
-        {PINS.filter(p => filter === 'all' || p.level === filter).map(p => (
-          <Pressable key={p.mw} style={[st.pinWrap, { top: p.top as any, left: p.left as any }]} onPress={() => router.push('/hotspot' as any)}>
-            <View style={[st.pin, { backgroundColor: p.color }]}><MaterialCommunityIcons name="fire" size={26} color="#fff" /></View>
-            <View style={[st.mwBadge, { backgroundColor: p.color }]}><Text style={st.mwText}>● {p.mw}</Text></View>
-            {p.label ? <Text style={st.pinLabel}>{p.label}</Text> : null}
-          </Pressable>
-        ))}
-        <View style={st.myLoc}><View style={st.myLocInner} /></View>
-        <Text style={st.kmLabel}>● KM 14 Sei Kampar</Text>
         <View style={st.controls}>
           <Pressable style={st.ctl} onPress={() => setLegendOn(!legendOn)}><Feather name="layers" size={19} color={legendOn ? GREEN : DARK} /></Pressable>
           <View style={[st.ctl, { height: 92, justifyContent: 'space-around' }]}>
@@ -66,26 +76,26 @@ export default function MapScreen() {
               <View style={[st.fDot, { backgroundColor: c }]} /><Text style={st.legendText}>{l}</Text>
             </View>
           ))}
-          <Text style={st.legendText}>Titik Panas · Pembaruan satelit 2 mnt lalu · BRIN / VIIRS</Text>
+          <Text style={st.legendText}>Pin simulasi relatif lokasimu · hotspot satelit FIRMS menyusul</Text>
         </View> : null}
       </View>
       <Pressable style={st.sheet} onPress={() => router.push('/hotspot' as any)}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <Text style={st.sheetId}>HS-PEKANBARU-042</Text>
-          <View style={st.critBadge}><Text style={st.critText}>CRITICAL / LEVEL 4</Text></View>
+          <Text style={st.sheetId}>{place.name.toUpperCase()}</Text>
+          <View style={st.critBadge}><Text style={st.critText}>{risk ? `${risk.level.toUpperCase()} · SKOR ${risk.score}/100` : 'MENGHITUNG…'}</Text></View>
         </View>
-        <Text style={st.small}>0.2831° N, 101.8315° E • Distance: 3.4 km</Text>
-        <Text style={st.sheetTitle}>HTI & Kubah Gambut Sei Kampar, Pelalawan</Text>
+        <Text style={st.small}>{Math.abs(place.lat).toFixed(4)}° {place.lat < 0 ? 'S' : 'N'}, {place.lon.toFixed(4)}° E • {place.region}</Text>
+        <Text style={st.sheetTitle}>Kondisi api & cuaca di sekitar {place.name}</Text>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <View style={st.metric}>
-            <Text style={st.metricLabel}>Fire Radiative Power</Text>
-            <Text style={st.metricVal}><Text style={{ color: '#C2410C' }}>142</Text> <Text style={st.metricUnit}>Megawatts (MW)</Text></Text>
-            <View style={st.bar}><View style={[st.barFill, { width: '82%', backgroundColor: '#FF6B00' }]} /></View>
+            <Text style={st.metricLabel}>Skor Risiko Area</Text>
+            <Text style={st.metricVal}><Text style={{ color: '#C2410C' }}>{risk?.score ?? '—'}</Text> <Text style={st.metricUnit}>/100</Text></Text>
+            <View style={st.bar}><View style={[st.barFill, { width: `${risk?.score ?? 0}%`, backgroundColor: '#FF6B00' }]} /></View>
           </View>
           <View style={st.metric}>
-            <Text style={st.metricLabel}>Surface Temperature Estimation</Text>
-            <Text style={st.metricVal}><Text style={{ color: '#E52421' }}>348</Text> <Text style={st.metricUnit}>°Celcius</Text></Text>
-            <View style={st.bar}><View style={[st.barFill, { width: '94%', backgroundColor: '#E52421' }]} /></View>
+            <Text style={st.metricLabel}>Suhu / Kelembapan</Text>
+            <Text style={st.metricVal}><Text style={{ color: '#E52421' }}>{risk ? Math.round(risk.tempC) : '—'}°C</Text> <Text style={st.metricUnit}>{risk ? `${Math.round(risk.humidity)}%` : ''}</Text></Text>
+            <View style={st.bar}><View style={[st.barFill, { width: `${risk?.humidity ?? 0}%`, backgroundColor: '#E52421' }]} /></View>
           </View>
         </View>
         <View style={st.greenBtn}><Text style={st.greenBtnText}>View Hotspot Details</Text></View>
