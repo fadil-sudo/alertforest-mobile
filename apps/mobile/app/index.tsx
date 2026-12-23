@@ -5,6 +5,8 @@ import * as Location from 'expo-location';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocale } from '../src/locale';
+import InteractiveMap from '../src/InteractiveMap';
+import { detectGpsPlace, lastGpsError, loadSavedPlace, savePlace, reverseGeocode, FALLBACK_PLACE, type UserPlace, refreshPlaceName, searchPlaces, type PlaceSuggestion } from '../src/location';
 
 // Irisan 1 — Splash → Onboarding → Intel Risk → Izin GPS → Pilih lokasi.
 // Ukuran/warna/font dari struktur node Figma (figma-ref/irisan1-frames.json).
@@ -18,7 +20,25 @@ export default function EntryFlow() {
   const router = useRouter();
   const [step, setStep] = useState<Step>('splash');
   const [expanded, setExpanded] = useState(false);
-  const [coords, setCoords] = useState('1.8494° S, 109.9723° E');
+  const [coords, setCoords] = useState(() => { const p0 = loadSavedPlace() ?? FALLBACK_PLACE; return `${Math.abs(p0.lat).toFixed(4)}° ${p0.lat < 0 ? 'S' : 'N'}, ${p0.lon.toFixed(4)}° E`; });
+  const [place, setPlace] = useState<UserPlace>(() => loadSavedPlace() ?? FALLBACK_PLACE);
+  useEffect(() => { refreshPlaceName(place).then(setPlace); }, []);
+  const [picked, setPicked] = useState({ lat: place.lat, lon: place.lon });
+  const [query, setQuery] = useState('');
+  const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
+  const [searching, setSearching] = useState(false);
+  useEffect(() => {
+    if (query.trim().length < 2) { setSuggestions([]); return; }
+    setSearching(true);
+    const t = setTimeout(() => { searchPlaces(query).then((r) => { setSuggestions(r); setSearching(false); }); }, 250);
+    return () => clearTimeout(t);
+  }, [query]);
+  const chooseSuggestion = (sg: PlaceSuggestion) => {
+    const np: UserPlace = { lat: sg.lat, lon: sg.lon, name: sg.name, region: sg.region, label: `${sg.name}, ${sg.region}`, source: 'manual' };
+    setPicked({ lat: sg.lat, lon: sg.lon });
+    setCoords(`${Math.abs(sg.lat).toFixed(4)}° ${sg.lat < 0 ? 'S' : 'N'}, ${sg.lon.toFixed(4)}° E`);
+    setPlace(np); savePlace(np); setSuggestions([]); setQuery('');
+  };
   const fade = useRef(new Animated.Value(0)).current;
   const scale = useRef(new Animated.Value(0.7)).current;
 
@@ -43,14 +63,24 @@ export default function EntryFlow() {
   }, [step, fade, scale]);
 
   const finish = () => router.replace('/(tabs)/home');
+  const [gpsBusy, setGpsBusy] = useState(false);
+  const [gpsSecs, setGpsSecs] = useState(0);
+  useEffect(() => {
+    if (!gpsBusy) { setGpsSecs(0); return; }
+    const t = setInterval(() => setGpsSecs((v) => v + 1), 1000);
+    return () => clearInterval(t);
+  }, [gpsBusy]);
   const useGps = async () => {
+    if (gpsBusy) return;
+    setGpsBusy(true);
     try {
-      const perm = await Location.requestForegroundPermissionsAsync();
-      if (perm.status !== 'granted') return setStep('error');
-      const pos = await Location.getCurrentPositionAsync({});
-      setCoords(`${Math.abs(pos.coords.latitude).toFixed(4)}° ${pos.coords.latitude < 0 ? 'S' : 'N'}, ${pos.coords.longitude.toFixed(4)}° E`);
+      const p = await detectGpsPlace();
+      if (!p) return setStep('error');
+      setPlace(p);
+      setPicked({ lat: p.lat, lon: p.lon });
+      setCoords(`${Math.abs(p.lat).toFixed(4)}° ${p.lat < 0 ? 'S' : 'N'}, ${p.lon.toFixed(4)}° E`);
       setStep('current');
-    } catch { setStep('error'); }
+    } catch { setStep('error'); } finally { setGpsBusy(false); }
   };
 
   if (step === 'splash') return (
@@ -115,8 +145,8 @@ export default function EntryFlow() {
         })}
         <View style={styles.pinBadge}><Feather name="map-pin" size={30} color="#FAF8F2" /></View>
       </View>
-      <Pressable style={[styles.primaryBtn, { alignSelf: 'stretch' }]} onPress={useGps}>
-        <Text style={styles.primaryText}>{tr('useCurrentLocation')}</Text>
+      <Pressable style={[styles.primaryBtn, { alignSelf: 'stretch', opacity: gpsBusy ? 0.65 : 1 }]} onPress={useGps}>
+        <Text style={styles.primaryText}>{gpsBusy ? `Mendeteksi lokasi… ${gpsSecs} dtk` : tr('useCurrentLocation')}</Text>
       </Pressable>
       <Pressable style={styles.secondaryBtn} onPress={() => setStep('manual')}>
         <Text style={styles.secondaryText}>{tr('chooseManually')}</Text>
@@ -137,6 +167,7 @@ export default function EntryFlow() {
       <Text style={[styles.body, { textAlign: 'center' }]}>
         We couldn't detect your exact coordinates. Verify device permissions or specify your forest precinct manually.
       </Text>
+      {lastGpsError ? <Text style={[styles.bodySmall, { textAlign: 'center', color: '#B3261E', fontWeight: '700' }]}>{lastGpsError}</Text> : null}
       <Text style={[styles.cardTitle, { alignSelf: 'flex-start', marginTop: 12 }]}>Recommended Diagnostics</Text>
       {['Enable Location Services and Precise GPS in System Settings',
         'Allow Alert Forest to access location "While using the app"',
@@ -161,11 +192,31 @@ export default function EntryFlow() {
       </View>
       <View style={styles.searchBar}>
         <Feather name="search" size={16} color={DARK} />
-        <TextInput placeholder={tr('findLocation')} placeholderTextColor="#8A978E" style={[styles.searchInput, { flex: 1 }]} />
-        <Feather name="x" size={17} color="#B9C4BC" />
+        <TextInput placeholder="Cari desa, kota, atau daerah…" placeholderTextColor="#8A978E"
+          style={[styles.searchInput, { flex: 1 }]} value={query} onChangeText={setQuery} returnKeyType="search" />
+        {query ? <Pressable onPress={() => setQuery('')}><Feather name="x" size={17} color="#8A978E" /></Pressable> : null}
       </View>
+      {query.trim().length >= 2 && !suggestions.length ? (
+        <Text style={styles.bodySmall}>{searching ? 'Mencari lokasi…' : 'Tidak ada hasil. Coba nama kota lain, atau ketuk peta.'}</Text>
+      ) : null}
+      {suggestions.length ? (
+        <View style={styles.suggestCard}>
+          {suggestions.map((sg, i) => (
+            <Pressable key={`${sg.lat}-${sg.lon}-${i}`} style={styles.suggestRow} onPress={() => chooseSuggestion(sg)}>
+              <Feather name="map-pin" size={16} color={GREEN} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.suggestName}>{sg.name}</Text>
+                <Text style={styles.bodySmall}>{sg.region}</Text>
+              </View>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       <View style={styles.mapCard}>
-        <Image source={require('../assets/map-manual.jpg')} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <InteractiveMap center={picked} zoom={13} mode="2d" userLocation={picked} radiusKm={3}
+          markers={[{ id: 'pick', lat: picked.lat, lon: picked.lon, kind: 'pin', color: '#064E3B', label: 'Titik pantau' }]}
+          onMapClick={async (lat, lon) => { setPicked({ lat, lon }); setCoords(`${Math.abs(lat).toFixed(4)}° ${lat < 0 ? 'S' : 'N'}, ${lon.toFixed(4)}° E`); const g = await reverseGeocode(lat, lon); const np: UserPlace = { lat, lon, name: g.name, region: g.region, label: `${g.name}, ${g.region}`, source: 'manual' }; setPlace(np); savePlace(np); }}
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
         <View style={styles.mapControls}>
           <View style={styles.mapCtlBtn}><Feather name="crosshair" size={17} color={DARK} /></View>
           <View style={styles.mapCtlBtn}><Feather name="layers" size={17} color={DARK} /></View>
@@ -176,19 +227,23 @@ export default function EntryFlow() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           {!expanded ? <Feather name="map-pin" size={20} color={DARK} /> : null}
           <View style={{ flex: 1 }}>
-            <Text style={styles.cardTitle}>{expanded ? 'Harjosari (Sector 4 – Harjosari)' : 'Harjosari'}</Text>
-            <Text style={styles.bodySmall}>Pekanbaru, Indonesia</Text>
+            <Text style={styles.cardTitle}>{place.name}</Text>
+            <Text style={styles.bodySmall}>{place.region}</Text>
           </View>
           <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={DARK} />
         </View>
         {expanded ? (
           <View style={styles.statRow}>
-            <View style={styles.statBox}><Text style={styles.statLabel}>Water Table Depth</Text><Text style={[styles.statVal, { color: '#C66A32' }]}>-38 cm (Deficit)</Text></View>
-            <View style={styles.statBox}><Text style={styles.statLabel}>Moisture Index</Text><Text style={styles.statVal}>64% Humid</Text></View>
+            <View style={styles.statBox}><Text style={styles.statLabel}>Koordinat</Text><Text style={[styles.statVal, { color: '#C66A32' }]}>{Math.abs(place.lat).toFixed(4)}°, {place.lon.toFixed(4)}°</Text></View>
+            <View style={styles.statBox}><Text style={styles.statLabel}>Sumber lokasi</Text><Text style={styles.statVal}>{place.source === 'gps' ? 'GPS perangkat' : place.source === 'manual' ? 'Pilihan manual' : 'Fallback demo'}</Text></View>
           </View>
         ) : null}
       </Pressable>
-      <Pressable style={styles.primaryBtn} onPress={() => setStep('detail')}>
+      <Pressable style={styles.primaryBtn} onPress={async () => {
+        const g = place.lat === picked.lat && place.lon === picked.lon ? place : await reverseGeocode(picked.lat, picked.lon).then((r) => ({ lat: picked.lat, lon: picked.lon, name: r.name, region: r.region, label: `${r.name}, ${r.region}`, source: 'manual' as const }));
+        const mp: UserPlace = { ...g, source: 'manual' };
+        setPlace(mp); savePlace(mp); setStep('detail');
+      }}>
         <Text style={styles.primaryText}>{tr('confirmLocation')}</Text>
       </Pressable>
     </View>
@@ -204,13 +259,13 @@ export default function EntryFlow() {
       <Text style={styles.label}>Administrative Region</Text>
       <View style={styles.searchBar}>
         <Feather name="search" size={16} color={DARK} />
-        <Text style={styles.searchInput}>Harjosari,Pekanbaru</Text>
+        <Text style={styles.searchInput}>{place.label}</Text>
       </View>
       <View style={styles.jurisHead}>
         <Text style={styles.jurisLabel}>JURISDICTION PATH</Text>
         <Text style={[styles.jurisLabel, { color: '#3F7958' }]}>● 3 LEVELS LOCKED</Text>
       </View>
-      {[['PROVINCE', 'Riau', 'map'], ['REGENCY / KABUPATEN', 'Pekanbaru', 'home'], ['DISTRICT / KECAMATAN', 'Harjosari', 'map-pin']].map(([k, v, ic]: any) => (
+      {[['PROVINCE', place.region, 'map'], ['REGENCY / KABUPATEN', place.name, 'home'], ['DISTRICT / KECAMATAN', place.name, 'map-pin']].map(([k, v, ic]: any) => (
         <View key={k} style={styles.jurisRow}>
           <View style={styles.jurisIcon}><Feather name={ic} size={16} color={DARK} /></View>
           <View style={{ flex: 1 }}><Text style={styles.jurisKey}>{k}</Text><Text style={styles.jurisVal}>{v}</Text></View>
@@ -218,11 +273,11 @@ export default function EntryFlow() {
         </View>
       ))}
       <View style={styles.overviewCard}>
-        <Text style={styles.overviewTitle}>Harjosari (Sector 4 – Harjosari)</Text>
-        <Text style={styles.note}>Pekanbaru, Indonesia</Text>
+        <Text style={styles.overviewTitle}>{place.name}</Text>
+        <Text style={styles.note}>{place.region}</Text>
         <View style={styles.statRow}>
-          <View style={styles.statBox}><Text style={styles.statLabel}>Water Table Depth</Text><Text style={[styles.statVal, { color: '#C66A32' }]}>-38 cm (Deficit)</Text></View>
-          <View style={styles.statBox}><Text style={styles.statLabel}>Moisture Index</Text><Text style={styles.statVal}>64% Humid</Text></View>
+          <View style={styles.statBox}><Text style={styles.statLabel}>Koordinat</Text><Text style={[styles.statVal, { color: '#C66A32' }]}>{Math.abs(place.lat).toFixed(4)}°, {place.lon.toFixed(4)}°</Text></View>
+          <View style={styles.statBox}><Text style={styles.statLabel}>Sumber lokasi</Text><Text style={styles.statVal}>{place.source === 'gps' ? 'GPS perangkat' : place.source === 'manual' ? 'Pilihan manual' : 'Fallback demo'}</Text></View>
         </View>
       </View>
       <View style={{ marginTop: 24, gap: 14 }}>
@@ -243,29 +298,29 @@ export default function EntryFlow() {
         <View style={{ width: 32 }} />
       </View>
       <View style={[styles.mapCard, { height: 220 }]}>
-        <Image source={require('../assets/map-current.jpg')} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <InteractiveMap center={picked} zoom={14} mode="2d" userLocation={picked} radiusKm={1}
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
         <View style={styles.gpsBadge}><Feather name="compass" size={13} color={DARK} /><Text style={styles.gpsText}>GPS READY</Text></View>
-        <View style={styles.mapPin}><Feather name="map-pin" size={22} color={DARK} /></View>
       </View>
       <Pressable style={[styles.areaCard, expanded && { flexDirection: 'column', alignItems: 'stretch', gap: 12 }]} onPress={() => setExpanded(!expanded)}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           {!expanded ? <Feather name="map-pin" size={20} color={DARK} /> : null}
           <View style={{ flex: 1 }}>
-            <Text style={styles.cardTitle}>{expanded ? 'Harjosari (Sector 4 – Harjosari)' : 'Harjosari'}</Text>
-            <Text style={styles.bodySmall}>Pekanbaru, Indonesia</Text>
+            <Text style={styles.cardTitle}>{place.name}</Text>
+            <Text style={styles.bodySmall}>{place.region}</Text>
           </View>
           <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={DARK} />
         </View>
         {expanded ? (
           <View style={styles.statRow}>
-            <View style={styles.statBox}><Text style={styles.statLabel}>Water Table Depth</Text><Text style={[styles.statVal, { color: '#C66A32' }]}>-38 cm (Deficit)</Text></View>
-            <View style={styles.statBox}><Text style={styles.statLabel}>Moisture Index</Text><Text style={styles.statVal}>64% Humid</Text></View>
+            <View style={styles.statBox}><Text style={styles.statLabel}>Koordinat</Text><Text style={[styles.statVal, { color: '#C66A32' }]}>{Math.abs(place.lat).toFixed(4)}°, {place.lon.toFixed(4)}°</Text></View>
+            <View style={styles.statBox}><Text style={styles.statLabel}>Sumber lokasi</Text><Text style={styles.statVal}>{place.source === 'gps' ? 'GPS perangkat' : place.source === 'manual' ? 'Pilihan manual' : 'Fallback demo'}</Text></View>
           </View>
         ) : null}
       </Pressable>
       <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 4 }}>
         <Feather name="feather" size={18} color={DARK} style={{ marginTop: 2 }} />
-        <Text style={[styles.bodySmall, { flex: 1 }]}>Covers South peatland conservation zones & surrounding forest belt.</Text>
+        <Text style={[styles.bodySmall, { flex: 1 }]}>Risiko area ini dihitung dari cuaca dan kualitas udara realtime di titik ini.</Text>
       </View>
       <View style={{ marginTop: 'auto', gap: 18 }}>
         <Pressable onPress={finish}><Text style={styles.skip}>{tr('skipForNow')}</Text></Pressable>
@@ -298,8 +353,8 @@ const styles = StyleSheet.create({
   primaryText: { fontFamily: 'PlusJakartaSans', fontSize: 16, fontWeight: '600', color: '#FFFFFF' },
   secondaryBtn: { backgroundColor: '#F4F3ED', borderRadius: 14, height: 50, alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch' },
   secondaryText: { fontFamily: 'PlusJakartaSans', fontSize: 14, fontWeight: '500', color: DARK },
-  noteRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  note: { fontFamily: 'PlusJakartaSans', fontSize: 12, fontWeight: '500', color: '#4B6358' },
+  noteRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, alignSelf: 'stretch', paddingHorizontal: 12 },
+  note: { fontFamily: 'PlusJakartaSans', fontSize: 12, fontWeight: '500', color: '#4B6358', textAlign: 'center', flexShrink: 1 },
   rings: { width: 320, height: 320, alignItems: 'center', justifyContent: 'center', marginVertical: 12 },
   ring: { position: 'absolute', borderRadius: 999 },
   pinBadge: { width: 64, height: 64, borderRadius: 32, backgroundColor: DARK, alignItems: 'center', justifyContent: 'center' },
@@ -308,9 +363,15 @@ const styles = StyleSheet.create({
   topTitle: { fontFamily: 'PlusJakartaSans', fontSize: 16, fontWeight: '600', color: DARK },
   searchBar: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 12, height: 46, paddingHorizontal: 14 },
   searchInput: { flex: 1, fontFamily: 'PlusJakartaSans', fontSize: 16, color: DARK },
+  suggestCard: { backgroundColor: '#FFFFFF', borderRadius: 16, paddingVertical: 6, marginTop: 8 },
+  suggestRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 11 },
+  suggestName: { fontFamily: 'PlusJakartaSans', fontSize: 15, fontWeight: '800', color: DARK },
+  quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
+  quickChip: { backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
+  quickText: { fontFamily: 'PlusJakartaSans', fontSize: 13, fontWeight: '700', color: GREEN },
   mapCard: { height: 460, borderRadius: 18, overflow: 'hidden', backgroundColor: '#FFFFFF' },
   mapPin: { position: 'absolute', alignSelf: 'center', top: '42%', width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  coordBadge: { position: 'absolute', bottom: 14, left: 14, backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 7 },
+  coordBadge: { position: 'absolute', top: 14, right: 14, backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 7 },
   coordText: { fontFamily: 'IBMPlexSans', fontSize: 16, color: DARK },
   mapControls: { position: 'absolute', top: 14, left: 12, gap: 10 },
   mapCtlBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } },

@@ -1,14 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { GREEN, DARK, MUTED } from '../src/ui';
+import InteractiveMap from '../src/InteractiveMap';
+import { loadSavedPlace, FALLBACK_PLACE, refreshPlaceName, type UserPlace } from '../src/location';
+import { computeRisk, type RiskResult } from '../src/risk';
 
 type Phase = 'monitor' | 'alert' | 'evacuation';
 const PHASES: { key: Phase; label: string; icon: string; color: string }[] = [
-  { key: 'monitor', label: 'Monitor', icon: 'target', color: '#15803D' },
-  { key: 'alert', label: 'Alert', icon: 'alert-triangle', color: '#FFB800' },
-  { key: 'evacuation', label: 'Evacuation', icon: 'navigation', color: '#C81E1E' },
+  { key: 'monitor', label: 'Pantau', icon: 'target', color: '#15803D' },
+  { key: 'alert', label: 'Siaga', icon: 'alert-triangle', color: '#B45309' },
+  { key: 'evacuation', label: 'Evakuasi', icon: 'navigation', color: '#C81E1E' },
 ];
 const FORECAST = [
   { time: '10:00', icon: 'cloud', label: 'Medium', sub: 'Now', bg: '#0B3D2C', fg: '#8FF0B3' },
@@ -16,7 +19,7 @@ const FORECAST = [
   { time: '12:00', icon: 'wind', label: 'Alert', sub: '+15% Smoke', bg: '#5C3D00', fg: '#FFC24D' },
   { time: '18:00', icon: 'moon', label: 'Decrease', sub: 'Dew Rising', bg: '#22332B', fg: '#B9F2C6' },
 ];
-const CHECKS = ['Secure Important Documents', 'Emergency Bag / Go-Bag', 'N95 Respirator Mask'];
+const CHECKS = ['Amankan dokumen penting', 'Tas darurat siap', 'Masker N95 tersedia'];
 const SUPPLIES = [
   { img: require('../assets/kit.jpg'), badge: 'Must', badgeBg: '#0B3D2C', badgeFg: '#fff', title: '72-Hour Emergency Kit', sub: 'Food & First Aid' },
   { img: require('../assets/mask.jpg'), badge: 'Smoke Crisis', badgeBg: '#FBD9D5', badgeFg: '#B3261E', title: 'N95 Carbon Mask', sub: 'PM2.5 Filtration for Forest and Land Fires' },
@@ -25,28 +28,33 @@ const SUPPLIES = [
 ];
 
 export default function Emergency() {
-  const [phase, setPhase] = useState<Phase>('monitor');
+  const [place, setPlace] = useState<UserPlace>(() => loadSavedPlace() ?? FALLBACK_PLACE);
+  const [risk, setRisk] = useState<RiskResult | null>(null);
+  useEffect(() => { refreshPlaceName(place).then(setPlace); }, []);
+  useEffect(() => { computeRisk(place).then(setRisk).catch(() => {}); }, [place.lat, place.lon]);
+  // Fase mengikuti level risiko: Low=Monitor, Moderate=Alert, Critical=Evacuation.
+  const phase: Phase = risk?.level === 'critical' ? 'evacuation' : risk?.level === 'moderate' ? 'alert' : 'monitor';
   const [layer, setLayer] = useState<'asap' | 'titik'>('asap');
   const [radius, setRadius] = useState('5 km');
-  const [checks, setChecks] = useState<boolean[]>([true, true, true]);
+  const [checks, setChecks] = useState<boolean[]>([false, false, false]);
   const [seeAll, setSeeAll] = useState(false);
   const [shared, setShared] = useState(false);
   const done = checks.filter(Boolean).length;
-  const readiness = phase === 'evacuation' ? 100 : Math.round((done / CHECKS.length) * 60);
+  const readiness = Math.round((done / CHECKS.length) * 100);
 
   const HazardBar = () => (
     <View style={{ gap: 8 }}>
       <View style={st.rowBetween}>
-        <Text style={st.smallBold}>Regional Hazard Level</Text>
-        <Text style={st.smallBold}>Your readiness: {readiness}%</Text>
+        <Text style={st.smallBold}>Tingkat bahaya daerah</Text>
+        <Text style={st.smallBold}>Kesiapanmu: {readiness}%</Text>
       </View>
       <View style={st.hazardRow}>
         <View style={[st.hazardSeg, phase === 'monitor' && { backgroundColor: '#15803D' }]} />
-        <View style={[st.hazardSeg, phase === 'alert' && { backgroundColor: '#FFB800' }]} />
+        <View style={[st.hazardSeg, phase === 'alert' && { backgroundColor: '#D97706' }]} />
         <View style={[st.hazardSeg, phase === 'evacuation' && { backgroundColor: '#E52421' }]} />
       </View>
       <View style={st.hazardRow}>
-        <Text style={st.hazardLabel}>Low</Text><Text style={st.hazardLabel}>Alert</Text><Text style={st.hazardLabel}>Evacuation</Text>
+        <Text style={st.hazardLabel}>Rendah</Text><Text style={st.hazardLabel}>Siaga</Text><Text style={st.hazardLabel}>Evakuasi</Text>
       </View>
     </View>
   );
@@ -55,16 +63,16 @@ export default function Emergency() {
     <ScrollView style={st.page} contentContainerStyle={st.content}>
       <View style={st.titleRow}>
         <Pressable onPress={() => router.back()}><Feather name="arrow-left" size={24} color={GREEN} /></Pressable>
-        <Text style={st.h1}>Quick Action Guide</Text>
+        <Text style={st.h1}>Panduan tindakan</Text>
       </View>
-      <Text style={st.subtitle}>Instructions are automatically adjusted for your current hazard zone.</Text>
+      <Text style={st.subtitle}>{risk ? `Skor risiko ${risk.score}/100 di ${place.name}, ${place.region}. Panduan mengikuti level ${risk.level === 'low' ? 'rendah' : risk.level === 'moderate' ? 'sedang' : 'kritis'}.` : 'Menghitung risiko lokasimu…'}</Text>
 
       <View style={st.phaseBar}>
         {PHASES.map(p => (
-          <Pressable key={p.key} style={[st.phaseBtn, phase === p.key && { backgroundColor: p.color }]} onPress={() => setPhase(p.key)}>
+          <View key={p.key} style={[st.phaseBtn, phase === p.key && { backgroundColor: p.color }]}>
             <Feather name={p.icon as any} size={17} color={phase === p.key ? '#fff' : '#3D4A42'} />
             <Text style={[st.phaseText, phase === p.key && { color: '#fff' }]}>{p.label}</Text>
-          </Pressable>
+          </View>
         ))}
       </View>
 
@@ -74,7 +82,10 @@ export default function Emergency() {
             <View style={st.row}><View style={st.iconSoft}><Feather name="target" size={19} color={GREEN} /></View>
               <Text style={st.cardTitle}>Smoke Radar</Text></View>
             <View style={st.map}>
-              <Image source={require('../assets/radar-map.jpg')} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+              <InteractiveMap center={{ lat: place.lat, lon: place.lon }} zoom={11} mode="2d"
+                userLocation={{ lat: place.lat, lon: place.lon }}
+                radiusKm={parseInt(radius)} markers={[]}
+                style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
               <View style={st.layerToggle}>
                 <Pressable style={[st.layerBtn, layer === 'asap' && st.layerOn]} onPress={() => setLayer('asap')}>
                   <Text style={[st.layerText, layer === 'asap' && { color: '#fff' }]}>Asap</Text></Pressable>
@@ -88,10 +99,10 @@ export default function Emergency() {
                 ))}
               </View>
             </View>
-            <Text style={st.controlled}>CONTROLLED</Text>
+            <Text style={st.controlled}>{risk ? `SKOR ${risk.score}/100 · ${risk.level.toUpperCase()}` : 'MENGHITUNG…'}</Text>
             <View style={st.infoBox}>
               <MaterialCommunityIcons name="check-decagram" size={22} color={GREEN} />
-              <Text style={st.infoText}><Text style={{ fontWeight: '800' }}>3 Hotspots within an 8 km radius</Text>{String.fromCharCode(10)}• Monitored by Manggala Agni Operational Area (Daops)</Text>
+              <Text style={st.infoText}><Text style={{ fontWeight: '800' }}>{place.name}, {place.region}</Text>{String.fromCharCode(10)}{risk?.reasons.join('. ') ?? ''}. Titik api satelit belum terhubung.</Text>
             </View>
           </View>
 
@@ -99,9 +110,9 @@ export default function Emergency() {
           <View style={st.card}>
             <View style={st.teleRow}>
               <View style={st.iconSoft}><MaterialCommunityIcons name="waves" size={22} color={GREEN} /></View>
-              <View style={{ flex: 1 }}><Text style={st.teleVal}>12 km/h</Text>
-                <Text style={st.body}>The wind is blowing away from densely populated residential areas</Text></View>
-              <Text style={st.teleSide}>Southwest</Text>
+              <View style={{ flex: 1 }}><Text style={st.teleVal}>{risk ? `${Math.round(risk.windKmh)} km/jam` : '—'}</Text>
+                <Text style={st.body}>{risk ? `Suhu ${Math.round(risk.tempC)}°C, kelembapan ${Math.round(risk.humidity)}%, PM2.5 ${Math.round(risk.pm25)} µg/m³.` : ''}</Text></View>
+              <Text style={st.teleSide}>{risk?.windDir ?? ''}</Text>
             </View>
           </View>
           <View style={st.card}>
@@ -118,8 +129,8 @@ export default function Emergency() {
               <View key={f.time} style={[st.forecast, { backgroundColor: f.bg }]}>
                 <Text style={[st.forecastTime, { color: f.fg }]}>{f.time}</Text>
                 <Feather name={f.icon as any} size={22} color={f.fg} />
-                <Text style={st.forecastLabel}>{f.label}</Text>
-                <Text style={[st.forecastSub, { color: f.fg }]}>{f.sub}</Text>
+                <Text style={st.forecastLabel} numberOfLines={1} adjustsFontSizeToFit>{f.label}</Text>
+                <Text style={[st.forecastSub, { color: f.fg }]} numberOfLines={2}>{f.sub}</Text>
               </View>
             ))}
           </View>
@@ -127,13 +138,13 @@ export default function Emergency() {
           <Text style={st.h2}>Officer-Verified Report</Text>
           <View style={st.card}>
             <View style={st.row}><View style={st.iconSoft}><Feather name="shield" size={18} color={GREEN} /></View>
-              <View><Text style={st.cardTitle}>Manggala Agni Ketapang</Text>
-                <Text style={st.small}>15 minutes ago • Ground Patrol Team 2</Text></View></View>
-            <Text style={st.body}>The team is currently engaged in extinguishing and cooling down embers in Sei Putri Village (3.2 km to the west). A 60 cm-deep peat layer has been wetted using a floating pump system. The situation is under control, with no spreading smoke.</Text>
+              <View><Text style={st.cardTitle}>Kondisi {place.name}</Text>
+                <Text style={st.small}>{place.region}</Text></View></View>
+            <Text style={st.body}>{risk ? risk.reasons.join('. ') + '.' : 'Menghitung kondisi lokasimu…'}</Text>
             <View style={st.photoWrap}>
               <Image source={require('../assets/officer.jpg')} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
               <View style={st.photoBadge}><Feather name="camera" size={13} color="#fff" />
-                <Text style={st.photoBadgeText}>BPBD Field Documentation #KTG-881</Text></View>
+                <Text style={st.photoBadgeText}>Foto ilustrasi petugas</Text></View>
             </View>
           </View>
           <Pressable style={st.primary} onPress={() => router.push('/(tabs)/learn' as any)}>
@@ -146,19 +157,19 @@ export default function Emergency() {
           <View style={st.card}>
             <View style={st.highRiskHead}>
               <View style={st.highRiskPill}><MaterialCommunityIcons name="fire" size={14} color="#C81E1E" />
-                <Text style={st.highRiskText}>HIGH RISK</Text></View>
+                <Text style={st.highRiskText}>RISIKO SEDANG</Text></View>
             </View>
             <View style={st.nearestBox}>
               <View style={st.iconSoft}><Feather name="map-pin" size={20} color="#C81E1E" /></View>
-              <View><Text style={st.label}>NEAREST FIRE SOURCE</Text><Text style={st.nearestVal}>4.8 km</Text></View>
+              <View><Text style={st.label}>SKOR RISIKO LOKASIMU</Text><Text style={st.nearestVal}>{risk?.score ?? '—'}/100</Text></View>
             </View>
             <HazardBar />
           </View>
 
           <View style={st.rowBetween}>
             <View style={st.row}><Feather name="check-square" size={19} color={GREEN} />
-              <Text style={st.sectionTitle}>Priority Preparedness Measures</Text></View>
-            <View style={st.donePill}><Text style={st.donePillText}>{done} of {CHECKS.length} Completed</Text></View>
+              <Text style={st.sectionTitle}>Persiapan prioritas</Text></View>
+            <View style={st.donePill}><Text style={st.donePillText}>{done} dari {CHECKS.length} selesai</Text></View>
           </View>
           <View style={st.progressTrack}><View style={[st.progressFill, { width: `${(done / CHECKS.length) * 100}%` }]} /></View>
           {CHECKS.map((c, i) => (
@@ -170,7 +181,7 @@ export default function Emergency() {
           ))}
 
           <View style={st.rowBetween}>
-            <Text style={st.sectionTitle}>Recommended Emergency Supplies</Text>
+            <Text style={st.sectionTitle}>Perlengkapan darurat</Text>
             <Pressable style={st.row} onPress={() => setSeeAll(!seeAll)}>
               <Text style={st.seeAll}>{seeAll ? 'Show less' : 'See all'}</Text>
               <Feather name={seeAll ? 'arrow-up' : 'arrow-right'} size={17} color={DARK} /></Pressable>
@@ -190,114 +201,35 @@ export default function Emergency() {
           </View>
           <View style={[st.row, { justifyContent: 'center' }]}>
             <Feather name="shield" size={15} color={GREEN} />
-            <Text style={st.smallBold}>SiPongi & BNPB's InaRISK Integrated System</Text>
+            <Text style={st.smallBold}>Sumber: Open-Meteo</Text>
           </View>
         </>
       )}
 
       {phase === 'evacuation' && (
         <>
-          <View style={st.row}>
-            <View style={st.evacIcon}><Feather name="power" size={18} color="#fff" /></View>
-            <Text style={st.h2}>Emergency Evacuation Guide</Text>
-          </View>
           <View style={[st.card, st.warnCard]}>
             <View style={st.rowBetween}>
               <View style={st.row}><MaterialCommunityIcons name="fire" size={17} color="#C81E1E" />
-                <Text style={st.warnHead}>OFFICIAL WARNING FROM BPBD KETAPANG</Text></View>
-              <View style={st.redZone}><Text style={st.redZoneText}>RED ZONE</Text></View>
+                <Text style={st.warnHead}>RISIKO KRITIS DI DAERAHMU</Text></View>
+              <View style={st.redZone}><Text style={st.redZoneText}>SKOR {risk?.score ?? '—'}/100</Text></View>
             </View>
-            <Text style={st.warnTitle}>Evacuation Zone Phase 1: Pelang Village & Surrounding Areas</Text>
-            <View style={st.windowBox}>
-              <View style={st.iconSoft}><Feather name="clock" size={19} color="#C81E1E" /></View>
-              <View><Text style={st.label}>OPTIMAL EVACUATION WINDOW</Text>
-                <Text style={st.windowVal}>{'< 45 Minutes Before the Wind Turns'}</Text></View>
-            </View>
+            <Text style={st.warnTitle}>{place.name}, {place.region}</Text>
+            <Text style={st.body}>{risk ? risk.reasons.join('. ') + '.' : ''} Segera bergerak ke titik aman terdekat. Ikuti arahan petugas setempat bila ada.</Text>
           </View>
           <HazardBar />
-
-          <View style={st.row}><Feather name="git-branch" size={19} color={GREEN} />
-            <Text style={st.h2}>Smart Route Free from Thick Smoke</Text></View>
           <View style={st.card}>
             <View style={st.map}>
-              <Image source={require('../assets/evac-map.jpg')} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-              <View style={st.observed}><View style={st.obsDot} /><Text style={st.observedText}>3 Points Observed</Text></View>
+              <InteractiveMap center={{ lat: place.lat, lon: place.lon }} zoom={13} mode="3d-nav"
+                userLocation={{ lat: place.lat, lon: place.lon }} radiusKm={5} markers={[]}
+                style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
             </View>
-            <View style={st.routeBox}>
-              <View style={st.rowBetween}>
-                <View style={st.row}><Feather name="crosshair" size={16} color="#8FF0B3" />
-                  <Text style={st.routeStart}>Jl. Pelang, Sei Putri (Your Point)</Text></View>
-                <Text style={st.routeStartTag}>Start</Text>
-              </View>
-              <View style={st.routeLine} />
-              <View style={st.rowBetween}>
-                <View style={st.row}><Feather name="shield" size={16} color="#8FF0B3" />
-                  <Text style={st.routeDest}>GOR Serbaguna Bukit Batu</Text></View>
-                <Text style={st.routeDist}>0.8 km</Text>
-              </View>
-            </View>
-            <View style={st.transportRow}>
-              <View style={st.transport}>
-                <View style={st.row}><MaterialCommunityIcons name="motorbike" size={18} color={GREEN} />
-                  <Text style={st.transportLabel}>Motorcycle / Car</Text></View>
-                <Text style={st.transportVal}>~4 Minute</Text>
-                <Text style={st.small}>Via Jl. Merak (Safe)</Text>
-              </View>
-              <View style={st.transport}>
-                <View style={st.row}><MaterialCommunityIcons name="bus" size={18} color={GREEN} />
-                  <Text style={st.transportLabel}>BPBD Volunteer Truck</Text></View>
-                <Text style={[st.transportVal, { color: GREEN }]}>RW 04 Alert Unit</Text>
-                <Text style={st.small}>Pickups every 15 minutes</Text>
-              </View>
-            </View>
-            <Pressable style={st.primary} onPress={() => router.push('/evacuation' as any)}>
-              <Feather name="navigation" size={18} color="#8FF0B3" />
-              <Text style={st.primaryText}>  Show Evacuation Route</Text></Pressable>
-            <Pressable style={st.secondary} onPress={() => setShared(true)}>
-              <Feather name={shared ? 'check' : 'share-2'} size={17} color={DARK} />
-              <Text style={st.secondaryText}>  {shared ? 'Route Location Shared' : 'Share Route Location with Family'}</Text></Pressable>
+            <Text style={st.small}>Peta lokasimu. Titik aman terdaftar dan rute bebas asap menyusul setelah backend terhubung.</Text>
           </View>
-
-          <View style={st.rowBetween}>
-            <View style={st.row}><Feather name="home" size={19} color={GREEN} />
-              <Text style={st.h2}>Shelters & Evacuation Posts</Text></View>
-            <Text style={[st.smallBold, { color: GREEN }]}>2 Active Locations</Text>
-          </View>
-          <View style={[st.card, st.shelterMain]}>
-            <View style={st.rowBetween}>
-              <Text style={st.shelterName}>GOR Patih Bangi - Posko Induk</Text>
-              <View style={st.distChip}><Text style={st.distChipText}>3.4 km</Text></View>
-              <View><Text style={[st.capacity, { color: GREEN }]}>420/600</Text>
-                <Text style={st.small}>Capacity of the Soul</Text></View>
-            </View>
-            <Text style={st.body}>Jl. Sisingamangaraja, Mulia Baru, Delta Pawan</Text>
-            <View style={st.progressTrack}><View style={[st.progressFill, { width: '70%' }]} /></View>
-            <View style={st.facRow}>
-              {['Infant & Elderly Room', 'N95 Mask Stock', 'Tagana Public Kitchen', 'Medication'].map(f => (
-                <View key={f} style={st.facChip}><Text style={st.facChipText}>{f}</Text></View>
-              ))}
-            </View>
-            <Pressable style={[st.primary, { alignSelf: 'center', paddingHorizontal: 34 }]} onPress={() => router.push('/evacuation' as any)}>
-              <Feather name="navigation" size={16} color="#fff" /><Text style={st.primaryText}>  Get Directions</Text></Pressable>
-          </View>
-          <View style={st.card}>
-            <View style={st.row}>
-              <View style={st.backupChip}><Text style={st.backupText}>Backup Alternative</Text></View>
-              <View style={st.distChip}><Text style={st.distChipText}>5.1 km</Text></View>
-              <View style={{ marginLeft: 'auto' }}><Text style={st.capacity}>180/300</Text>
-                <Text style={st.small}>Capacity of the Soul</Text></View>
-            </View>
-            <Text style={st.shelterName}>Aula Kantor Camat Matan Hilir Selatan</Text>
-            <Text style={st.body}>Pesaguan Kiri, Matan Hilir Selatan</Text>
-            <View style={st.facRow}>
-              {['Clean Water Tank', 'Healthcare Workers'].map(f => (
-                <View key={f} style={st.facChip}><Text style={st.facChipText}>{f}</Text></View>
-              ))}
-            </View>
-            <Pressable style={st.secondary} onPress={() => router.push('/evacuation' as any)}>
-              <Feather name="navigation" size={16} color={DARK} />
-              <Text style={st.secondaryText}>  Direct to an Alternative Route</Text></Pressable>
-          </View>
+          <Pressable style={st.primary} onPress={() => router.push('/evacuation' as any)}>
+            <Text style={st.primaryText}>Lihat titik aman dan rute</Text></Pressable>
+          <Pressable style={st.primary} onPress={() => router.push('/report-safe' as any)}>
+            <Text style={st.primaryText}>Daftarkan titik aman</Text></Pressable>
         </>
       )}
     </ScrollView>
@@ -306,7 +238,7 @@ export default function Emergency() {
 
 const st = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#EAF3EC' },
-  content: { paddingHorizontal: 20, paddingTop: 52, paddingBottom: 40, gap: 16 },
+  content: { paddingHorizontal: 20, paddingTop: 56, paddingBottom: 36, gap: 14 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   h1: { fontFamily: 'PlusJakartaSans', fontSize: 27, fontWeight: '800', color: '#0B3D2C' },
   h2: { fontFamily: 'PlusJakartaSans', fontSize: 19, fontWeight: '800', color: '#0B3D2C' },
@@ -324,12 +256,12 @@ const st = StyleSheet.create({
   smallBold: { fontFamily: 'PlusJakartaSans', fontSize: 12.5, fontWeight: '700', color: DARK },
   label: { fontFamily: 'PlusJakartaSans', fontSize: 11, fontWeight: '700', letterSpacing: 0.7, color: MUTED },
   map: { height: 230, borderRadius: 16, overflow: 'hidden' },
-  layerToggle: { position: 'absolute', left: 12, bottom: 12, flexDirection: 'row', backgroundColor: '#fff', borderRadius: 12, padding: 4, gap: 4 },
-  layerBtn: { borderRadius: 9, paddingHorizontal: 14, paddingVertical: 8 },
+  layerToggle: { position: 'absolute', left: 12, top: 12, flexDirection: 'row', backgroundColor: '#fff', borderRadius: 12, padding: 4, gap: 4, elevation: 3 },
+  layerBtn: { borderRadius: 9, paddingHorizontal: 11, paddingVertical: 7 },
   layerOn: { backgroundColor: '#0B3D2C' },
   layerText: { fontFamily: 'PlusJakartaSans', fontSize: 12.5, fontWeight: '700', color: DARK },
-  radiusToggle: { position: 'absolute', right: 12, bottom: 12, flexDirection: 'row', backgroundColor: '#fff', borderRadius: 12, padding: 4, gap: 4 },
-  radiusBtn: { borderRadius: 9, paddingHorizontal: 12, paddingVertical: 8 },
+  radiusToggle: { position: 'absolute', right: 12, bottom: 12, flexDirection: 'row', backgroundColor: '#fff', borderRadius: 12, padding: 4, gap: 4, elevation: 3 },
+  radiusBtn: { borderRadius: 9, paddingHorizontal: 10, paddingVertical: 7 },
   radiusOn: { backgroundColor: '#8FF0B3' },
   controlled: { fontFamily: 'PlusJakartaSans', fontSize: 11.5, fontWeight: '800', letterSpacing: 1.2, color: GREEN },
   infoBox: { flexDirection: 'row', gap: 12, backgroundColor: '#EAF3EC', borderRadius: 14, padding: 14 },
@@ -337,10 +269,10 @@ const st = StyleSheet.create({
   teleRow: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
   teleVal: { fontFamily: 'PlusJakartaSans', fontSize: 17, fontWeight: '800', color: DARK, marginBottom: 3 },
   teleSide: { fontFamily: 'PlusJakartaSans', fontSize: 12.5, fontWeight: '700', color: GREEN, textAlign: 'right' },
-  forecastRow: { flexDirection: 'row', gap: 12 },
-  forecast: { flex: 1, borderRadius: 18, paddingVertical: 16, paddingHorizontal: 8, alignItems: 'center', gap: 7 },
+  forecastRow: { flexDirection: 'row', gap: 8 },
+  forecast: { flex: 1, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 4, alignItems: 'center', gap: 6 },
   forecastTime: { fontFamily: 'PlusJakartaSans', fontSize: 12.5, fontWeight: '800' },
-  forecastLabel: { fontFamily: 'PlusJakartaSans', fontSize: 13.5, fontWeight: '800', color: '#fff' },
+  forecastLabel: { fontFamily: 'PlusJakartaSans', fontSize: 12, fontWeight: '800', color: '#fff', textAlign: 'center' },
   forecastSub: { fontFamily: 'PlusJakartaSans', fontSize: 11.5, fontWeight: '600', textAlign: 'center' },
   photoWrap: { height: 190, borderRadius: 16, overflow: 'hidden' },
   photoBadge: { position: 'absolute', left: 12, bottom: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(11,61,44,0.85)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
