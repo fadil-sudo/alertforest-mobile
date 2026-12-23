@@ -94,7 +94,7 @@ export default function Hotspot() {
                 </View>
                 <Text style={st.body}>Skor 40 sampai 74. Periksa peringatan terbaru dan siapkan tas darurat.</Text>
               </Pressable> : null}
-              {rec === 'evac' ? <Pressable style={[st.actionCard, { backgroundColor: '#E52421' }]} onPress={() => { setSheet(false); router.push('/evacuation' as any); }}>
+              {rec === 'evac' ? <Pressable style={[st.actionCard, { backgroundColor: '#E52421' }]} onPress={() => { setSheet(false); router.push('/critical' as any); }}>
                 <View style={{ flexDirection: 'row', gap: 14 }}>
                   <View style={[st.actionIcon, { backgroundColor: '#fff' }]}><Feather name="navigation" size={24} color={GREEN} /></View>
                   <View style={{ flex: 1 }}>

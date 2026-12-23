@@ -94,7 +94,7 @@ export default function RiskDetail() {
           </View>
         ))}
       </View>
-      <Pressable style={st.cta} onPress={() => router.push((level === 'critical' ? '/evacuation' : '/emergency') as any)}>
+      <Pressable style={st.cta} onPress={() => router.push((level === 'critical' ? '/critical' : '/emergency') as any)}>
         <Text style={st.ctaText}>{d.cta}</Text>
       </Pressable>
     </ScrollView>
