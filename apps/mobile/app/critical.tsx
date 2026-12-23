@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { GREEN, DARK } from '../src/ui';
@@ -34,6 +36,23 @@ export default function Critical() {
         setRouteInfo(`${(r0.distance / 1000).toFixed(1).replace('.', ',')} km · sekitar ${Math.max(1, Math.round(r0.duration / 60))} menit`);
       }).catch(() => {});
   }, [place.lat, place.lon]);
+  // Notifikasi lokal meniru push Critical: muncul di layar kunci.
+  // Push jarak jauh dari backend menyusul; format teksnya sama.
+  const testNotif = async () => {
+    await Notifications.requestPermissionsAsync();
+    await Notifications.setNotificationChannelAsync('critical', {
+      name: 'Peringatan Critical', importance: Notifications.AndroidImportance.MAX,
+      vibrationPattern: [0, 400, 200, 400], lightColor: '#E52421',
+    }).catch(() => {});
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: 'Api 2,4 km dari lokasimu',
+        body: `${place.name}. Bergerak ke titik aman terdekat sekarang, jauhi arah asap.${sim ? ' Mode uji.' : ''}`,
+        sound: true, color: '#E52421',
+      },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, channelId: 'critical' },
+    });
+  };
   const share = () => Share.share({
     message: `${sim ? 'Mode uji AlertForest: ' : ''}Saya bergerak ke titik aman dari ${place.name}, ${place.region}. Lokasi saya: https://maps.google.com/?q=${place.lat},${place.lon}`,
   }).catch(() => {});
@@ -70,20 +89,21 @@ export default function Critical() {
 
   return (
     <View style={st.page}>
-      <View style={st.panel}>
-        <View style={st.panelTop}>
-          <View style={st.badge}>
-            <MaterialCommunityIcons name="fire" size={15} color="#fff" />
-            <Text style={st.badgeText}>API MENDEKAT</Text>
-          </View>
-          <Pressable onPress={() => router.back()}><Feather name="x" size={24} color="#fff" /></Pressable>
+      <LinearGradient colors={['#FDECEA', '#FBE3DC', '#F9E8D8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={st.card}>
+        <View style={st.cardTop}>
+          <Image source={require('../assets/logo.png')} style={st.logo} resizeMode="contain" />
+          <Text style={st.brand}>AlertForest</Text>
+          <Text style={st.now}>·  sekarang</Text>
+          <View style={{ flex: 1 }} />
+          <Pressable onPress={() => router.back()} hitSlop={10}><Feather name="chevron-down" size={20} color="#9CA3AF" /></Pressable>
         </View>
-        <Text style={st.headline}>Api 2,4 km dari lokasimu, di Tenggara</Text>
-        <Text style={st.panelSub}>
-          {place.name}, {place.region}. Bergerak sekarang ke titik aman terdekat, jauhi arah asap.
-          {sim ? ' Mode uji: jarak api ini simulasi kejadian di bawah 3 km.' : ''}
+        <Text style={st.title}>Api 2,4 km dari lokasimu</Text>
+        <Text style={st.body}>
+          {place.name}. Bergerak ke titik aman terdekat sekarang, jauhi arah asap.
+          {sim ? ' Mode uji, simulasi di bawah 3 km.' : ''}
         </Text>
-      </View>
+        <View style={st.critBadge}><View style={st.critDot} /><Text style={st.critText}>CRITICAL</Text></View>
+      </LinearGradient>
       <View style={st.map}>
         <InteractiveMap center={{ lat: place.lat + 0.0037, lon: place.lon + 0.0038 }} zoom={14} mode="2d"
           userLocation={{ lat: place.lat, lon: place.lon }} route={route}
@@ -98,6 +118,10 @@ export default function Critical() {
           <Feather name="navigation" size={20} color="#fff" />
           <Text style={st.startText}>Mulai rute ke titik aman</Text>
         </Pressable>
+        <Pressable style={st.shareRow} onPress={testNotif}>
+          <Feather name="bell" size={16} color={DARK} />
+          <Text style={st.shareText}>Uji notifikasi layar kunci (5 detik, kunci HP-mu)</Text>
+        </Pressable>
         <Pressable style={st.shareRow} onPress={share}>
           <Feather name="share-2" size={16} color={DARK} />
           <Text style={st.shareText}>Bagikan lokasi ke keluarga</Text>
@@ -110,7 +134,17 @@ export default function Critical() {
 const st = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#F4F3ED' },
   full: { flex: 1, backgroundColor: '#E7F3EC' },
-  panel: { backgroundColor: '#B3261E', paddingHorizontal: 22, paddingTop: 56, paddingBottom: 24, gap: 12 },
+  card: { marginHorizontal: 16, marginTop: 52, borderRadius: 24, paddingHorizontal: 20, paddingVertical: 18, gap: 8, shadowColor: '#B3261E', shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 4 },
+  logo: { width: 26, height: 26 },
+  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  brand: { fontFamily: 'PlusJakartaSans', fontSize: 16, fontWeight: '800', color: GREEN },
+  now: { fontFamily: 'PlusJakartaSans', fontSize: 14, color: '#6B7280' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 },
+  title: { fontFamily: 'PlusJakartaSans', fontSize: 23, lineHeight: 29, fontWeight: '800', letterSpacing: -0.3, color: DARK, marginTop: 4 },
+  critBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderWidth: 1.5, borderColor: '#E52421', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 4, marginTop: 4 },
+  critDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#E52421' },
+  critText: { fontFamily: 'PlusJakartaSans', fontSize: 12, fontWeight: '800', letterSpacing: 0.8, color: '#E52421' },
+  body: { fontFamily: 'PlusJakartaSans', fontSize: 14.5, lineHeight: 21, color: '#4B5563' },
   panelTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 999, paddingHorizontal: 13, paddingVertical: 6 },
   badgeText: { fontFamily: 'PlusJakartaSans', fontSize: 12, fontWeight: '800', letterSpacing: 1.2, color: '#fff' },
