@@ -41,7 +41,7 @@ export async function computeRisk(place: UserPlace): Promise<RiskResult> {
   }
   // ML service lokal dulu; host mengikuti alamat Expo agar HP bisa menjangkau laptop.
   const host = Constants.expoConfig?.hostUri?.split(':')[0] ?? 'localhost';
-  const ml = await fetch(`http://${host}:8000/predict/risk`, {
+  const mlPromise = fetch(`http://${host}:8000/predict/risk`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ lat: place.lat, lon: place.lon }),
   }).then(async (r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -56,6 +56,7 @@ export async function computeRisk(place: UserPlace): Promise<RiskResult> {
     fetch(wxUrl).then(async (r) => { if (!r.ok) throw new Error(`Open-Meteo ${r.status}`); return r.json(); }),
     fetch(aqUrl).then(async (r) => (r.ok ? r.json() : null)).catch(() => null),
   ]);
+  const ml = await mlPromise;
   if (!wx.current) throw new Error('Data cuaca tidak tersedia untuk lokasi ini');
   const c = wx.current;
   const tempC = c.temperature_2m ?? 30;
