@@ -126,11 +126,6 @@ export default function EntryFlow() {
     <LinearGradient colors={['#DDEEE3', '#F6F3EA', '#F6F3EA'] as any} locations={[0, 0.45, 1]}
       start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={s.onbPage}>
       {/* Indikator progres: langkah 1 dari 3 (kenalan, lokasi, daerah) */}
-      <View style={s.progressRow} accessibilityLabel="Langkah 1 dari 3">
-        <View style={[s.progressSeg, s.progressOn]} />
-        <View style={s.progressSeg} />
-        <View style={s.progressSeg} />
-      </View>
 
       {/* Maskot semi-3D besar di tengah, mengisi ruang fleksibel */}
       <FadeIn delay={60}>
