@@ -25,3 +25,18 @@ RETURNS bigint LANGUAGE sql SECURITY DEFINER AS $$
   VALUES (p_name, ST_SetSRID(ST_MakePoint(p_lon, p_lat), 4326)::geography, p_facilities, false)
   RETURNING id;
 $$;
+CREATE OR REPLACE FUNCTION fusion_evidence(p_lat float, p_lon float)
+RETURNS TABLE (hotspots_10km bigint, nearest_hotspot_km float, reports_5km bigint, reports_24h bigint)
+LANGUAGE sql SECURITY DEFINER AS $$
+  SELECT
+    (SELECT count(*) FROM hotspots
+      WHERE detected_at > now() - interval '24 hours'
+        AND ST_DWithin(location, ST_SetSRID(ST_MakePoint(p_lon, p_lat), 4326)::geography, 10000)),
+    (SELECT ST_Distance(location, ST_SetSRID(ST_MakePoint(p_lon, p_lat), 4326)::geography) / 1000
+      FROM hotspots WHERE detected_at > now() - interval '24 hours'
+      ORDER BY ST_Distance(location, ST_SetSRID(ST_MakePoint(p_lon, p_lat), 4326)::geography) LIMIT 1),
+    (SELECT count(*) FROM reports
+      WHERE created_at > now() - interval '24 hours'
+        AND ST_DWithin(location, ST_SetSRID(ST_MakePoint(p_lon, p_lat), 4326)::geography, 5000)),
+    (SELECT count(*) FROM reports WHERE created_at > now() - interval '24 hours');
+$$;
