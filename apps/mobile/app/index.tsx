@@ -301,5 +301,5 @@ const s = StyleSheet.create({
   ring3: { width: 156, height: 156, backgroundColor: C.mint },
   radarPin: { width: 76, height: 76, borderRadius: 38, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center', shadowColor: C.deep, shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
   privacyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: 16, paddingHorizontal: 12 },
-  privacyText: { textAlign: 'center' },
+  privacyText: { textAlign: 'center', marginTop: 18, paddingHorizontal: 12 },
 });
