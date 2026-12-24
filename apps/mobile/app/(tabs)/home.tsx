@@ -61,7 +61,7 @@ export default function Home() {
         <View style={s.heroRow}>
           <View style={{ flex: 1 }}>
             <Text style={s.headline}>{headline}</Text>
-            {state === 'ok' ? <Text style={s.sub}>{alert?.action ?? (risk?.nearestKm != null ? `Api terdekat ${km(risk.nearestKm)} km dari sini.` : 'Belum ada api terdeteksi di dekatmu.')}</Text> : null}
+            {state === 'ok' ? <View style={s.subPill}><Text style={s.sub}>{alert?.action ?? (risk?.nearestKm != null ? `Api terdekat ${km(risk.nearestKm)} km dari sini.` : 'Belum ada api terdeteksi di dekatmu.')}</Text></View> : null}
           </View>
           <Image source={maskot} style={s.maskot} resizeMode="contain"
             accessibilityLabel={level === 'aman' ? 'Rimba memberi jempol, daerah aman' : level === 'siaga' ? 'Rimba memegang papan peringatan' : 'Rimba melarang mendekati api'} />
@@ -119,8 +119,10 @@ const s = StyleSheet.create({
   heroRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
   // Setengah badan, tanpa lingkaran: kaki maskot menempel dasar hero.
   maskot: { width: 148, height: 156, marginRight: -14, marginBottom: -58 },
-  headline: { fontFamily: F, fontSize: 34, lineHeight: 40, fontWeight: '800', color: '#fff', letterSpacing: -0.5 },
-  sub: { fontFamily: F, fontSize: 15, lineHeight: 22, color: 'rgba(255,255,255,0.92)', marginTop: 8 },
+  headline: { fontFamily: F, fontSize: 34, lineHeight: 40, fontWeight: '800', color: '#fff', letterSpacing: -0.5, textShadowColor: 'rgba(3,43,32,0.45)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
+  // Pill gelap: teks kecil putih di gradien terang menyatu, jadi diberi latar.
+  subPill: { alignSelf: 'flex-start', backgroundColor: 'rgba(3,43,32,0.66)', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 9, marginTop: 10 },
+  sub: { fontFamily: F, fontSize: 14.5, lineHeight: 21, fontWeight: '600', color: '#fff' },
   card: { marginHorizontal: 20, marginTop: -44, backgroundColor: '#fff', borderRadius: 32, padding: 20, gap: 14, shadowColor: '#052E22', shadowOpacity: 0.12, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 6 },
   factRow: { flexDirection: 'row', gap: 10 },
   fact: { flex: 1, gap: 4 },

@@ -44,7 +44,7 @@ export default function Learn() {
         locations={[0, 0.55, 0.85, 1]} start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 1 }} style={ls.hero}>
         <View style={ls.pill}><Feather name="book-open" size={14} color={C.green} /><Text style={ls.pillText}>Belajar</Text></View>
         <Text style={ls.headline}>Siap sebelum{'\n'}asap datang.</Text>
-        <Text style={ls.sub}>Panduan singkat, bahasa sederhana.</Text>
+        <View style={ls.subPill}><Text style={ls.sub}>Panduan singkat, bahasa sederhana.</Text></View>
       </LinearGradient>
       <FadeIn delay={80}>
         <View style={ls.search}>
@@ -104,8 +104,9 @@ const ls = StyleSheet.create({
   hero: { marginHorizontal: -20, paddingTop: 58, paddingHorizontal: 20, paddingBottom: 34, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, gap: 10 },
   pill: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
   pillText: { fontFamily: F, fontSize: 13, fontWeight: '700', color: C.ink },
-  headline: { fontFamily: F, fontSize: 34, lineHeight: 40, fontWeight: '800', color: '#fff', letterSpacing: -0.5, marginTop: 10 },
-  sub: { fontFamily: F, fontSize: 15, lineHeight: 22, color: 'rgba(255,255,255,0.92)' },
+  headline: { fontFamily: F, fontSize: 34, lineHeight: 40, fontWeight: '800', color: '#fff', letterSpacing: -0.5, marginTop: 10, textShadowColor: 'rgba(3,43,32,0.45)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
+  subPill: { alignSelf: 'flex-start', backgroundColor: 'rgba(3,43,32,0.66)', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 9 },
+  sub: { fontFamily: F, fontSize: 14.5, lineHeight: 21, fontWeight: '600', color: '#fff' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingHorizontal: 16, minHeight: 52 },
   searchInput: { flex: 1, fontFamily: F, fontSize: 15, color: C.ink },
   chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 12 },

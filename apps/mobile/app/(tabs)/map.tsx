@@ -20,7 +20,7 @@ const ARROWS: Record<string, string> = {
 // Panah asap hanya penunjuk arah di sekitar pengguna, bukan garis jarak
 // sebenarnya. Tanpa batas ini, sebaran 6 jam pada angin 10 km/jam menjadi
 // garis 60 km yang keluar layar dan terbaca seperti rute perjalanan.
-const SMOKE_ARROW_MAX_KM = 2.2;
+const SMOKE_ARROW_MAX_KM = 0.9;
 const LIME = '#8FE63F';
 const km = (n: number) => n.toFixed(1).replace('.', ',');
 
@@ -63,33 +63,27 @@ export default function MapScreen() {
   // tidak digambar penuh: pada zoom lingkungan, 6 jam bisa puluhan km.
   const smokeBearing = wind?.towardDeg ?? 0;
   const smokeArrowKm = smoke && smoke.wind.speedKmh > 0
-    ? Math.min(SMOKE_ARROW_MAX_KM, Math.max(0.8, smoke.wind.speedKmh))
+    ? Math.min(SMOKE_ARROW_MAX_KM, Math.max(0.45, smoke.wind.speedKmh / 12))
     : 0;
   const smokeTip = smokeArrowKm > 0
     ? destinationPoint(place, smokeBearing, smokeArrowKm)
     : null;
-  const smokeRoute = smokeTip
-    ? [{ lat: place.lat, lon: place.lon }, smokeTip]
-    : undefined;
   const smokeWedge = smokeTip ? [{
     id: 'smoke-direction',
     coordinates: [
       [place.lon, place.lat],
-      ...[-20, -10, 0, 10, 20].map((offset) => {
+      ...[-12, -6, 0, 6, 12].map((offset) => {
         const p = destinationPoint(place, smokeBearing + offset, smokeArrowKm);
         return [p.lon, p.lat];
       }),
       [place.lon, place.lat],
     ],
     color: '#E07B24',
-    opacity: 0.16,
+    opacity: 0.07,
     dashed: true,
   }] : [];
   const smokeLabel = smoke
     ? `${ARROWS[smoke.wind.toward] ?? '→'} Asap ke ${smoke.wind.toward}`
-    : null;
-  const spreadText = smoke?.spreadCone?.length
-    ? smoke.spreadCone.map((p) => `${p.hours} jam ±${km(p.distanceKm)} km`).join(' · ')
     : null;
   const status = state === 'loading' ? 'Mencari titik api…'
     : state === 'error' ? 'Data belum bisa dimuat.'
@@ -101,7 +95,7 @@ export default function MapScreen() {
       <InteractiveMap key={`${is3d ? '3d' : '2d'}-${recenter}`}
         variant="mono3d" mode={is3d ? '3d-nav' : '2d'}
         center={{ lat: place.lat, lon: place.lon }} zoom={is3d ? 14.5 : 11}
-        userLocation={{ lat: place.lat, lon: place.lon }} polygons={[...smokeWedge, ...polygons]} route={smokeRoute}
+        userLocation={{ lat: place.lat, lon: place.lon }} polygons={[...smokeWedge, ...polygons]}
         markers={[
           ...(smokeTip && smokeLabel
             ? [{ id: 'smoke-direction-label', lat: smokeTip.lat, lon: smokeTip.lon, kind: 'smoke' as const, label: smokeLabel }]
@@ -113,7 +107,7 @@ export default function MapScreen() {
 
       <View style={ms.placePill}>
         <View style={ms.placeDot} />
-        <Text style={ms.placeText} numberOfLines={1}>{place.label}</Text>
+        <Text style={ms.placeText} numberOfLines={1}>{place.label.split(',')[0]}</Text>
       </View>
 
       <View style={ms.sideBtns}>
@@ -141,8 +135,8 @@ export default function MapScreen() {
             <Text style={ms.note}>Titik api {km(picked.distanceKm)} km · kekuatan {km(picked.frpMw ?? 0)} MW. Jauhi area merahnya.</Text>
           ) : (
             <Text style={ms.note}>
-              {smoke && spreadText
-                ? `Panah pendek menunjukkan arah angin membawa asap ke ${smoke.wind.toward}. Perkiraan jaraknya ${spreadText}; garisnya sengaja tidak digambar penuh agar peta tetap terbaca. Titik api dari satelit NASA, bisa terlambat 3 jam.`
+              {smoke
+                ? 'Panah = arah asap tertiup angin, bukan rute jalan.'
                 : 'Titik api dari satelit NASA, bisa terlambat 3 jam.'}
             </Text>
           )}
@@ -185,7 +179,7 @@ function Row({ label, value, frac, danger }: { label: string; value: string; fra
 
 const ms = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#E9E9E6' },
-  placePill: { position: 'absolute', top: 54, left: 16, right: 84, flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: '#111', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9 },
+  placePill: { position: 'absolute', top: 54, left: 16, maxWidth: '58%', flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: '#111', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9 },
   placeDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: LIME },
   placeText: { fontFamily: F, fontSize: 13, fontWeight: '700', color: '#fff' },
   sideBtns: { position: 'absolute', top: 110, right: 16, gap: 12 },
