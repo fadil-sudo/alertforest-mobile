@@ -1,18 +1,22 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { GREEN, DARK, MUTED } from '../../src/ui';
 import InteractiveMap from '../../src/InteractiveMap';
 import { loadSavedPlace, FALLBACK_PLACE, refreshPlaceName, type UserPlace } from '../../src/location';
 
-type ReportItem = { id: string; kind: 'Asap' | 'Titik api'; place: string; time: string; status: string };
+type ReportItem = { id: string; kind: 'Asap' | 'Titik api'; place: string; time: string; status: string; photoNote?: string };
+const SUPABASE_FN = 'https://jbreprhampqevtjcnyxg.supabase.co/functions/v1';
+const ML_BASE = 'https://fadilahnuryasin-alertforest-ml.hf.space';
 const TAGS = ['Asap hitam pekat', 'Dekat permukiman', 'Angin kencang', 'Api terlihat'];
 
 export default function Report() {
   const [view, setView] = useState<'list' | 'form' | 'done'>('list');
   const [choice, setChoice] = useState<'smoke' | 'hotspot' | null>(null);
-  const [photo, setPhoto] = useState(false);
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [photoNote, setPhotoNote] = useState('');
   const [desc, setDesc] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [reports, setReports] = useState<ReportItem[]>([]);
@@ -20,15 +24,50 @@ export default function Report() {
   useEffect(() => { refreshPlaceName(place).then(setPlace); }, []);
   const toggleTag = (t: string) => setTags((p) => (p.includes(t) ? p.filter((x) => x !== t) : [...p, t]));
 
+  const pickPhoto = async () => {
+    if (photoUri) { setPhotoUri(null); return; }
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) { setSendError('Izin galeri ditolak, laporan tetap bisa dikirim tanpa foto.'); return; }
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
+    if (!res.canceled) setPhotoUri(res.assets[0].uri);
+  };
+
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
   const submit = async () => {
     setSending(true); setSendError('');
     let serverId = '';
+    // Foto opsional: unggah ke bucket privat, lalu triage ML membaca
+    // URL bertanda tangan. Gagal di langkah mana pun, laporan teks
+    // tetap terkirim dan catatan jujur ditampilkan di layar selesai.
+    let photoPath: string | null = null;
+    let smokeScore: number | null = null;
+    let fireScore: number | null = null;
+    let note = '';
+    if (photoUri) {
+      const form = new FormData();
+      form.append('photo', { uri: photoUri, name: 'laporan.jpg', type: 'image/jpeg' } as any);
+      const up = await fetch(`${SUPABASE_FN}/upload-photo`, { method: 'POST', body: form })
+        .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (up?.path) {
+        photoPath = up.path;
+        if (up.signedUrl) {
+          const tri = await fetch(`${ML_BASE}/report/triage`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ photo_url: up.signedUrl }),
+          }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+          smokeScore = tri?.smoke_score ?? null;
+          fireScore = tri?.fire_score ?? null;
+          note = tri ? `Foto dinilai AI: asap ${smokeScore ?? '-'}/100, api ${fireScore ?? '-'}/100. Tim tetap memeriksa manual.`
+                     : 'Foto tersimpan, penilaian AI belum tersedia.';
+        } else note = 'Foto tersimpan, penilaian AI belum tersedia.';
+      } else note = 'Foto gagal diunggah, laporan teks tetap terkirim.';
+    }
+    setPhotoNote(note);
     try {
-      const res = await fetch('https://jbreprhampqevtjcnyxg.supabase.co/functions/v1/reports', {
+      const res = await fetch(`${SUPABASE_FN}/reports`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kind: choice === 'hotspot' ? 'titik-api' : 'asap', lat: place.lat, lon: place.lon, description: desc || null, tags }),
+        body: JSON.stringify({ kind: choice === 'hotspot' ? 'titik-api' : 'asap', lat: place.lat, lon: place.lon, description: desc || null, tags, photo_path: photoPath, smoke_score: smokeScore, fire_score: fireScore }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? 'gagal');
@@ -44,7 +83,7 @@ export default function Report() {
       kind: choice === 'hotspot' ? 'Titik api' : 'Asap',
       place: `${place.name}, ${place.region}`,
       time: 'Baru saja',
-      status: 'Terkirim, menunggu ditinjau',
+      status: 'Terkirim, menunggu ditinjau', photoNote: note,
     };
     setReports((p) => [item, ...p]);
     setView('done');
@@ -59,9 +98,10 @@ export default function Report() {
         <Text style={st.doneBody}>Tim AlertForest menerima laporanmu. Statusnya bisa kamu pantau di daftar laporan.</Text>
         <View style={st.card}>
           <View style={st.rowBetween}><Text style={st.cardTitle}>Detail laporan</Text><Text style={st.idChip}>{last?.id}</Text></View>
-          <Text style={st.label}>Jenis</Text><Text style={st.value}>{last?.kind}{photo ? ' · 1 foto' : ''}</Text>
+          <Text style={st.label}>Jenis</Text><Text style={st.value}>{last?.kind}{photoUri ? ' · 1 foto' : ''}</Text>
           <Text style={st.label}>Lokasi</Text><Text style={st.value}>{last?.place}</Text>
           <Text style={st.label}>Status</Text><Text style={[st.value, { color: GREEN }]}>{last?.status}</Text>
+          {last?.photoNote ? <Text style={st.small}>{last.photoNote}</Text> : null}
         </View>
         <Pressable style={st.primaryBtn} onPress={() => setView('list')}><Text style={st.primaryText}>Lihat daftar laporan</Text></Pressable>
         <Pressable style={st.ghostBtn} onPress={() => router.push('/(tabs)/home' as any)}><Text style={st.ghostText}>Kembali ke Beranda</Text></Pressable>
@@ -104,9 +144,11 @@ export default function Report() {
         </View>
 
         <Text style={st.qTitle}>Foto <Text style={st.optional}>(opsional)</Text></Text>
-        <Pressable style={st.upload} onPress={() => setPhoto(!photo)}>
-          <Feather name={photo ? 'check-circle' : 'camera'} size={21} color={GREEN} />
-          <Text style={st.uploadText}>{photo ? 'Foto terlampir. Ketuk untuk melepas.' : 'Lampirkan foto lokasi'}</Text>
+        <Pressable style={st.upload} onPress={pickPhoto}>
+          {photoUri
+            ? <Image source={{ uri: photoUri }} style={st.photoThumb} />
+            : <Feather name="camera" size={21} color={GREEN} />}
+          <Text style={st.uploadText}>{photoUri ? 'Foto terlampir. Ketuk untuk melepas.' : 'Lampirkan foto lokasi'}</Text>
         </Pressable>
 
         <Text style={st.qTitle}>Keterangan <Text style={st.optional}>(opsional)</Text></Text>
@@ -198,6 +240,7 @@ const st = StyleSheet.create({
   locRow: { flexDirection: 'row', gap: 11, backgroundColor: '#fff', borderRadius: 16, padding: 15, alignItems: 'center' },
   locName: { fontFamily: 'PlusJakartaSans', fontSize: 14.5, fontWeight: '800', color: DARK },
   upload: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#B9CFC0', borderRadius: 16, padding: 16, backgroundColor: '#fff' },
+  photoThumb: { width: 52, height: 52, borderRadius: 10 },
   uploadText: { fontFamily: 'PlusJakartaSans', fontSize: 14, fontWeight: '700', color: DARK },
   textarea: { backgroundColor: '#fff', borderRadius: 16, padding: 16, minHeight: 96, fontFamily: 'PlusJakartaSans', fontSize: 14.5, lineHeight: 21, color: DARK, textAlignVertical: 'top' },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
