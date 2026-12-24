@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Rimba, maskot AlertForest">
+  <defs>
+    <linearGradient id="badan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF8E8"/><stop offset="1" stop-color="#EBD9B4"/></linearGradient>
+    <linearGradient id="daun" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0B6B4F"/><stop offset="1" stop-color="#35A66B"/></linearGradient>
+  </defs>
+  <ellipse cx="60" cy="108" rx="27" ry="5" fill="#052E22" opacity=".14"/>
+  <path d="M60 34C58 24 52 17 42 14c2 11 8 18 18 20Z" fill="url(#daun)"/>
+  <path d="M61 34c2-12 9-20 20-22-1 12-8 20-20 22Z" fill="#35A66B"/>
+  <path d="M60 38c0-6 0-11 1-17" stroke="#0B6B4F" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <path d="M60 30c22 0 34 18 34 40 0 24-15 36-34 36S26 94 26 70c0-22 12-40 34-40Z" fill="url(#badan)"/>
+  <ellipse cx="42" cy="72" rx="6" ry="3.6" fill="#F2A65A" opacity=".42"/>
+  <ellipse cx="78" cy="72" rx="6" ry="3.6" fill="#F2A65A" opacity=".42"/>
+  <circle cx="48" cy="60" r="3.8" fill="#26332B"/><circle cx="72" cy="60" r="3.8" fill="#26332B"/>
+  <circle cx="49.4" cy="58.6" r="1.15" fill="#fff"/><circle cx="73.4" cy="58.6" r="1.15" fill="#fff"/>
+  <path d="M53 73q7 6 14 0" stroke="#26332B" stroke-width="3" stroke-linecap="round" fill="none"/>
+</svg>

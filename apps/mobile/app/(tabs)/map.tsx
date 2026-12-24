@@ -1,182 +1,108 @@
+// Peta elegan: peta penuh, satu kalimat status, legenda tiga warna.
+// Tanpa tombol mati. Gagal muat dibedakan dari tidak ada api.
 import { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { GREEN, DARK, MUTED } from '../../src/ui';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import InteractiveMap from '../../src/InteractiveMap';
-import { detectGpsPlace, loadSavedPlace, FALLBACK_PLACE, type UserPlace } from '../../src/location';
-import { computeRisk, type RiskResult } from '../../src/risk';
+import { loadSavedPlace, FALLBACK_PLACE, type UserPlace } from '../../src/location';
 import { fetchHotspots, type Hotspot } from '../../src/hotspots';
-import { fetchSmokeSpread, smokeSummary, type SmokeResult } from '../../src/smoke';
-import { buildHazardZones, destinationPoint } from '../../src/hazard';
+import { fetchSmokeSpread, type SmokeResult } from '../../src/smoke';
+import { buildHazardZones } from '../../src/hazard';
+import { C, F, FadeIn, BigBtn, st } from '../../src/elegan';
+
+const FN = 'https://jbreprhampqevtjcnyxg.supabase.co/functions/v1';
+const DIRS = ['Utara', 'Timur Laut', 'Timur', 'Tenggara', 'Selatan', 'Barat Daya', 'Barat', 'Barat Laut'];
+const km = (n: number) => n.toFixed(1).replace('.', ',');
 
 export default function MapScreen() {
-  const [filter, setFilter] = useState('all');
-  const [zoom, setZoom] = useState(1);
-  const [legendOn, setLegendOn] = useState(true);
-  const [place, setPlace] = useState<UserPlace>(() => loadSavedPlace() ?? FALLBACK_PLACE);
-  useEffect(() => { (loadSavedPlace()?.source === 'manual' ? Promise.resolve(null) : detectGpsPlace()).then((p) => { if (p) setPlace(p); }); }, []);
-  const [risk, setRisk] = useState<RiskResult | null>(null);
-  const [hotspots, setHotspots] = useState<Hotspot[]>([]);
+  const [place] = useState<UserPlace>(() => loadSavedPlace() ?? FALLBACK_PLACE);
+  const [fires, setFires] = useState<Hotspot[]>([]);
   const [smoke, setSmoke] = useState<SmokeResult | null>(null);
-  useEffect(() => { computeRisk(place).then(setRisk).catch(() => {}); }, [place.lat, place.lon]);
-  useEffect(() => { fetchHotspots(place, 50).then(setHotspots).catch(() => setHotspots([])); }, [place.lat, place.lon]);
-  useEffect(() => { fetchSmokeSpread(place).then(setSmoke).catch(() => setSmoke(null)); }, [place.lat, place.lon]);
-  const CENTER = { lat: place.lat, lon: place.lon };
-  // Angin menuju: dari smoke bila ada, selain itu zona tanpa kerucut.
-  const DIRS_ID = ['Utara','Timur Laut','Timur','Tenggara','Selatan','Barat Daya','Barat','Barat Laut'];
-  const wind = smoke ? { towardDeg: Math.max(0, DIRS_ID.indexOf(smoke.wind.toward)) * 45, speedKmh: smoke.wind.speedKmh } : null;
-  const zones = buildHazardZones(hotspots, wind);
-  const polygons = [
-    ...zones.flatMap((z, i) => [
-      { id: `core-${i}`, coordinates: z.core, color: '#E52421', opacity: 0.18 },
-      ...(z.cone ? [{ id: `cone-${i}`, coordinates: z.cone, color: '#FF6B00', opacity: 0.14, dashed: true }] : []),
-    ]),
-    // Kerucut sebaran asap 1/3/6 jam dari lokasimu, sumbu dari spreadCone.
-    ...(smoke && smoke.spreadCone.length && wind ? [{
-      id: 'smoke-spread', color: '#8A5A00', opacity: 0.1, dashed: true,
-      coordinates: [
-        [place.lon, place.lat],
-        ...smoke.spreadCone.map((pt) => { const q = destinationPoint(pt, wind.towardDeg - 90, pt.distanceKm * 0.25); return [q.lon, q.lat]; }),
-        ...[...smoke.spreadCone].reverse().map((pt) => { const q = destinationPoint(pt, wind.towardDeg + 90, pt.distanceKm * 0.25); return [q.lon, q.lat]; }),
-        [place.lon, place.lat],
-      ],
-    }] : []),
-  ];
-  const counts = { all: hotspots.length,
-    kritis: hotspots.filter((h) => h.level === 'kritis').length,
-    tinggi: hotspots.filter((h) => h.level === 'tinggi').length,
-    sedang: hotspots.filter((h) => h.level === 'sedang').length };
-  const FILTERS: [string, string, number, string][] = [
-    ['all', 'Semua', counts.all, GREEN], ['kritis', 'Kritis', counts.kritis, '#E52421'],
-    ['tinggi', 'Tinggi', counts.tinggi, '#FF6B00'], ['sedang', 'Sedang', counts.sedang, '#FFB800']];
+  const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
+  const [picked, setPicked] = useState<Hotspot | null>(null);
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    setState('loading');
+    (async () => {
+      // Cek hidup dulu: gagal jaringan tidak boleh terbaca "tidak ada api".
+      const probe = await fetch(`${FN}/alert-check`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lat: place.lat, lon: place.lon }),
+      }).catch(() => null);
+      if (!live) return;
+      if (!probe?.ok) { setState('error'); return; }
+      const [hs, sm] = await Promise.all([fetchHotspots(place, 50), fetchSmokeSpread(place)]);
+      if (!live) return;
+      setFires(hs); setSmoke(sm); setState('ok');
+    })();
+    return () => { live = false; };
+  }, [place.lat, place.lon, retry]);
+
+  const wind = smoke ? { towardDeg: Math.max(0, DIRS.indexOf(smoke.wind.toward)) * 45, speedKmh: smoke.wind.speedKmh } : null;
+  const zones = buildHazardZones(fires, wind);
+  const polygons = zones.flatMap((z: any, i: number) => [
+    { id: `core-${i}`, coordinates: z.core, color: '#C22E24', opacity: 0.20 },
+    ...(z.cone ? [{ id: `cone-${i}`, coordinates: z.cone, color: '#E07B24', opacity: 0.14, dashed: true }] : []),
+  ]);
+  const nearest = fires[0];
+  const status = state === 'loading' ? 'Mencari titik api…'
+    : state === 'error' ? 'Data api belum bisa dimuat.'
+    : nearest ? `Api terdekat ${km(nearest.distanceKm)} km dari sini.`
+    : 'Tidak ada api terdeteksi di sekitarmu.';
+
   return (
-    <ScrollView style={st.page} contentContainerStyle={st.content}>
-      <View style={st.header}>
-        <Image source={require('../../assets/logo.png')} style={st.logo} resizeMode="contain" />
-        <View style={{ flex: 1 }}>
-          <Text style={st.brand}>AlertForest</Text>
-          <Text style={st.area}>Area pantauan: {place.label}</Text>
+    <View style={st.page}>
+      <View style={ms.mapWrap}>
+        <InteractiveMap center={{ lat: place.lat, lon: place.lon }} zoom={11}
+          userLocation={{ lat: place.lat, lon: place.lon }} polygons={polygons}
+          markers={fires.map((h) => ({ id: String(h.id), lat: h.lat, lon: h.lon, kind: 'fire' as const, color: h.color, label: `${km(h.distanceKm)} km` }))}
+          onMarkerPress={(id) => setPicked(fires.find((h) => String(h.id) === id) ?? null)}
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+        <View style={ms.placePill}>
+          <Feather name="map-pin" size={14} color={C.green} />
+          <Text style={ms.placeText}>{place.label}</Text>
         </View>
-        <Feather name="chevron-down" size={18} color={DARK} />
-        <View style={{ marginLeft: 14 }}><Feather name="bell" size={23} color={DARK} /><View style={st.dot} /></View>
       </View>
-      <View style={st.mapWrap}>
-        <InteractiveMap
-          center={CENTER}
-          zoom={12}
-          mode="2d"
-          userLocation={CENTER}
-          radiusKm={5}
-          polygons={polygons}
-          markers={hotspots.filter(h => filter === 'all' || h.level === filter).map(h => ({ id: String(h.id), lat: h.lat, lon: h.lon, label: h.label, color: h.color, kind: 'fire' as const }))}
-          onMarkerPress={() => router.push('/hotspot' as any)}
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
-        />
-        <View style={st.search}>
-          <Feather name="search" size={18} color={DARK} />
-          <TextInput placeholder="Cari hutan, desa, atau koordinat..." placeholderTextColor="#8A978E" style={st.searchInput} />
-          <Feather name="mic" size={18} color={DARK} />
-        </View>
-        <View style={st.filters}>
-          {FILTERS.map(([key, label, count, color]) => (
-            <Pressable key={key} onPress={() => setFilter(key)} style={[st.filter, filter === key && { backgroundColor: GREEN }]}>
-              {key !== 'all' ? <View style={[st.fDot, { backgroundColor: color }]} /> : null}
-              <Text style={[st.filterText, filter === key && { color: '#fff' }]}>{label}</Text>
-              <View style={st.count}><Text style={st.countText}>{count}</Text></View>
-            </Pressable>
-          ))}
-        </View>
-        <View style={st.controls}>
-          <Pressable style={st.ctl} onPress={() => setLegendOn(!legendOn)}><Feather name="layers" size={19} color={legendOn ? GREEN : DARK} /></Pressable>
-          <View style={[st.ctl, { height: 92, justifyContent: 'space-around' }]}>
-            <Pressable onPress={() => setZoom(z => Math.min(1.8, +(z + 0.2).toFixed(2)))}><Feather name="plus" size={20} color={DARK} /></Pressable>
-            <View style={st.ctlLine} />
-            <Pressable onPress={() => setZoom(z => Math.max(1, +(z - 0.2).toFixed(2)))}><Feather name="minus" size={20} color={DARK} /></Pressable>
+
+      <FadeIn>
+        <View style={ms.sheet}>
+          <Text style={ms.status}>{status}</Text>
+          {picked ? (
+            <Text style={st.body}>Titik api {km(picked.distanceKm)} km · kekuatan {km(picked.frpMw ?? 0)} MW. Jauhi area merahnya.</Text>
+          ) : smoke ? (
+            <Text style={st.body}>Asap bergerak ke {smoke.wind.toward}, angin {Math.round(smoke.wind.speedKmh)} km/jam.</Text>
+          ) : null}
+          <View style={ms.legend}>
+            <Legend color="#C22E24" label="Area api" />
+            <Legend color="#E07B24" label="Arah asap" />
+            <Legend color={C.leaf} label="Lokasimu" />
           </View>
-          <Pressable style={st.ctl} onPress={() => { setZoom(1); setFilter('all'); }}><Feather name="crosshair" size={19} color={DARK} /></Pressable>
+          {state === 'error' ? <BigBtn label="Coba lagi" icon="refresh-cw" onPress={() => setRetry((x) => x + 1)} /> : null}
+          <Text style={st.small}>Titik api dari satelit NASA, bisa terlambat sampai 3 jam.</Text>
         </View>
-        {legendOn ? <View style={st.legend}>
-          <Text style={st.legendTitle}>TINGKAT RISIKO ⓘ</Text>
-          {[['Kritis', '#E52421'], ['Tinggi', '#FF6B00'], ['Sedang', '#FFB800'], ['Rendah', '#15803D']].map(([l, c]) => (
-            <View key={l} style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-              <View style={[st.fDot, { backgroundColor: c }]} /><Text style={st.legendText}>{l}</Text>
-            </View>
-          ))}
-          <Text style={st.legendText}>Pin api asli NASA FIRMS · zona merah inti bahaya · oranye kerucut asap angin</Text>
-          <Text style={st.legendText}>{hotspots.length ? `${hotspots.length} titik api dalam 50 km · terdekat ${hotspots[0].distanceKm.toFixed(1).replace('.', ',')} km` : 'Tidak ada titik api terdeteksi dalam 50 km'}</Text>
-        </View> : null}
-      </View>
-      <Pressable style={st.sheet} onPress={() => router.push('/hotspot' as any)}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <Text style={st.sheetId}>{place.name.toUpperCase()}</Text>
-          <View style={st.critBadge}><Text style={st.critText}>{risk ? `${risk.level.toUpperCase()} · SKOR ${risk.score}/100` : 'MENGHITUNG…'}</Text></View>
-        </View>
-        <Text style={st.small}>{Math.abs(place.lat).toFixed(4)}° {place.lat < 0 ? 'S' : 'N'}, {place.lon.toFixed(4)}° E • {place.region}</Text>
-        <Text style={st.sheetTitle}>Kondisi api & cuaca di sekitar {place.name}</Text>
-        <Text style={st.small}>{smokeSummary(smoke)}{smoke ? ` · sebaran 1/3/6 jam ke ${smoke.wind.toward}` : ''}</Text>
-        <Text style={st.small}>{risk?.nearestKm != null ? `Titik api satelit terdekat ${risk.nearestKm.toFixed(1).replace('.', ',')} km${risk.alertLevel ? ` · alert ${risk.alertLevel}` : ' · di luar tangga alert 10/5/3 km'}` : 'Titik api satelit belum tersedia'}</Text>
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <View style={st.metric}>
-            <Text style={st.metricLabel}>Skor Risiko Area</Text>
-            <Text style={st.metricVal}><Text style={{ color: '#C2410C' }}>{risk?.score ?? '—'}</Text> <Text style={st.metricUnit}>/100</Text></Text>
-            <View style={st.bar}><View style={[st.barFill, { width: `${risk?.score ?? 0}%`, backgroundColor: '#FF6B00' }]} /></View>
-          </View>
-          <View style={st.metric}>
-            <Text style={st.metricLabel}>Suhu / Kelembapan</Text>
-            <Text style={st.metricVal}><Text style={{ color: '#E52421' }}>{risk ? Math.round(risk.tempC) : '—'}°C</Text> <Text style={st.metricUnit}>{risk ? `${Math.round(risk.humidity)}%` : ''}</Text></Text>
-            <View style={st.bar}><View style={[st.barFill, { width: `${risk?.humidity ?? 0}%`, backgroundColor: '#E52421' }]} /></View>
-          </View>
-        </View>
-        <View style={st.greenBtn}><Text style={st.greenBtnText}>Lihat Detail Titik Api</Text></View>
-      </Pressable>
-    </ScrollView>
+      </FadeIn>
+    </View>
   );
 }
-const st = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#F4F3ED' },
-  content: { paddingTop: 52, paddingBottom: 0, gap: 0, backgroundColor: '#fff' },
-  header: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#E5E7EB' },
-  logo: { width: 40, height: 38, marginRight: 12 },
-  brand: { fontFamily: 'Inter', fontSize: 20, fontWeight: '800', color: GREEN },
-  area: { fontFamily: 'PlusJakartaSans', fontSize: 12, color: MUTED },
-  dot: { position: 'absolute', top: -2, right: -2, width: 10, height: 10, borderRadius: 5, backgroundColor: '#E52421' },
-  mapWrap: { height: 560, overflow: 'hidden' },
-  search: { zIndex: 6, position: 'absolute', top: 14, left: 14, right: 14, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 18, height: 54, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
-  searchInput: { flex: 1, fontFamily: 'PlusJakartaSans', fontSize: 13.5, color: DARK },
-  filters: { zIndex: 6, position: 'absolute', top: 80, left: 12, right: 12, flexDirection: 'row', gap: 8 },
-  filter: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 13, paddingVertical: 9 },
-  filterText: { fontFamily: 'PlusJakartaSans', fontSize: 12.5, fontWeight: '700', color: DARK },
-  fDot: { width: 9, height: 9, borderRadius: 5 },
-  count: { backgroundColor: '#E7F3EC', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 1 },
-  countText: { fontFamily: 'PlusJakartaSans', fontSize: 11, fontWeight: '800', color: GREEN },
-  pinWrap: { zIndex: 2, position: 'absolute', alignItems: 'center' },
-  pin: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#fff' },
-  mwBadge: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, marginTop: 4 },
-  mwText: { fontFamily: 'PlusJakartaSans', fontSize: 11, fontWeight: '800', color: '#fff' },
-  pinLabel: { fontFamily: 'PlusJakartaSans', fontSize: 9.5, fontWeight: '800', color: '#B3261E', textAlign: 'center', maxWidth: 110, marginTop: 3 },
-  myLoc: { position: 'absolute', top: '52%', left: '30%', width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(59,130,246,0.3)', alignItems: 'center', justifyContent: 'center' },
-  myLocInner: { width: 16, height: 16, borderRadius: 8, backgroundColor: '#2563EB', borderWidth: 3, borderColor: '#fff' },
-  kmLabel: { position: 'absolute', top: '59%', left: '24%', fontFamily: 'PlusJakartaSans', fontSize: 11.5, fontWeight: '700', color: DARK },
-  controls: { zIndex: 6, position: 'absolute', right: 12, top: 150, gap: 12 },
-  ctl: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
-  ctlLine: { width: 22, height: 1, backgroundColor: '#E5E7EB' },
-  legend: { zIndex: 5, position: 'absolute', left: 12, bottom: 36, backgroundColor: '#fff', borderRadius: 14, padding: 12, gap: 5, maxWidth: 210 },
-  legendTitle: { fontFamily: 'PlusJakartaSans', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8, color: DARK },
-  legendText: { fontFamily: 'PlusJakartaSans', fontSize: 11, fontWeight: '600', color: DARK },
-  sheet: { paddingBottom: 28, backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 22, gap: 10, marginTop: -24, zIndex: 10, shadowColor: '#0B3D2C', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: -6 }, elevation: 8 },
-  sheetId: { fontFamily: 'PlusJakartaSans', fontSize: 19, fontWeight: '800', color: DARK },
-  critBadge: { backgroundColor: '#FBE7E4', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  critText: { fontFamily: 'PlusJakartaSans', fontSize: 10.5, fontWeight: '800', color: '#B3261E' },
-  small: { fontFamily: 'PlusJakartaSans', fontSize: 12, color: MUTED },
-  sheetTitle: { fontFamily: 'PlusJakartaSans', fontSize: 16.5, fontWeight: '800', color: DARK },
-  metric: { flex: 1, backgroundColor: '#EEF2FB', borderRadius: 16, padding: 16, gap: 7 },
-  metricLabel: { fontFamily: 'PlusJakartaSans', fontSize: 12, color: MUTED },
-  metricVal: { fontFamily: 'PlusJakartaSans', fontSize: 24, fontWeight: '800', color: DARK },
-  metricUnit: { fontSize: 12, fontWeight: '500', color: MUTED },
-  bar: { height: 6, borderRadius: 3, backgroundColor: '#DCE4F5', overflow: 'hidden' },
-  barFill: { height: 6, borderRadius: 3 },
-  greenBtn: { backgroundColor: GREEN, borderRadius: 14, height: 52, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  greenBtnText: { fontFamily: 'PlusJakartaSans', fontSize: 15, fontWeight: '700', color: '#fff' },
-  viewDetail: { fontFamily: 'PlusJakartaSans', fontWeight: '800', color: GREEN },
+
+function Legend({ color, label }: { color: string; label: string }) {
+  return (
+    <View style={ms.legendItem}>
+      <View style={[ms.dot, { backgroundColor: color }]} />
+      <Text style={st.small}>{label}</Text>
+    </View>
+  );
+}
+
+const ms = StyleSheet.create({
+  mapWrap: { flex: 1, margin: 16, marginTop: 52, borderRadius: 28, overflow: 'hidden', borderWidth: 1, borderColor: C.line },
+  placePill: { position: 'absolute', top: 14, left: 14, flexDirection: 'row', gap: 6, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
+  placeText: { fontFamily: F, fontSize: 13, fontWeight: '700', color: C.ink },
+  sheet: { marginHorizontal: 16, marginBottom: 22, backgroundColor: C.white, borderRadius: 24, borderWidth: 1, borderColor: C.line, padding: 18, gap: 8 },
+  status: { fontFamily: F, fontSize: 19, fontWeight: '800', color: C.ink, lineHeight: 26 },
+  legend: { flexDirection: 'row', gap: 16, flexWrap: 'wrap' },
+  legendItem: { flexDirection: 'row', gap: 6, alignItems: 'center' },
+  dot: { width: 10, height: 10, borderRadius: 5 },
 });

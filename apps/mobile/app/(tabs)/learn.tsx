@@ -1,49 +1,112 @@
-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Feather } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { GREEN, DARK, s, Chip } from '../../src/ui';
+// Belajar elegan: Bahasa Indonesia, pencarian dan topik benar-benar menyaring,
+// isi dibuka di tempat. Tanpa tanggal, penulis, atau atribusi karangan.
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { C, F, FadeIn, Hero, Empty, st } from '../../src/elegan';
 
+const TOPICS = ['Semua', 'Asap', 'Evakuasi', 'Pencegahan'] as const;
 const ARTICLES = [
-  ['Health & Respiratory Infections', 'Hazardous Air Quality: How to Choose & Use an N95 Mask', '4 min'],
-  ['Field Techniques', 'No-Burn Land Clearing (PLTB): A Solution for Peat Farmers', '6 min'],
-  ['Emergency Response', 'Early Smoke Detection: When to Self-Evacuate vs Wait', '3 min'],
+  {
+    topic: 'Asap', icon: 'waves', title: 'Asap tebal datang, apa dulu?',
+    body: ['Masuk ke ruangan dan tutup jendela serta celah pintu.', 'Pakai masker yang rapat, lebih baik N95 bila ada.', 'Kurangi aktivitas di luar, terutama anak dan lansia.', 'Bila sesak napas, segera ke fasilitas kesehatan.'],
+  },
+  {
+    topic: 'Evakuasi', icon: 'navigation', title: 'Kapan harus pergi?',
+    body: ['Pergi bila api terlihat mendekat atau petugas menyuruh.', 'Bawa dokumen, obat, air, dan ponsel. Jangan kembali mengambil barang.', 'Menjauhlah menyamping dari arah angin, jangan searah asap.', 'Hubungi 112 bila terjebak atau melihat orang butuh bantuan.'],
+  },
+  {
+    topic: 'Pencegahan', icon: 'leaf', title: 'Jangan bakar lahan terbuka',
+    body: ['Api kecil di lahan kering bisa membesar dalam hitungan menit.', 'Bersihkan sampah tanpa dibakar, atau tunggu kondisi basah dan izin setempat.', 'Jauhkan puntung dan bahan mudah terbakar dari rumput kering.', 'Laporkan asap sejak awal, sebelum api membesar.'],
+  },
+  {
+    topic: 'Asap', icon: 'home', title: 'Menjaga udara di rumah',
+    body: ['Tutup ventilasi saat asap pekat.', 'Lap basah di celah pintu membantu mengurangi asap masuk.', 'Hindari menyalakan dupa, lilin, atau kompor lama-lama di ruang tertutup.', 'Buka jendela lagi setelah udara di luar terasa bersih.'],
+  },
+  {
+    topic: 'Evakuasi', icon: 'briefcase', title: 'Tas siaga yang ringkas',
+    body: ['Dokumen penting dalam kantong kedap air.', 'Obat pribadi, air minum, makanan ringan.', 'Masker, senter, power bank, pakaian ganti.', 'Simpan dekat pintu keluar dan periksa isinya berkala.'],
+  },
 ];
+
 export default function Learn() {
+  const [topic, setTopic] = useState<(typeof TOPICS)[number]>('Semua');
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState<string | null>(ARTICLES[0].title);
+  const list = useMemo(() => ARTICLES.filter((a) =>
+    (topic === 'Semua' || a.topic === topic) &&
+    (`${a.title} ${a.body.join(' ')}`.toLowerCase().includes(query.trim().toLowerCase()))), [topic, query]);
+
   return (
-    <ScrollView style={s.page} contentContainerStyle={s.content}>
-      <Text style={s.h1}>Education & Safety</Text>
-      <View style={st.search}>
-        <Feather name="search" size={17} color={DARK} />
-        <TextInput placeholder="Search mitigation, N95, canal dams..." placeholderTextColor="#8A978E" style={{ flex: 1, fontFamily: 'PlusJakartaSans', fontSize: 13.5 }} />
-      </View>
-      <Pressable style={st.hero} onPress={() => router.push('/article' as any)}>
-        <Image source={require('../../assets/mascot-intel.png')} style={st.heroImg} resizeMode="contain" />
-        <Text style={[s.label, { color: '#F6C87E' }]}>CLIMATE PREPAREDNESS · 5 Minutes</Text>
-        <Text style={st.heroTitle}>Peatland Dry Season Readiness</Text>
-        <Text style={{ color: '#D7E8DC', fontFamily: 'PlusJakartaSans', fontSize: 12.5 }}>Updated 2 days ago</Text>
-        <Text style={{ color: '#fff', fontFamily: 'PlusJakartaSans', fontWeight: '800' }}>Read the Guide →</Text>
-      </Pressable>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text style={[s.h2, { flex: 1 }]}>Popular Articles & Guides</Text>
-        <Text style={s.small}>Sort: Relevant</Text>
-      </View>
-      {ARTICLES.map(([cat, title, time]) => (
-        <Pressable key={title} style={s.card} onPress={() => router.push('/article' as any)}>
-          <Text style={[s.label, { color: GREEN }]}>{cat}</Text>
-          <Text style={{ fontFamily: 'PlusJakartaSans', fontSize: 16, fontWeight: '800', color: DARK, lineHeight: 22 }}>{title}</Text>
-          <Text style={s.small}>◷ {time} read</Text>
-        </Pressable>
-      ))}
-      <Text style={s.h2}>All Topics</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {['Haze Hazards', 'Peatland Management', 'Emergency Aid', 'No-Burn SOP (PLTB)', 'Air Quality & Health'].map(t => <Chip key={t} label={t} />)}
-      </View>
+    <ScrollView style={st.page} contentContainerStyle={st.content}>
+      <FadeIn>
+        <Hero kicker="Belajar" title="Siap sebelum asap datang." sub="Panduan singkat, bahasa sederhana." />
+      </FadeIn>
+      <FadeIn delay={80}>
+        <View style={ls.search}>
+          <Feather name="search" size={18} color={C.muted} />
+          <TextInput value={query} onChangeText={setQuery} placeholder="Cari panduan…" placeholderTextColor={C.muted} style={ls.searchInput} />
+          {query ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Hapus pencarian" onPress={() => setQuery('')}>
+              <Feather name="x" size={18} color={C.muted} />
+            </Pressable>
+          ) : null}
+        </View>
+        <View style={ls.chips}>
+          {TOPICS.map((t) => (
+            <Pressable key={t} accessibilityRole="button" accessibilityLabel={`Topik ${t}`} onPress={() => setTopic(t)}
+              style={[ls.chip, topic === t && ls.chipActive]}>
+              <Text style={[ls.chipText, topic === t && { color: '#fff' }]}>{t}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </FadeIn>
+
+      {list.length === 0 ? (
+        <FadeIn delay={140}>
+          <Empty icon="search" title="Tidak ketemu" sub="Coba kata lain, misalnya asap atau tas." />
+        </FadeIn>
+      ) : list.map((a, i) => {
+        const isOpen = open === a.title;
+        return (
+          <FadeIn key={a.title} delay={120 + i * 50}>
+            <Pressable accessibilityRole="button" accessibilityLabel={a.title}
+              onPress={() => setOpen(isOpen ? null : a.title)} style={st.card}>
+              <View style={ls.head}>
+                <View style={ls.icon}><MaterialCommunityIcons name={a.icon as any} size={22} color={C.leaf} /></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={ls.topic}>{a.topic}</Text>
+                  <Text style={ls.title}>{a.title}</Text>
+                </View>
+                <Feather name={isOpen ? 'chevron-up' : 'chevron-down'} size={20} color={C.muted} />
+              </View>
+              {isOpen ? a.body.map((line, n) => (
+                <View key={line} style={ls.step}>
+                  <View style={ls.num}><Text style={ls.numText}>{n + 1}</Text></View>
+                  <Text style={[st.body, { flex: 1 }]}>{line}</Text>
+                </View>
+              )) : null}
+            </Pressable>
+          </FadeIn>
+        );
+      })}
+      <Text style={[st.small, { textAlign: 'center' }]}>Dalam keadaan darurat, ikuti petugas di lapangan dan hubungi 112.</Text>
     </ScrollView>
   );
 }
-const st = StyleSheet.create({
-  search: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 999, paddingHorizontal: 18, height: 52 },
-  hero: { backgroundColor: GREEN, borderRadius: 22, padding: 22, gap: 8, overflow: 'hidden' },
-  heroImg: { position: 'absolute', right: -20, bottom: -30, width: 170, height: 180, opacity: 0.95 },
-  heroTitle: { fontFamily: 'PlusJakartaSans', fontSize: 24, fontWeight: '800', color: '#fff', lineHeight: 30, maxWidth: '75%' },
+
+const ls = StyleSheet.create({
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingHorizontal: 16, minHeight: 52 },
+  searchInput: { flex: 1, fontFamily: F, fontSize: 15, color: C.ink },
+  chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 12 },
+  chip: { borderRadius: 999, borderWidth: 1, borderColor: '#CBD5CE', backgroundColor: C.white, paddingHorizontal: 15, paddingVertical: 9 },
+  chipActive: { backgroundColor: C.green, borderColor: C.green },
+  chipText: { fontFamily: F, fontSize: 13.5, fontWeight: '700', color: C.ink },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  icon: { width: 46, height: 46, borderRadius: 23, backgroundColor: C.mint, alignItems: 'center', justifyContent: 'center' },
+  topic: { fontFamily: F, fontSize: 12.5, fontWeight: '700', color: C.leaf },
+  title: { fontFamily: F, fontSize: 17, fontWeight: '800', color: C.ink, lineHeight: 23 },
+  step: { flexDirection: 'row', gap: 11, alignItems: 'flex-start', marginTop: 4 },
+  num: { width: 24, height: 24, borderRadius: 12, backgroundColor: C.mint, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  numText: { fontFamily: F, fontSize: 12.5, fontWeight: '800', color: C.green },
 });
