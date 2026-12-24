@@ -13,3 +13,9 @@ LANGUAGE sql AS $$
   WHERE detected_at > now() - interval '24 hours'
   ORDER BY distance_km LIMIT 1;
 $$;
+CREATE OR REPLACE FUNCTION insert_report(p_kind text, p_lat float, p_lon float, p_description text, p_tags text[])
+RETURNS bigint LANGUAGE sql SECURITY DEFINER AS $$
+  INSERT INTO reports (kind, location, description, tags)
+  VALUES (p_kind, ST_SetSRID(ST_MakePoint(p_lon, p_lat), 4326)::geography, p_description, p_tags)
+  RETURNING id;
+$$;
