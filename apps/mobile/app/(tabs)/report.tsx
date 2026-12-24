@@ -1,15 +1,18 @@
-// Lapor elegan: dua pilihan besar, foto opsional, kirim. Selesai.
+// Lapor elegan: hero gradasi sama dengan Beranda, dua mode — kejadian
+// (asap/api) dan titik aman. Keduanya terkirim ke server.
 // Alur server sama: unggah foto privat -> triage YOLO -> laporan tersimpan.
 import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { loadSavedPlace, FALLBACK_PLACE, type UserPlace } from '../../src/location';
-import { C, F, FadeIn, Hero, BigBtn, Empty, st } from '../../src/elegan';
+import { C, F, FadeIn, BigBtn, Empty, st } from '../../src/elegan';
 
 const FN = 'https://jbreprhampqevtjcnyxg.supabase.co/functions/v1';
 const ML = 'https://fadilahnuryasin-alertforest-ml.hf.space';
+const FACILITIES = ['Air bersih', 'Masker', 'Ruang tertutup ber-AC', 'P3K dan obat', 'Listrik atau genset', 'Toilet'];
 type Item = { id: string; kind: string; smoke: number | null; fire: number | null; note: string };
 
 export default function Report() {
@@ -20,6 +23,9 @@ export default function Report() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [items, setItems] = useState<Item[]>([]);
+  const [mode, setMode] = useState<'kejadian' | 'titik-aman'>('kejadian');
+  const [safeName, setSafeName] = useState('');
+  const [fac, setFac] = useState<string[]>([]);
 
   const pick = async () => {
     if (photoUri) { setPhotoUri(null); return; }
@@ -74,12 +80,37 @@ export default function Report() {
     } finally { setSending(false); }
   };
 
-  return (
-    <ScrollView style={st.page} contentContainerStyle={st.content}>
-      <FadeIn>
-        <Hero kicker={place.label} title="Lihat asap atau api?" sub="Laporkan. Tim memeriksanya lebih cepat." />
-      </FadeIn>
+  const submitSafe = async () => {
+    if (!safeName.trim() || fac.length === 0 || sending) return;
+    setSending(true); setError('');
+    try {
+      const res = await fetch(`${FN}/safe-points`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: safeName.trim(), lat: place.lat, lon: place.lon, facilities: fac }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? 'server');
+      setItems((p) => [{ id: `#SP-${data.id}`, kind: `Titik aman · ${safeName.trim()}`, smoke: null, fire: null, note: 'Menunggu diverifikasi tim sebelum ditampilkan sebagai tempat berlindung.' }, ...p]);
+      setSafeName(''); setFac([]);
+    } catch {
+      setError('Titik aman gagal terkirim. Periksa koneksi, lalu coba lagi.');
+    } finally { setSending(false); }
+  };
 
+  return (
+    <ScrollView style={st.page} contentContainerStyle={[st.content, rs.content]} showsVerticalScrollIndicator={false}>
+      <LinearGradient colors={['#064E3B', '#15803D', '#BFE3CD', '#F6F3EA'] as any}
+        locations={[0, 0.55, 0.85, 1]} start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 1 }} style={rs.hero}>
+        <View style={rs.pill}><Feather name="map-pin" size={14} color={C.green} /><Text style={rs.pillText}>{place.name}</Text></View>
+        <Text style={rs.headline}>{mode === 'kejadian' ? 'Lihat asap\natau api?' : 'Tahu tempat\nyang aman?'}</Text>
+        <Text style={rs.sub}>{mode === 'kejadian' ? 'Laporkan. Tim memeriksanya lebih cepat.' : 'Daftarkan titik aman. Tim memverifikasinya dulu.'}</Text>
+        <View style={rs.modeRow}>
+          <ModeBtn label="Kejadian" icon="fire" active={mode === 'kejadian'} onPress={() => setMode('kejadian')} />
+          <ModeBtn label="Titik aman" icon="shield" active={mode === 'titik-aman'} onPress={() => setMode('titik-aman')} />
+        </View>
+      </LinearGradient>
+
+      {mode === 'kejadian' ? (<>
       <FadeIn delay={80}>
         <View style={rs.row}>
           <Choice icon="waves" label="Asap" active={kind === 'asap'} onPress={() => setKind('asap')} />
@@ -113,6 +144,32 @@ export default function Report() {
         </View>
         <Text style={[st.small, { textAlign: 'center', marginTop: 10 }]}>Jaga jarak dari api. Keselamatanmu dulu.</Text>
       </FadeIn>
+      </>) : (
+      <FadeIn delay={80}>
+        <TextInput value={safeName} onChangeText={setSafeName}
+          placeholder="Nama tempat, contoh: Balai Warga RW 04" placeholderTextColor={C.muted} style={rs.input} />
+        <Text style={[st.small, { marginTop: 12, marginBottom: 8 }]}>Fasilitas yang tersedia di {place.name}</Text>
+        <View style={rs.facRow}>
+          {FACILITIES.map((f) => (
+            <Pressable key={f} accessibilityRole="button" accessibilityLabel={f}
+              accessibilityState={{ selected: fac.includes(f) }}
+              onPress={() => setFac((p) => (p.includes(f) ? p.filter((x) => x !== f) : [...p, f]))}
+              style={[rs.fac, fac.includes(f) && rs.facOn]}>
+              <Text style={[rs.facText, fac.includes(f) && { color: '#fff' }]}>{f}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {error ? <Text style={rs.error}>{error}</Text> : null}
+        <View style={{ marginTop: 14 }}>
+          {sending ? (
+            <View style={[st.btn]}><ActivityIndicator color="#fff" /><Text style={st.btnText}>Mengirim…</Text></View>
+          ) : (
+            <BigBtn label={safeName.trim() && fac.length ? 'Daftarkan titik aman' : 'Isi nama dan fasilitas dulu'} icon="shield" onPress={submitSafe} />
+          )}
+        </View>
+        <Text style={[st.small, { textAlign: 'center', marginTop: 10 }]}>Titik aman baru tampil untuk warga setelah diverifikasi tim.</Text>
+      </FadeIn>
+      )}
 
       {items.length ? (
         <FadeIn delay={260}>
@@ -139,6 +196,16 @@ export default function Report() {
   );
 }
 
+function ModeBtn({ label, icon, active, onPress }: any) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: active }}
+      onPress={onPress} style={[rs.modeBtn, active && rs.modeBtnActive]}>
+      <MaterialCommunityIcons name={icon} size={18} color={active ? C.green : '#fff'} />
+      <Text style={[rs.modeText, active && { color: C.green }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 function Choice({ icon, label, active, onPress }: any) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
@@ -161,6 +228,20 @@ function Score({ label, value, color }: { label: string; value: number | null; c
 }
 
 const rs = StyleSheet.create({
+  content: { paddingTop: 0, paddingHorizontal: 20 },
+  hero: { marginHorizontal: -20, paddingTop: 58, paddingHorizontal: 20, paddingBottom: 30, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, gap: 10 },
+  pill: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
+  pillText: { fontFamily: F, fontSize: 13, fontWeight: '700', color: C.ink },
+  headline: { fontFamily: F, fontSize: 34, lineHeight: 40, fontWeight: '800', color: '#fff', letterSpacing: -0.5, marginTop: 10 },
+  sub: { fontFamily: F, fontSize: 15, lineHeight: 22, color: 'rgba(255,255,255,0.92)' },
+  modeRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  modeBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 50, borderRadius: 999, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.85)' },
+  modeBtnActive: { backgroundColor: '#fff', borderColor: '#fff' },
+  modeText: { fontFamily: F, fontSize: 15, fontWeight: '800', color: '#fff' },
+  facRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
+  fac: { borderRadius: 999, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.white, paddingHorizontal: 15, paddingVertical: 10 },
+  facOn: { backgroundColor: C.green, borderColor: C.green },
+  facText: { fontFamily: F, fontSize: 14, fontWeight: '700', color: C.ink },
   row: { flexDirection: 'row', gap: 12 },
   choice: { flex: 1, minHeight: 118, borderRadius: 24, backgroundColor: C.white, borderWidth: 1.5, borderColor: C.line, alignItems: 'center', justifyContent: 'center', gap: 8 },
   choiceActive: { backgroundColor: C.green, borderColor: C.green },

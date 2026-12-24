@@ -1,11 +1,11 @@
-// Tab tengah maskot. Rimba naik sedikit dari bar, seperti mengintip,
-// dan menjadi pintu ke layar prediksi. Label tetap ada agar warga baru
-// tidak perlu menebak fungsi ikon lucu ini.
+// Tab tengah maskot. Lingkaran pas: gambar badge Rimba mengisi penuh
+// lingkaran 64, cincin putih rata di semua sisi, label sejajar tab lain.
 import { useRef } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { ForestMascot, SuasanaMaskot } from './ForestMascot';
-import { bayangan, gerak, huruf, warna } from '../design/tokens';
+import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import type { SuasanaMaskot } from './ForestMascot';
+import { bayangan, huruf, warna } from '../design/tokens';
+
+const D = 64; // diameter lingkaran, satu angka untuk semua ukuran turunannya
 
 export function MascotTabButton({
   aktif = false,
@@ -32,16 +32,15 @@ export function MascotTabButton({
       style={s.sentuh}
     >
       <Animated.View style={{ transform: [{ scale: skala }], alignItems: 'center' }}>
-        <LinearGradient
-          colors={aktif ? ['#052E22', '#0B6B4F'] : ['#0B6B4F', '#35A66B']}
-          start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-          style={[s.lingkaran, bayangan.melayang]}
-        >
-          <View style={s.maskot}>
-            <ForestMascot ukuran={46} suasana={suasana} bernapas={aktif} />
-          </View>
+        <View style={[s.lingkaran, bayangan.melayang, aktif && s.lingkaranAktif]}>
+          <Image
+            source={aktif ? require('../../assets/rimba.gif') : require('../../assets/rimba.png')}
+            style={s.gambar}
+            resizeMode="cover"
+            accessibilityLabel="Rimba, maskot AlertForest"
+          />
           {suasana === 'bahaya' && <View style={s.tanda} />}
-        </LinearGradient>
+        </View>
         <Text style={[s.label, aktif && { color: warna.rimba }]}>Rimba</Text>
       </Animated.View>
     </Pressable>
@@ -49,19 +48,23 @@ export function MascotTabButton({
 }
 
 const s = StyleSheet.create({
-  sentuh: { flex: 1, minHeight: 64, alignItems: 'center', justifyContent: 'flex-end' },
+  sentuh: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
   lingkaran: {
-    width: 62, height: 62, borderRadius: 31, marginTop: -26,
+    width: D, height: D, borderRadius: D / 2,
+    marginTop: -D / 2, // naik setengah diameter dari garis atas bar
     borderWidth: 4, borderColor: warna.kertas,
-    alignItems: 'center', justifyContent: 'center', overflow: 'visible',
+    backgroundColor: warna.rimba,
+    overflow: 'hidden',
   },
-  maskot: { marginTop: 8 },
+  lingkaranAktif: { borderColor: warna.daunMuda },
+  // Gambar badge sudah bulat; diisi penuh agar tidak ada celah cincin.
+  gambar: { width: '100%', height: '100%' },
   tanda: {
-    position: 'absolute', top: 2, right: 2, width: 13, height: 13,
+    position: 'absolute', top: 4, right: 4, width: 13, height: 13,
     borderRadius: 7, backgroundColor: warna.kritis, borderWidth: 2, borderColor: warna.putih,
   },
   label: {
     fontFamily: huruf.keluarga, fontSize: 12, fontWeight: '700',
-    color: '#7A8B80', marginTop: 3,
+    color: '#7A8B80', marginTop: 3, lineHeight: 15,
   },
 });

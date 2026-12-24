@@ -3,7 +3,8 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import { C, F, FadeIn, Hero, Empty, st } from '../../src/elegan';
+import { LinearGradient } from 'expo-linear-gradient';
+import { C, F, FadeIn, Empty, st } from '../../src/elegan';
 
 const TOPICS = ['Semua', 'Asap', 'Evakuasi', 'Pencegahan'] as const;
 const ARTICLES = [
@@ -38,10 +39,14 @@ export default function Learn() {
     (`${a.title} ${a.body.join(' ')}`.toLowerCase().includes(query.trim().toLowerCase()))), [topic, query]);
 
   return (
-    <ScrollView style={st.page} contentContainerStyle={st.content}>
-      <FadeIn>
-        <Hero kicker="Belajar" title="Siap sebelum asap datang." sub="Panduan singkat, bahasa sederhana." />
-      </FadeIn>
+    <ScrollView style={st.page} contentContainerStyle={[st.content, ls.content]} showsVerticalScrollIndicator={false}>
+      <LinearGradient colors={['#064E3B', '#15803D', '#BFE3CD', '#F6F3EA'] as any}
+        locations={[0, 0.55, 0.85, 1]} start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 1 }} style={ls.hero}>
+        <View style={ls.pill}><Feather name="book-open" size={14} color={C.green} /><Text style={ls.pillText}>Belajar</Text></View>
+        <Text style={ls.headline}>Siap sebelum{'
+'}asap datang.</Text>
+        <Text style={ls.sub}>Panduan singkat, bahasa sederhana.</Text>
+      </LinearGradient>
       <FadeIn delay={80}>
         <View style={ls.search}>
           <Feather name="search" size={18} color={C.muted} />
@@ -96,6 +101,12 @@ export default function Learn() {
 }
 
 const ls = StyleSheet.create({
+  content: { paddingTop: 0 },
+  hero: { marginHorizontal: -20, paddingTop: 58, paddingHorizontal: 20, paddingBottom: 34, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, gap: 10 },
+  pill: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
+  pillText: { fontFamily: F, fontSize: 13, fontWeight: '700', color: C.ink },
+  headline: { fontFamily: F, fontSize: 34, lineHeight: 40, fontWeight: '800', color: '#fff', letterSpacing: -0.5, marginTop: 10 },
+  sub: { fontFamily: F, fontSize: 15, lineHeight: 22, color: 'rgba(255,255,255,0.92)' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingHorizontal: 16, minHeight: 52 },
   searchInput: { flex: 1, fontFamily: F, fontSize: 15, color: C.ink },
   chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 12 },

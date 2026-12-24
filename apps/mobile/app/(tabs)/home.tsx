@@ -1,7 +1,7 @@
 // Beranda: hero gradasi hutan menyatu ke krem, satu kalimat keadaan,
 // kartu besar melayang, pill ringkas. Bahasa awam, teks sedikit.
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -9,7 +9,6 @@ import { loadSavedPlace, FALLBACK_PLACE, type UserPlace } from '../../src/locati
 import { computeRisk, type RiskResult } from '../../src/risk';
 import { fetchSmokeSpread, type SmokeResult } from '../../src/smoke';
 import { fetchAlertAssess, type AlertResult } from '../../src/alert';
-import { ForestMascot } from '../../src/components/ForestMascot';
 import { C, F, FadeIn, BigBtn, Empty } from '../../src/elegan';
 
 const km = (n: number) => n.toFixed(1).replace('.', ',');
@@ -39,6 +38,13 @@ export default function Home() {
     : level === 'peringatan' ? 'Api cukup dekat.\nBersiaplah.'
     : level === 'siaga' ? 'Perlu waspada\nhari ini.'
     : 'Daerahmu aman\nsaat ini.';
+  // Maskot setengah badan mengikuti level: aman jempol, siaga papan
+  // peringatan, bahaya tanda larangan api.
+  const maskot = level === 'critical' || level === 'peringatan'
+    ? require('../../assets/rimba-bahaya.png')
+    : level === 'siaga'
+      ? require('../../assets/rimba-siaga.png')
+      : require('../../assets/rimba-aman.png');
   const heroColors = level === 'critical' || level === 'peringatan'
     ? ['#7A1E16', '#C2410C', '#F4F3ED']
     : level === 'siaga'
@@ -57,7 +63,8 @@ export default function Home() {
             <Text style={s.headline}>{headline}</Text>
             {state === 'ok' ? <Text style={s.sub}>{alert?.action ?? (risk?.nearestKm != null ? `Api terdekat ${km(risk.nearestKm)} km dari sini.` : 'Belum ada api terdeteksi di dekatmu.')}</Text> : null}
           </View>
-          <ForestMascot ukuran={104} bernapas />
+          <Image source={maskot} style={s.maskot} resizeMode="contain"
+            accessibilityLabel={level === 'aman' ? 'Rimba memberi jempol, daerah aman' : level === 'siaga' ? 'Rimba memegang papan peringatan' : 'Rimba melarang mendekati api'} />
         </View>
       </LinearGradient>
 
@@ -109,7 +116,9 @@ const s = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, shadowColor: '#052E22', shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
   pillText: { fontFamily: F, fontSize: 13, fontWeight: '700', color: C.ink },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  heroRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
+  // Setengah badan, tanpa lingkaran: kaki maskot menempel dasar hero.
+  maskot: { width: 148, height: 156, marginRight: -14, marginBottom: -58 },
   headline: { fontFamily: F, fontSize: 34, lineHeight: 40, fontWeight: '800', color: '#fff', letterSpacing: -0.5 },
   sub: { fontFamily: F, fontSize: 15, lineHeight: 22, color: 'rgba(255,255,255,0.92)', marginTop: 8 },
   card: { marginHorizontal: 20, marginTop: -44, backgroundColor: '#fff', borderRadius: 32, padding: 20, gap: 14, shadowColor: '#052E22', shadowOpacity: 0.12, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 6 },

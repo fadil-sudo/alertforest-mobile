@@ -7,7 +7,7 @@ export type MapMarker = {
   lon: number;
   label?: string;
   color?: string;
-  kind?: 'fire' | 'home' | 'pin' | 'safe';
+  kind?: 'fire' | 'home' | 'pin' | 'safe' | 'smoke';
 };
 
 export type MapPolygon = {
@@ -102,7 +102,9 @@ export default function InteractiveMap({
       const glyph = m.kind === 'home' ? '⌂' : m.kind === 'safe' ? '🛡' : m.kind === 'pin' ? '●' : '🔥';
       const el = document.createElement('div');
       el.style.cssText = 'display:flex;flex-direction:column;align-items:center;cursor:pointer';
-      el.innerHTML = variant === 'mono3d'
+      el.innerHTML = m.kind === 'smoke'
+        ? `<div style="background:#111;color:#8FE63F;font:700 11px 'Plus Jakarta Sans',sans-serif;padding:5px 10px;border-radius:999px;white-space:nowrap;border:1.5px solid #8FE63F;box-shadow:0 3px 10px rgba(0,0,0,.25)">${m.label ?? ''}</div>`
+        : variant === 'mono3d'
         ? `${m.label ? `<div style="background:#111;color:#fff;font:700 10px 'Plus Jakarta Sans',sans-serif;padding:3px 8px;border-radius:999px;white-space:nowrap;margin-bottom:4px">${m.label}</div>` : ''}<div style="width:26px;height:26px;border-radius:50%;background:${LIME};display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 0 0 7px rgba(143,230,63,.35),0 0 20px rgba(143,230,63,.95)"><div style="width:9px;height:9px;border-radius:50%;background:${m.kind === 'fire' ? '#C22E24' : '#111'}"></div></div><div style="width:2px;height:12px;background:${LIME_CORE}"></div>`
         : `${m.label ? `<div style="background:#fff;border:1.5px solid ${color};color:${color};font:700 10px 'Plus Jakarta Sans',sans-serif;padding:2px 7px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.18);margin-bottom:3px">${m.label}</div>` : ''}<div style="width:32px;height:32px;border-radius:50%;background:${color};display:flex;align-items:center;justify-content:center;font-size:15px;border:2.5px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3)">${glyph}</div>`;
       el.onclick = () => pressRef.current?.(m.id);
@@ -206,7 +208,7 @@ export default function InteractiveMap({
         center: [center.lon, center.lat],
         zoom,
         pitch: is3d ? 55 : 0,
-        bearing: is3d ? -18 : 0,
+        bearing: variant === 'mono3d' ? 0 : is3d ? -18 : 0,
         maxPitch: is3d ? 70 : 0,
         attributionControl: { compact: true },
         interactive,
@@ -272,14 +274,16 @@ export default function InteractiveMap({
     const { WebView } = require('react-native-webview');
     const is3d = mode === '3d-nav' || variant === 'mono3d';
     const mono = variant === 'mono3d';
-    const monoMarker = (m: MapMarker, c: string, g: string) => mono
+    const monoMarker = (m: MapMarker, c: string, g: string) => m.kind === 'smoke'
+      ? '<div style="background:#111;color:#8FE63F;font:700 11px sans-serif;padding:5px 10px;border-radius:999px;white-space:nowrap;border:1.5px solid #8FE63F;box-shadow:0 3px 10px rgba(0,0,0,.25)">' + (m.label ?? '') + '</div>'
+      : mono
       ? (m.label ? '<div style="background:#111;color:#fff;font:700 10px sans-serif;padding:3px 8px;border-radius:999px;margin-bottom:4px">' + m.label + '</div>' : '') + '<div style="width:26px;height:26px;border-radius:50%;background:#B6F09C;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 0 0 7px rgba(143,230,63,.35),0 0 20px rgba(143,230,63,.95)"><div style="width:9px;height:9px;border-radius:50%;background:' + (m.kind === 'fire' ? '#C22E24' : '#111') + '"></div></div><div style="width:2px;height:12px;background:#8FE63F"></div>'
       : '<div style="background:#fff;border:1.5px solid ' + c + ';color:' + c + ';font:700 10px sans-serif;padding:2px 7px;border-radius:999px;margin-bottom:3px">' + (m.label ?? '') + '</div><div style="width:32px;height:32px;border-radius:50%;background:' + c + ';display:flex;align-items:center;justify-content:center;border:2.5px solid #fff">' + g + '</div>';
     const html = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
       <link href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css" rel="stylesheet">
       <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
       <style>html,body,#m{margin:0;height:100%}</style></head><body><div id="m"></div><script>
-      const map=new maplibregl.Map({container:'m',style:'${STYLE_URL}',center:[${center.lon},${center.lat}],zoom:${zoom},pitch:${is3d ? 55 : 0},bearing:${is3d ? -18 : 0},attributionControl:{compact:true}});
+      const map=new maplibregl.Map({container:'m',style:'${STYLE_URL}',center:[${center.lon},${center.lat}],zoom:${zoom},pitch:${is3d ? 55 : 0},bearing:${mono ? 0 : is3d ? -18 : 0},attributionControl:{compact:true}});
       map.on('load',()=>{${mono ? MONO_JS : ''}
         ${is3d ? `map.addSource('dem',{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15});map.setTerrain({source:'dem',exaggeration:1.4});try{const vt=Object.keys(map.getStyle().sources||{}).find(k=>map.getStyle().sources[k].type==='vector');if(vt)map.addLayer({id:'b3d',type:'fill-extrusion',source:vt,'source-layer':'building',minzoom:13,paint:{'fill-extrusion-color':'#BCBCB7','fill-extrusion-height':['coalesce',['get','render_height'],12],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':0.95}});}catch(e){}` : ''}
         ${radiusKm ? `const pts=[];for(let i=0;i<=64;i++){const a=i/64*2*Math.PI;pts.push([${center.lon}+(${radiusKm}/(111.32*Math.cos(${center.lat}*Math.PI/180)))*Math.cos(a),${center.lat}+(${radiusKm}/110.57)*Math.sin(a)]);}

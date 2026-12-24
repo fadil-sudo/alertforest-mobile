@@ -49,9 +49,9 @@ const st = StyleSheet.create({
   bar: {
     flexDirection: 'row', backgroundColor: warna.kertas,
     borderTopWidth: 1, borderTopColor: '#E3E6E0',
-    paddingTop: 10, paddingBottom: 14,
+    paddingTop: 8, paddingBottom: 12,
   },
-  tab: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'flex-end', gap: 3 },
+  tab: { flex: 1, minHeight: 50, alignItems: 'center', justifyContent: 'flex-end', gap: 3 },
   label: { fontFamily: huruf.keluarga, fontSize: 12, fontWeight: '600' },
   line: { width: 34, height: 3, borderRadius: 2, backgroundColor: 'transparent', marginTop: 3 },
   lineActive: { backgroundColor: warna.daun },
