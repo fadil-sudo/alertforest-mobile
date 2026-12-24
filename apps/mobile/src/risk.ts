@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import type { UserPlace } from './location';
 
 export type RiskLevel = 'low' | 'moderate' | 'critical';
@@ -15,6 +16,8 @@ export type RiskResult = {
   reasons: string[];
   updatedAt: string;
   source: string;
+  nearestKm: number | null;
+  alertLevel: string | null;
 };
 
 const DIRS = ['Utara', 'Timur Laut', 'Timur', 'Tenggara', 'Selatan', 'Barat Daya', 'Barat', 'Barat Laut'];
@@ -35,9 +38,15 @@ export async function computeRisk(place: UserPlace): Promise<RiskResult> {
       score: 88, level: 'critical', tempC: 36, humidity: 32, windKmh: 34,
       windDir: 'Tenggara', aqi: 168, pm25: 92, precipMm: 0,
       reasons: ['Mode uji: data simulasi, bukan kondisi asli', 'Kelembapan rendah 32% — vegetasi mudah terbakar', 'Angin kencang 34 km/jam mempercepat sebaran api'],
-      updatedAt: new Date().toISOString(), source: 'Simulasi uji Critical',
+      updatedAt: new Date().toISOString(), source: 'Simulasi uji Critical', nearestKm: 2.4, alertLevel: 'critical',
     };
   }
+  // ML service lokal dulu; host mengikuti alamat Expo agar HP bisa menjangkau laptop.
+  const host = Constants.expoConfig?.hostUri?.split(':')[0] ?? 'localhost';
+  const mlPromise = fetch('https://fadilahnuryasin-alertforest-ml.hf.space/predict/risk', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lat: place.lat, lon: place.lon }),
+  }).then(async (r) => (r.ok ? r.json() : null)).catch(() => null);
   const wxUrl =
     `https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}` +
     `&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation` +
@@ -49,6 +58,11 @@ export async function computeRisk(place: UserPlace): Promise<RiskResult> {
     fetch(wxUrl).then(async (r) => { if (!r.ok) throw new Error(`Open-Meteo ${r.status}`); return r.json(); }),
     fetch(aqUrl).then(async (r) => (r.ok ? r.json() : null)).catch(() => null),
   ]);
+  const alert = await fetch('https://jbreprhampqevtjcnyxg.supabase.co/functions/v1/alert-check', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lat: place.lat, lon: place.lon }),
+  }).then(async (r) => (r.ok ? r.json() : null)).catch(() => null);
+  const ml = await mlPromise;
   if (!wx.current) throw new Error('Data cuaca tidak tersedia untuk lokasi ini');
   const c = wx.current;
   const tempC = c.temperature_2m ?? 30;
@@ -83,6 +97,10 @@ export async function computeRisk(place: UserPlace): Promise<RiskResult> {
     reasons.push('Sedang hujan di lokasimu — risiko turun');
   }
   score = Math.round(Math.max(2, Math.min(98, score)));
+  if (ml?.score != null) {
+    reasons.unshift(`Skor model LightGBM ${ml.score}/100 dari pola cuaca dan kekeringan 14 hari`);
+    score = ml.score;
+  }
   const level: RiskLevel = score >= 75 ? 'critical' : score >= 40 ? 'moderate' : 'low';
   if (!reasons.length) reasons.push(`Cuaca di ${place.name} relatif lembap dan tenang`);
   return {
@@ -97,6 +115,7 @@ export async function computeRisk(place: UserPlace): Promise<RiskResult> {
     precipMm,
     reasons,
     updatedAt: new Date().toISOString(),
-    source: 'Open-Meteo (cuaca + kualitas udara CAMS)',
+    source: ml?.score != null ? 'Model LightGBM AlertForest + Open-Meteo' : 'Open-Meteo (cuaca + kualitas udara CAMS)',
+    nearestKm: alert?.nearestKm ?? null, alertLevel: alert?.level ?? null,
   };
 }
