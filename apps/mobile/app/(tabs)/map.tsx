@@ -1,15 +1,17 @@
-// Peta 3D gaya referensi: monokrom grayscale, aksen lime, pin menyala,
-// rute titik-titik lime = arah asap, panel bawah putih melengkung besar,
-// tombol melingkar hitam-putih di sisi. Data asli FIRMS + smoke.
+// Peta mono3d lime referensi user, dibingkai pola ui-elegan: hero gradasi
+// hutan daun tekstur kiri + pill lokasi kanan, Rimba semi-3D sesuai jarak
+// api, panel bawah kartu krem radius besar. Data asli FIRMS + smoke,
+// logika data tidak diubah.
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import InteractiveMap from '../../src/InteractiveMap';
 import { loadSavedPlace, FALLBACK_PLACE, type UserPlace } from '../../src/location';
 import { fetchHotspots, type Hotspot } from '../../src/hotspots';
 import { fetchSmokeSpread, type SmokeResult } from '../../src/smoke';
 import { buildHazardZones, destinationPoint } from '../../src/hazard';
-import { F, FadeIn } from '../../src/elegan';
+import { C, F, FadeIn } from '../../src/elegan';
 
 const FN = 'https://jbreprhampqevtjcnyxg.supabase.co/functions/v1';
 const DIRS = ['Utara', 'Timur Laut', 'Timur', 'Tenggara', 'Selatan', 'Barat Daya', 'Barat', 'Barat Laut'];
@@ -89,6 +91,26 @@ export default function MapScreen() {
     : state === 'error' ? 'Data belum bisa dimuat.'
     : nearest ? `Api terdekat ${km(nearest.distanceKm)} km.`
     : 'Tidak ada api di sekitarmu.';
+  // Rimba + gradasi mengikuti tangga jarak yang sama dengan alert:
+  // <=5 km bahaya, <=10 km siaga, selebihnya aman.
+  const level = state === 'error' ? 'siaga'
+    : nearest && nearest.distanceKm <= 5 ? 'bahaya'
+    : nearest && nearest.distanceKm <= 10 ? 'siaga' : 'aman';
+  const maskot = level === 'bahaya'
+    ? require('../../assets/rimba-semi3d-bahaya.png')
+    : level === 'siaga'
+      ? require('../../assets/rimba-semi3d-siaga.png')
+      : require('../../assets/rimba-semi3d-aman.png');
+  const heroColors = level === 'bahaya'
+    ? ['#7A1E16', '#C2410C', 'rgba(244,243,237,0.92)']
+    : level === 'siaga'
+      ? ['#064E3B', '#B7791F', 'rgba(244,243,237,0.92)']
+      : ['#064E3B', '#15803D', 'rgba(191,227,205,0.92)'];
+  const headline = state === 'loading' ? 'Memeriksa\nsekitarmu…'
+    : state === 'error' ? 'Peta belum\ntermuat.'
+    : level === 'bahaya' ? 'Api dekat.\nJauhi area merah.'
+    : level === 'siaga' ? 'Api dalam\njarak waspada.'
+    : 'Sekitarmu\naman.';
 
   return (
     <View style={ms.page}>
@@ -105,10 +127,30 @@ export default function MapScreen() {
         onMarkerPress={(id) => setPicked(fires.find((h) => String(h.id) === id) ?? null)}
         style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
 
-      <View style={ms.placePill}>
-        <View style={ms.placeDot} />
-        <Text style={ms.placeText} numberOfLines={1}>{place.label.split(',')[0]}</Text>
-      </View>
+      <LinearGradient colors={heroColors as any} locations={[0, 0.62, 1]}
+        start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 1 }} style={ms.hero}>
+        <View pointerEvents="none" style={ms.leafTexture}>
+          <MaterialCommunityIcons name="leaf" size={150} color="#FFFFFF" />
+        </View>
+        <View style={ms.heroTop}>
+          <View style={ms.levelPill}>
+            <View style={[ms.placeDot, { backgroundColor: level === 'aman' ? LIME : level === 'siaga' ? '#FFB800' : '#FF6B00' }]} />
+            <Text style={ms.levelText}>{level === 'aman' ? 'Aman' : level === 'siaga' ? 'Waspada' : 'Bahaya'}</Text>
+          </View>
+          <View style={ms.placePill}>
+            <Feather name="map-pin" size={14} color={C.green} />
+            <Text style={ms.placeText} numberOfLines={1}>{place.label.split(',')[0]}</Text>
+          </View>
+        </View>
+        <View style={ms.heroRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={ms.headline}>{headline}</Text>
+            <View style={ms.subPill}><Text style={ms.sub}>{status}</Text></View>
+          </View>
+          <Image source={maskot} style={ms.maskot} resizeMode="contain"
+            accessibilityLabel={level === 'aman' ? 'Rimba memberi jempol, daerah aman' : level === 'siaga' ? 'Rimba memegang papan peringatan' : 'Rimba melarang mendekati api'} />
+        </View>
+      </LinearGradient>
 
       <View style={ms.sideBtns}>
         <CircleBtn icon="crosshair" label="Kembali ke lokasiku" onPress={() => setRecenter((x) => x + 1)} />
@@ -119,8 +161,14 @@ export default function MapScreen() {
       <FadeIn>
         <View style={ms.sheet}>
           <View style={ms.handle} />
-          <Text style={ms.title}>Pantau sekitar</Text>
-          <Text style={ms.status}>{status}</Text>
+          <View style={ms.sheetTop}>
+            <Text style={ms.title}>Pantau sekitar</Text>
+            <View style={ms.legend}>
+              <Legend color="#C22E24" label="Area api" />
+              <Legend color="#E07B24" label="Arah asap" />
+              <Legend color={LIME} label="Lokasimu" />
+            </View>
+          </View>
           <Row label="Api terdekat"
             value={state === 'ok' ? (nearest ? `${km(nearest.distanceKm)} km` : 'Tidak ada') : '…'}
             frac={nearest ? Math.max(0.06, 1 - nearest.distanceKm / 50) : 0}
@@ -151,11 +199,20 @@ export default function MapScreen() {
   );
 }
 
+function Legend({ color, label }: { color: string; label: string }) {
+  return (
+    <View style={ms.legendItem}>
+      <View style={[ms.legendDot, { backgroundColor: color }]} />
+      <Text style={ms.legendText}>{label}</Text>
+    </View>
+  );
+}
+
 function CircleBtn({ icon, label, onPress, active }: { icon: any; label: string; onPress: () => void; active?: boolean }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
       style={[ms.circle, active && ms.circleActive]}>
-      <Feather name={icon} size={19} color={active ? LIME : '#111'} />
+      <Feather name={icon} size={19} color={active ? LIME : C.green} />
     </Pressable>
   );
 }
@@ -178,25 +235,39 @@ function Row({ label, value, frac, danger }: { label: string; value: string; fra
 }
 
 const ms = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#E9E9E6' },
-  placePill: { position: 'absolute', top: 54, left: 16, maxWidth: '58%', flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: '#111', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9 },
-  placeDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: LIME },
-  placeText: { fontFamily: F, fontSize: 13, fontWeight: '700', color: '#fff' },
-  sideBtns: { position: 'absolute', top: 110, right: 16, gap: 12 },
-  circle: { width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.96)', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4 },
-  circleActive: { backgroundColor: '#111' },
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#fff', borderTopLeftRadius: 34, borderTopRightRadius: 34, paddingHorizontal: 24, paddingTop: 12, paddingBottom: 104, gap: 12, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
-  handle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#DDDCD6', marginBottom: 2 },
-  title: { fontFamily: F, fontSize: 24, fontWeight: '800', color: '#111' },
-  status: { fontFamily: F, fontSize: 15, color: '#55554F', marginTop: -6 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  rowLabel: { fontFamily: F, fontSize: 14.5, fontWeight: '700', color: '#22221F' },
-  rowValue: { fontFamily: F, fontSize: 13.5, fontWeight: '700', color: '#55554F' },
-  barBg: { height: 5, borderRadius: 3, backgroundColor: '#E7E7E2', overflow: 'hidden' },
-  bar: { height: 5, borderRadius: 3 },
-  rowArrow: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#111', alignItems: 'center', justifyContent: 'center' },
-  note: { fontFamily: F, fontSize: 12.5, color: '#8A8A84', lineHeight: 18 },
-  retry: { alignSelf: 'flex-start', backgroundColor: '#111', borderRadius: 999, paddingHorizontal: 20, paddingVertical: 12 },
-  retryText: { fontFamily: F, fontSize: 14, fontWeight: '700', color: LIME },
+  page: { flex: 1, backgroundColor: C.cream },
+  hero: { position: 'absolute', top: 0, left: 0, right: 0, paddingTop: 54, paddingHorizontal: 20, paddingBottom: 18, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, gap: 10, overflow: 'hidden', shadowColor: '#052E22', shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 7 },
+  leafTexture: { position: 'absolute', left: -24, top: -24, opacity: 0.12 },
+  heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+  levelPill: { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(3,43,32,0.66)', borderRadius: 999, paddingHorizontal: 13, paddingVertical: 8 },
+  levelText: { fontFamily: F, fontSize: 13, fontWeight: '700', color: '#fff' },
+  placePill: { maxWidth: '58%', flexDirection: 'row', gap: 6, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, shadowColor: '#052E22', shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
+  placeDot: { width: 9, height: 9, borderRadius: 5 },
+  placeText: { fontFamily: F, fontSize: 13, fontWeight: '700', color: C.ink },
+  heroRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
+  headline: { fontFamily: F, fontSize: 30, lineHeight: 35, fontWeight: '800', color: '#fff', letterSpacing: -0.5, textShadowColor: 'rgba(3,43,32,0.45)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
+  subPill: { alignSelf: 'flex-start', backgroundColor: 'rgba(3,43,32,0.66)', borderRadius: 16, paddingHorizontal: 13, paddingVertical: 8, marginTop: 9 },
+  sub: { fontFamily: F, fontSize: 14, lineHeight: 20, fontWeight: '600', color: '#fff' },
+  maskot: { width: 96, height: 104, marginRight: -8, marginBottom: -14 },
+  sideBtns: { position: 'absolute', top: 252, right: 16, gap: 12 },
+  circle: { width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.96)', alignItems: 'center', justifyContent: 'center', shadowColor: '#052E22', shadowOpacity: 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
+  circleActive: { backgroundColor: C.green },
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: C.cream, borderTopLeftRadius: 36, borderTopRightRadius: 36, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 104, gap: 10, shadowColor: '#052E22', shadowOpacity: 0.14, shadowRadius: 18, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
+  handle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#DDD8C8', marginBottom: 2 },
+  sheetTop: { gap: 8 },
+  title: { fontFamily: F, fontSize: 23, fontWeight: '800', color: C.ink },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6 },
+  legendDot: { width: 9, height: 9, borderRadius: 5 },
+  legendText: { fontFamily: F, fontSize: 12, fontWeight: '700', color: C.ink },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 24, paddingHorizontal: 16, paddingVertical: 13 },
+  rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 },
+  rowLabel: { fontFamily: F, fontSize: 14.5, fontWeight: '700', color: C.ink },
+  rowValue: { fontFamily: F, fontSize: 13.5, fontWeight: '700', color: C.muted, textAlign: 'right' },
+  barBg: { height: 6, borderRadius: 3, backgroundColor: C.mint, overflow: 'hidden' },
+  bar: { height: 6, borderRadius: 3 },
+  rowArrow: { width: 34, height: 34, borderRadius: 17, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' },
+  note: { fontFamily: F, fontSize: 12.5, color: C.muted, lineHeight: 18, paddingHorizontal: 4 },
+  retry: { alignSelf: 'flex-start', backgroundColor: C.green, borderRadius: 999, paddingHorizontal: 20, paddingVertical: 12 },
+  retryText: { fontFamily: F, fontSize: 14, fontWeight: '700', color: '#fff' },
 });
