@@ -97,10 +97,10 @@ export default function MapScreen() {
     : nearest && nearest.distanceKm <= 5 ? 'bahaya'
     : nearest && nearest.distanceKm <= 10 ? 'siaga' : 'aman';
   const maskot = level === 'bahaya'
-    ? require('../../assets/rimba-semi3d-bahaya.png')
+    ? require('../../assets/rimba-peta.png')
     : level === 'siaga'
-      ? require('../../assets/rimba-semi3d-siaga.png')
-      : require('../../assets/rimba-semi3d-aman.png');
+      ? require('../../assets/rimba-peta.png')
+      : require('../../assets/rimba-peta.png');
   const heroColors = level === 'bahaya'
     ? ['#7A1E16', '#C2410C', 'rgba(244,243,237,0.92)']
     : level === 'siaga'
