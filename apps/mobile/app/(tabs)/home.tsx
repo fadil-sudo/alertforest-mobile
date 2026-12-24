@@ -21,6 +21,7 @@ export default function Home() {
   const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
   const [why, setWhy] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [ujiSiaga, setUjiSiaga] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -32,7 +33,9 @@ export default function Home() {
     return () => { live = false; };
   }, [place.lat, place.lon, retry]);
 
-  const level = alert?.level ?? (risk?.level === 'critical' ? 'critical' : risk?.level === 'moderate' ? 'siaga' : 'aman');
+  const levelAsli = alert?.level ?? (risk?.level === 'critical' ? 'critical' : risk?.level === 'moderate' ? 'siaga' : 'aman');
+  // Mode uji hanya mengubah tampilan, data dan logika risiko tetap asli.
+  const level = ujiSiaga ? 'siaga' : levelAsli;
   const headline = state === 'loading' ? 'Memeriksa sekitarmu…'
     : level === 'critical' ? 'Api mendekat.\nBergerak sekarang.'
     : level === 'peringatan' ? 'Api cukup dekat.\nBersiaplah.'
@@ -48,7 +51,7 @@ export default function Home() {
   const heroColors = level === 'critical' || level === 'peringatan'
     ? ['#7A1E16', '#C2410C', '#F4F3ED']
     : level === 'siaga'
-      ? ['#064E3B', '#B7791F', '#F4F3ED']
+      ? ['#7A4A00', '#FFB800', '#FFE9B8', '#F4F3ED']
       : ['#064E3B', '#15803D', '#BFE3CD', '#F4F3ED'];
 
   return (
@@ -58,10 +61,11 @@ export default function Home() {
           <View style={s.pill}><Feather name="map-pin" size={14} color={C.green} /><Text style={s.pillText}>{place.name}</Text></View>
           <View style={s.pill}><View style={[s.dot, { backgroundColor: level === 'aman' ? C.leaf : C.red }]} /><Text style={s.pillText}>{level === 'aman' ? 'Aman' : level === 'siaga' ? 'Waspada' : 'Bahaya'}</Text></View>
         </View>
+        {ujiSiaga ? <View style={s.ujiPill}><Feather name="alert-triangle" size={13} color="#7A4A00" /><Text style={s.ujiPillText}>MODE UJI SIAGA — bukan peringatan asli</Text></View> : null}
         <View style={s.heroRow}>
           <View style={{ flex: 1 }}>
             <Text style={s.headline}>{headline}</Text>
-            {state === 'ok' ? <View style={s.subPill}><Text style={s.sub}>{alert?.action ?? (risk?.nearestKm != null ? `Api terdekat ${km(risk.nearestKm)} km dari sini.` : 'Belum ada api terdeteksi di dekatmu.')}</Text></View> : null}
+            {state === 'ok' ? <View style={s.subPill}><Text style={s.sub}>{ujiSiaga ? 'Mode uji: siapkan tas, pantau asap, dan jauhkan bahan mudah terbakar.' : (alert?.action ?? (risk?.nearestKm != null ? `Api terdekat ${km(risk.nearestKm)} km dari sini.` : 'Belum ada api terdeteksi di dekatmu.'))}</Text></View> : null}
           </View>
           <Image source={maskot} style={s.maskot} resizeMode="contain"
             accessibilityLabel={level === 'aman' ? 'Rimba memberi jempol, daerah aman' : level === 'siaga' ? 'Rimba memegang papan peringatan' : 'Rimba melarang mendekati api'} />
@@ -93,6 +97,11 @@ export default function Home() {
           <FadeIn delay={160}><View style={{ gap: 10, paddingHorizontal: 20 }}>
             <BigBtn label="Lihat peta api" icon="map" onPress={() => router.push('/(tabs)/map' as any)} />
             <BigBtn label="Laporkan asap atau api" icon="camera" tone="ghost" onPress={() => router.push('/(tabs)/report' as any)} />
+            <Pressable accessibilityRole="button" accessibilityLabel={ujiSiaga ? 'Kembali ke data asli' : 'Mode uji Siaga'} onPress={() => setUjiSiaga((v) => !v)} style={s.ujiBtn}>
+              <Feather name={ujiSiaga ? 'rotate-ccw' : 'alert-triangle'} size={16} color="#7A4A00" />
+              <Text style={s.ujiBtnText}>{ujiSiaga ? 'Kembali ke data asli' : 'Mode uji Siaga'}</Text>
+            </Pressable>
+            {ujiSiaga ? <Text style={s.ujiNote}>Tampilan Siaga untuk dicoba. Angka api, asap, dan cuaca di atas tetap data asli daerahmu.</Text> : null}
           </View></FadeIn>
         </>
       ) : null}
@@ -131,5 +140,10 @@ const s = StyleSheet.create({
   whyBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 12 },
   whyText: { fontFamily: F, fontSize: 15, fontWeight: '700', color: C.green },
   body: { fontFamily: F, fontSize: 15, lineHeight: 22, color: '#3C4A42' },
+  ujiPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFF3D6', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+  ujiPillText: { fontFamily: F, fontSize: 11.5, fontWeight: '800', color: '#7A4A00' },
+  ujiBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: 44, borderRadius: 999, borderWidth: 1, borderColor: '#E8C97A', backgroundColor: '#FFF8E6' },
+  ujiBtnText: { fontFamily: F, fontSize: 14, fontWeight: '700', color: '#7A4A00' },
+  ujiNote: { fontFamily: F, fontSize: 13, lineHeight: 19, color: C.muted, textAlign: 'center' },
   small: { fontFamily: F, fontSize: 13, lineHeight: 19, color: C.muted },
 });
