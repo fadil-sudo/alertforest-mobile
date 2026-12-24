@@ -5,7 +5,6 @@ import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { loadSavedPlace, FALLBACK_PLACE } from '../src/location';
 import { C, F, FadeIn, BigBtn, Empty } from '../src/elegan';
-import { TEST_LEVEL_LABEL, useTestLevel } from '../src/testLevel';
 const km=(n:number)=>n.toFixed(1).replace('.',',');
 import { fetchHotspots, type Hotspot } from '../src/hotspots';
 import InteractiveMap from '../src/InteractiveMap';
@@ -16,16 +15,16 @@ export default function HotspotScreen(){
  const [list,setList]=useState<Hotspot[]>([]);
  const [pilih,setPilih]=useState<Hotspot|null>(null);
  const [state,setState]=useState<'loading'|'ok'|'error'>('loading');
- const [retry,setRetry]=useState(0); const ujiMode=useTestLevel();
+ const [retry,setRetry]=useState(0);
  useEffect(()=>{let live=true;setState('loading');
   fetchHotspots(place,50).then(h=>{if(live){setList(h);setPilih(h[0]??null);setState('ok');}})
   .catch(()=>{if(live)setState('error');});
   return ()=>{live=false};},[place.lat,place.lon,retry]);
  const dekat=list[0];
- const toneAsli=dekat&&dekat.distanceKm<=5?'bahaya':dekat&&dekat.distanceKm<=10?'siaga':'aman'; const tone=ujiMode??toneAsli;
+ const tone=dekat&&dekat.distanceKm<=5?'bahaya':dekat&&dekat.distanceKm<=10?'siaga':'aman';
  const maskot=tone==='bahaya'?require('../assets/rimba-semi3d-bahaya.png'):tone==='siaga'?require('../assets/rimba-semi3d-siaga.png'):require('../assets/rimba-semi3d-aman.png');
  return <ScrollView style={s.page} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
-  <Kepala pill={place.name} judul={state==='loading'?'Mencari titik\napi…':list.length?list.length+' titik api\nterdeteksi.':'Tidak ada api\nterdeteksi.'} sub={state==='ok'?(dekat?'Terdekat '+km(dekat.distanceKm)+' km dari sini.':'Dalam 50 km sekitarmu.'):undefined} tone={tone} maskot={maskot} ujiMode={ujiMode} />
+  <Kepala pill={place.name} judul={state==='loading'?'Mencari titik\napi…':list.length?list.length+' titik api\nterdeteksi.':'Tidak ada api\nterdeteksi.'} sub={state==='ok'?(dekat?'Terdekat '+km(dekat.distanceKm)+' km dari sini.':'Dalam 50 km sekitarmu.'):undefined} tone={tone} maskot={maskot} />
   {state==='error'?<FadeIn><View style={s.card}><Empty icon="wifi-off" title="Data belum bisa dimuat" sub="Ini bukan berarti tidak ada api. Coba lagi."/><BigBtn label="Coba lagi" icon="refresh-cw" onPress={()=>setRetry(x=>x+1)}/></View></FadeIn>
   :state==='ok'&&!list.length?<FadeIn><View style={s.card}><Empty icon="check-circle" title="Satelit belum melihat api" sub="Satelit bisa terlambat sekitar 3 jam. Melihat asap? Laporkan."/><BigBtn label="Laporkan asap atau api" icon="camera" onPress={()=>router.push('/(tabs)/report' as any)}/></View></FadeIn>
   :state==='ok'?<>
@@ -46,13 +45,12 @@ export default function HotspotScreen(){
  </ScrollView>;
 }
 
-function Kepala({ pill, judul, sub, tone='aman', maskot, ujiMode=null }: any) {
+function Kepala({ pill, judul, sub, tone='aman', maskot }: any) {
   const colors = tone==='bahaya' ? ['#7A1E16','#C2410C','#F4F3ED'] : tone==='siaga' ? ['#064E3B','#B7791F','#F4F3ED'] : ['#064E3B','#15803D','#BFE3CD','#F4F3ED'];
   return <LinearGradient colors={colors as any} locations={[0,0.55,0.85,1]} start={{x:0,y:0}} end={{x:0.4,y:1}} style={s.hero}>
     <View pointerEvents="none" style={{position:'absolute',left:-24,top:-24,opacity:0.12}}><MaterialCommunityIcons name="leaf" size={150} color="#FFFFFF" /></View>
     <Pressable accessibilityRole="button" accessibilityLabel="Kembali" onPress={()=>router.back()} style={s.back}><Feather name="arrow-left" size={20} color={C.green} /></Pressable>
     <View style={s.pill}><Text style={s.pillText}>{pill}</Text></View>
-    {ujiMode ? <View style={[s.ujiPill, ujiMode==='bahaya' && s.ujiPillBahaya]}><Feather name="alert-triangle" size={13} color={ujiMode==='bahaya' ? '#B42318' : '#7A4A00'} /><Text style={[s.ujiPillText, ujiMode==='bahaya' && s.ujiPillTextBahaya]}>{TEST_LEVEL_LABEL[ujiMode as 'siaga'|'bahaya']}</Text></View> : null}
     <View style={s.heroRow}><View style={{flex:1}}><Text style={s.headline}>{judul}</Text>
     {sub ? <View style={s.subPill}><Text style={s.sub}>{sub}</Text></View> : null}</View>
     {maskot ? <Image source={maskot} style={s.maskot} resizeMode="contain" accessibilityLabel="Rimba" /> : null}</View>
@@ -64,10 +62,6 @@ const s = StyleSheet.create({
   back:{position:'absolute',left:20,top:58,width:42,height:42,borderRadius:21,backgroundColor:'rgba(255,255,255,0.92)',alignItems:'center',justifyContent:'center',zIndex:2},
   pill:{alignSelf:'flex-end',backgroundColor:'rgba(255,255,255,0.92)',borderRadius:999,paddingHorizontal:14,paddingVertical:8},
   pillText:{fontFamily:F,fontSize:13,fontWeight:'700',color:C.ink},
-  ujiPill:{alignSelf:'flex-start',flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'#FFF3D6',borderRadius:999,paddingHorizontal:12,paddingVertical:7},
-  ujiPillBahaya:{backgroundColor:'#FEE4E2'},
-  ujiPillText:{fontFamily:F,fontSize:11.5,fontWeight:'800',color:'#7A4A00'},
-  ujiPillTextBahaya:{color:'#B42318'},
   heroRow:{flexDirection:'row',alignItems:'flex-end',gap:4},
   headline:{fontFamily:F,fontSize:34,lineHeight:40,fontWeight:'800',color:'#fff',textShadowColor:'rgba(3,43,32,0.35)',textShadowOffset:{width:0,height:1},textShadowRadius:6},
   subPill:{alignSelf:'flex-start',marginTop:12,backgroundColor:'rgba(3,43,32,0.66)',borderRadius:999,paddingHorizontal:14,paddingVertical:8},
