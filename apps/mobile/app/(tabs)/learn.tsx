@@ -60,7 +60,7 @@ export default function Learn() {
           {TOPICS.map((t) => (
             <Pressable key={t} accessibilityRole="button" accessibilityLabel={`Topik ${t}`} onPress={() => setTopic(t)}
               style={[ls.chip, topic === t && ls.chipActive]}>
-              <Text style={[ls.chipText, topic === t && { color: '#fff' }]}>{t}</Text>
+              <Text numberOfLines={1} style={[ls.chipText, topic === t && { color: '#fff' }]}>{t}</Text>
             </Pressable>
           ))}
         </View>
@@ -112,12 +112,12 @@ const ls = StyleSheet.create({
   chips: { flexDirection: 'row', gap: 8, marginTop: 12 },
   chip: { flex: 1, alignItems: 'center', borderRadius: 999, borderWidth: 1, borderColor: '#CBD5CE', backgroundColor: C.white, paddingHorizontal: 4, paddingVertical: 6 },
   chipActive: { backgroundColor: C.green, borderColor: C.green },
-  chipText: { fontFamily: F, fontSize: 12.5, fontWeight: '700', color: C.ink },
+  chipText: { fontFamily: F, fontSize: 11.5, fontWeight: '700', color: C.ink },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   icon: { width: 46, height: 46, borderRadius: 23, backgroundColor: C.mint, alignItems: 'center', justifyContent: 'center' },
-  topic: { fontFamily: F, fontSize: 12.5, fontWeight: '700', color: C.leaf },
+  topic: { fontFamily: F, fontSize: 11.5, fontWeight: '700', color: C.leaf },
   title: { fontFamily: F, fontSize: 17, fontWeight: '800', color: C.ink, lineHeight: 23 },
   step: { flexDirection: 'row', gap: 11, alignItems: 'flex-start', marginTop: 4 },
   num: { width: 24, height: 24, borderRadius: 12, backgroundColor: C.mint, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  numText: { fontFamily: F, fontSize: 12.5, fontWeight: '800', color: C.green },
+  numText: { fontFamily: F, fontSize: 11.5, fontWeight: '800', color: C.green },
 });
