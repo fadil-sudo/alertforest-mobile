@@ -1,7 +1,8 @@
 // Belajar elegan: Bahasa Indonesia, pencarian dan topik benar-benar menyaring,
 // isi dibuka di tempat. Tanpa tanggal, penulis, atau atribusi karangan.
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View , Image } from 'react-native';
+import { Image } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { C, F, FadeIn, Empty, st } from '../../src/elegan';
@@ -45,7 +46,7 @@ export default function Learn() {
         <View style={ls.pill}><Feather name="book-open" size={14} color={C.green} /><Text style={ls.pillText}>Belajar</Text></View>
         <Text style={ls.headline}>Siap sebelum{'\n'}asap datang.</Text>
         <View style={ls.subPill}><Text style={ls.sub}>Panduan singkat, bahasa sederhana.</Text></View>
-      </LinearGradient>
+      <Image source={require('../../assets/rimba-aman.png')} style={{position:'absolute',right:12,bottom:0,width:92,height:98}} resizeMode='contain' /></LinearGradient>
       <FadeIn delay={80}>
         <View style={ls.search}>
           <Feather name="search" size={18} color={C.muted} />
