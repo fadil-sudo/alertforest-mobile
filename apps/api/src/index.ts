@@ -63,6 +63,33 @@ app.post('/ingest/firms', async (req, res) => {
   res.json({ ingested: spots.length });
 });
 
+// Tangga alert 10/5/3 km: level dari jarak api terdekat ke perangkat.
+// 10 km siaga siapkan tas, 5 km peringatan keras + rute, 3 km critical menyela.
+export function alertLevel(distanceKm: number): 'siaga' | 'peringatan' | 'critical' | null {
+  if (distanceKm <= 3) return 'critical';
+  if (distanceKm <= 5) return 'peringatan';
+  if (distanceKm <= 10) return 'siaga';
+  return null;
+}
+
+app.get('/alerts/check', async (req, res) => {
+  if (!pool) return res.status(503).json({ error: 'database belum tersambung' });
+  const lat = Number(req.query.lat), lon = Number(req.query.lon);
+  const r = await pool.query(
+    `SELECT id, frp_mw, confidence, detected_at,
+            ST_Y(location::geometry) lat, ST_X(location::geometry) lon,
+            ST_Distance(location, ST_SetSRID(ST_MakePoint($2,$1),4326)::geography)/1000 distance_km
+     FROM hotspots
+     WHERE detected_at > now() - interval '24 hours'
+     ORDER BY distance_km LIMIT 1`, [lat, lon]);
+  const nearest = r.rows[0] ?? null;
+  res.json({
+    level: nearest ? alertLevel(Number(nearest.distance_km)) : null,
+    nearest: nearest ? { ...nearest, distance_km: Number(nearest.distance_km) } : null,
+    checkedAt: new Date().toISOString(),
+  });
+});
+
 // Laporan warga tersimpan.
 app.post('/reports', async (req, res) => {
   if (!pool) return res.status(503).json({ error: 'database belum tersambung' });
