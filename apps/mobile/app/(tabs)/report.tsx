@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { router } from 'expo-router';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { GREEN, DARK, MUTED } from '../../src/ui';
@@ -56,23 +57,24 @@ export default function Report() {
     let fireScore: number | null = null;
     let note = '';
     if (photoUri) {
-      const form = new FormData();
-      form.append('photo', { uri: photoUri, name: 'laporan.jpg', type: 'image/jpeg' } as any);
-      const up = await fetch(`${SUPABASE_FN}/upload-photo`, { method: 'POST', body: form })
-        .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      const ctx = ImageManipulator.manipulate(photoUri); ctx.resize({ width: 1600 });
+      const img = await ctx.renderAsync();
+      const saved = await img.saveAsync({ compress: 0.7, format: SaveFormat.JPEG, base64: true });
+      const up = await fetch(`${SUPABASE_FN}/upload-photo`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ base64: saved.base64 }) })
+        .then(async (r) => (r.ok ? r.json() : { error: (await r.json().catch(() => ({}))).error ?? r.status }));
       if (up?.path) {
         photoPath = up.path;
         if (up.signedUrl) {
           const tri = await fetch(`${ML_BASE}/report/triage`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ photo_url: up.signedUrl }),
-          }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+          }).then(async (r) => (r.ok ? r.json() : { error: (await r.json().catch(() => ({}))).error ?? r.status }));
           smokeScore = tri?.smoke_score ?? null;
           fireScore = tri?.fire_score ?? null;
           note = tri ? `Foto dinilai AI: asap ${smokeScore ?? '-'}/100, api ${fireScore ?? '-'}/100. Tim tetap memeriksa manual.`
                      : 'Foto tersimpan, penilaian AI belum tersedia.';
         } else note = 'Foto tersimpan, penilaian AI belum tersedia.';
-      } else note = 'Foto gagal diunggah, laporan teks tetap terkirim.';
+      } else note = `Foto gagal diunggah (${up?.error ?? 'jaringan'}), laporan teks tetap terkirim.`;
     }
     setPhotoNote(note);
     try {
