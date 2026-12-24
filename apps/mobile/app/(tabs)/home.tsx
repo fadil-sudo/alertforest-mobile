@@ -10,6 +10,7 @@ import { computeRisk, type RiskResult } from '../../src/risk';
 import { fetchSmokeSpread, type SmokeResult } from '../../src/smoke';
 import { fetchAlertAssess, type AlertResult } from '../../src/alert';
 import { C, F, FadeIn, BigBtn, Empty } from '../../src/elegan';
+import { setTestLevel, TEST_LEVEL_LABEL, useTestLevel } from '../../src/testLevel';
 
 const km = (n: number) => n.toFixed(1).replace('.', ',');
 
@@ -21,6 +22,8 @@ export default function Home() {
   const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
   const [why, setWhy] = useState(false);
   const [retry, setRetry] = useState(0);
+  const ujiMode = useTestLevel();
+  const setUjiMode = setTestLevel;
 
   useEffect(() => {
     let live = true;
@@ -32,7 +35,9 @@ export default function Home() {
     return () => { live = false; };
   }, [place.lat, place.lon, retry]);
 
-  const level = alert?.level ?? (risk?.level === 'critical' ? 'critical' : risk?.level === 'moderate' ? 'siaga' : 'aman');
+  const levelAsli = alert?.level ?? (risk?.level === 'critical' ? 'critical' : risk?.level === 'moderate' ? 'siaga' : 'aman');
+  // Mode uji hanya mengganti presentasi level; angka tetap data asli.
+  const level = ujiMode === 'bahaya' ? 'critical' : ujiMode === 'siaga' ? 'siaga' : levelAsli;
   const headline = state === 'loading' ? 'Memeriksa sekitarmu…'
     : level === 'critical' ? 'Api mendekat.\nBergerak sekarang.'
     : level === 'peringatan' ? 'Api cukup dekat.\nBersiaplah.'
@@ -58,6 +63,7 @@ export default function Home() {
           <View style={s.pill}><Feather name="map-pin" size={14} color={C.green} /><Text style={s.pillText}>{place.name}</Text></View>
           <View style={s.pill}><View style={[s.dot, { backgroundColor: level === 'aman' ? C.leaf : C.red }]} /><Text style={s.pillText}>{level === 'aman' ? 'Aman' : level === 'siaga' ? 'Waspada' : 'Bahaya'}</Text></View>
         </View>
+        {ujiMode ? <View style={[s.ujiPill, ujiMode === 'bahaya' && s.ujiPillBahaya]}><Feather name="alert-triangle" size={13} color={ujiMode === 'bahaya' ? '#B42318' : '#7A4A00'} /><Text style={[s.ujiPillText, ujiMode === 'bahaya' && s.ujiPillTextBahaya]}>{TEST_LEVEL_LABEL[ujiMode]}</Text></View> : null}
         <View style={s.heroRow}>
           <View style={{ flex: 1 }}>
             <Text style={s.headline}>{headline}</Text>
@@ -93,6 +99,24 @@ export default function Home() {
           <FadeIn delay={160}><View style={{ gap: 10, paddingHorizontal: 20 }}>
             <BigBtn label="Lihat peta api" icon="map" onPress={() => router.push('/(tabs)/map' as any)} />
             <BigBtn label="Laporkan asap atau api" icon="camera" tone="ghost" onPress={() => router.push('/(tabs)/report' as any)} />
+            {ujiMode ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Kembali ke data asli" onPress={() => setUjiMode(null)} style={s.ujiBtn}>
+                <Feather name="rotate-ccw" size={16} color="#7A4A00" />
+                <Text style={s.ujiBtnText}>Kembali ke data asli</Text>
+              </Pressable>
+            ) : (
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Mode uji Siaga" onPress={() => setUjiMode('siaga')} style={[s.ujiBtn, { flex: 1 }]}>
+                  <Feather name="alert-triangle" size={16} color="#7A4A00" />
+                  <Text style={s.ujiBtnText}>Mode uji Siaga</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="Mode uji Bahaya" onPress={() => setUjiMode('bahaya')} style={[s.ujiBtn, s.ujiBtnBahaya, { flex: 1 }]}>
+                  <Feather name="alert-octagon" size={16} color="#B42318" />
+                  <Text style={[s.ujiBtnText, s.ujiBtnTextBahaya]}>Mode uji Bahaya</Text>
+                </Pressable>
+              </View>
+            )}
+            {ujiMode ? <Text style={s.ujiNote}>Simulasi {ujiMode === 'bahaya' ? 'Bahaya' : 'Siaga'} aktif di Beranda, Peta, Panduan, Critical, Tanya Rimba, detail risiko, dan titik api. Angka api, asap, dan cuaca tetap data asli daerahmu.</Text> : null}
           </View></FadeIn>
         </>
       ) : null}
@@ -132,4 +156,13 @@ const s = StyleSheet.create({
   whyText: { fontFamily: F, fontSize: 15, fontWeight: '700', color: C.green },
   body: { fontFamily: F, fontSize: 15, lineHeight: 22, color: '#3C4A42' },
   small: { fontFamily: F, fontSize: 13, lineHeight: 19, color: C.muted },
+  ujiPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFF3D6', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+  ujiPillBahaya: { backgroundColor: '#FEE4E2' },
+  ujiPillText: { fontFamily: F, fontSize: 11.5, fontWeight: '800', color: '#7A4A00' },
+  ujiPillTextBahaya: { color: '#B42318' },
+  ujiBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: 48, borderRadius: 999, borderWidth: 1.5, borderColor: '#E8C87A', backgroundColor: '#FFF8E6', paddingHorizontal: 14 },
+  ujiBtnBahaya: { borderColor: '#F0A8A0', backgroundColor: '#FFF1F0' },
+  ujiBtnText: { fontFamily: F, fontSize: 13.5, fontWeight: '800', color: '#7A4A00' },
+  ujiBtnTextBahaya: { color: '#B42318' },
+  ujiNote: { fontFamily: F, fontSize: 12.5, lineHeight: 18, color: C.muted, textAlign: 'center' },
 });

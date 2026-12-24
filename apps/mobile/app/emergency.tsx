@@ -5,6 +5,7 @@ import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { loadSavedPlace, FALLBACK_PLACE } from '../src/location';
 import { C, F, FadeIn, BigBtn, Empty } from '../src/elegan';
+import { TEST_LEVEL_LABEL, useTestLevel } from '../src/testLevel';
 const km=(n:number)=>n.toFixed(1).replace('.',',');
 import { fetchAlertAssess, type AlertResult } from '../src/alert';
 import { computeRisk, type RiskResult } from '../src/risk';
@@ -22,17 +23,17 @@ export default function Emergency(){
  const [risk,setRisk]=useState<RiskResult|null>(null);
  const [state,setState]=useState<'loading'|'ok'|'error'>('loading');
  const [cek,setCek]=useState<boolean[]>([false,false,false]);
- const [retry,setRetry]=useState(0);
+ const [retry,setRetry]=useState(0); const ujiMode=useTestLevel();
  useEffect(()=>{let live=true;setState('loading');
   Promise.allSettled([fetchAlertAssess(place),computeRisk(place)]).then(([a,r])=>{if(!live)return;
    if(a.status==='fulfilled')setAlert(a.value);
    if(r.status==='fulfilled'){setRisk(r.value);setState('ok');}else setState('error');});
   return ()=>{live=false};},[place.lat,place.lon,retry]);
- const level=alert?.level??'aman'; const fase=FASE[level];
+ const levelAsli=alert?.level??'aman'; const level=ujiMode==='bahaya'?'critical':ujiMode==='siaga'?'siaga':levelAsli; const fase=FASE[level];
  const tone=level==='critical'||level==='peringatan'?'bahaya':level==='siaga'?'siaga':'aman';
  const maskot=tone==='bahaya'?require('../assets/rimba-semi3d-bahaya.png'):tone==='siaga'?require('../assets/rimba-semi3d-siaga.png'):require('../assets/rimba-semi3d-aman.png');
  return <ScrollView style={s.page} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
-  <Kepala pill={place.name} judul={state==='loading'?'Memeriksa\nsekitarmu…':fase.judul} sub={state==='ok'?(alert?.action??'Ikuti langkah di bawah ini.'):undefined} tone={tone} maskot={maskot} />
+  <Kepala pill={place.name} judul={state==='loading'?'Memeriksa\nsekitarmu…':fase.judul} sub={ujiMode==='bahaya'?'Mode uji: segera bergerak ke titik aman terdekat.':ujiMode==='siaga'?'Mode uji: siapkan tas dan pantau asap.':state==='ok'?(alert?.action??'Ikuti langkah di bawah ini.'):undefined} tone={tone} maskot={maskot} ujiMode={ujiMode} />
   {state==='error'?<FadeIn><View style={s.card}><Empty icon="wifi-off" title="Data belum bisa dimuat" sub="Periksa koneksimu, lalu coba lagi."/><BigBtn label="Coba lagi" icon="refresh-cw" onPress={()=>setRetry(x=>x+1)}/></View></FadeIn>
   :state==='ok'?<>
    <FadeIn delay={80}><View style={s.card}>
@@ -56,12 +57,13 @@ export default function Emergency(){
  </ScrollView>;
 }
 
-function Kepala({ pill, judul, sub, tone='aman', maskot }: any) {
+function Kepala({ pill, judul, sub, tone='aman', maskot, ujiMode=null }: any) {
   const colors = tone==='bahaya' ? ['#7A1E16','#C2410C','#F4F3ED'] : tone==='siaga' ? ['#064E3B','#B7791F','#F4F3ED'] : ['#064E3B','#15803D','#BFE3CD','#F4F3ED'];
   return <LinearGradient colors={colors as any} locations={[0,0.55,0.85,1]} start={{x:0,y:0}} end={{x:0.4,y:1}} style={s.hero}>
     <View pointerEvents="none" style={{position:'absolute',left:-24,top:-24,opacity:0.12}}><MaterialCommunityIcons name="leaf" size={150} color="#FFFFFF" /></View>
     <Pressable accessibilityRole="button" accessibilityLabel="Kembali" onPress={()=>router.back()} style={s.back}><Feather name="arrow-left" size={20} color={C.green} /></Pressable>
     <View style={s.pill}><Text style={s.pillText}>{pill}</Text></View>
+    {ujiMode ? <View style={[s.ujiPill, ujiMode==='bahaya' && s.ujiPillBahaya]}><Feather name="alert-triangle" size={13} color={ujiMode==='bahaya' ? '#B42318' : '#7A4A00'} /><Text style={[s.ujiPillText, ujiMode==='bahaya' && s.ujiPillTextBahaya]}>{TEST_LEVEL_LABEL[ujiMode as 'siaga'|'bahaya']}</Text></View> : null}
     <View style={s.heroRow}><View style={{flex:1}}><Text style={s.headline}>{judul}</Text>
     {sub ? <View style={s.subPill}><Text style={s.sub}>{sub}</Text></View> : null}</View>
     {maskot ? <Image source={maskot} style={s.maskot} resizeMode="contain" accessibilityLabel="Rimba" /> : null}</View>
@@ -73,6 +75,10 @@ const s = StyleSheet.create({
   back:{position:'absolute',left:20,top:58,width:42,height:42,borderRadius:21,backgroundColor:'rgba(255,255,255,0.92)',alignItems:'center',justifyContent:'center',zIndex:2},
   pill:{alignSelf:'flex-end',backgroundColor:'rgba(255,255,255,0.92)',borderRadius:999,paddingHorizontal:14,paddingVertical:8},
   pillText:{fontFamily:F,fontSize:13,fontWeight:'700',color:C.ink},
+  ujiPill:{alignSelf:'flex-start',flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'#FFF3D6',borderRadius:999,paddingHorizontal:12,paddingVertical:7},
+  ujiPillBahaya:{backgroundColor:'#FEE4E2'},
+  ujiPillText:{fontFamily:F,fontSize:11.5,fontWeight:'800',color:'#7A4A00'},
+  ujiPillTextBahaya:{color:'#B42318'},
   heroRow:{flexDirection:'row',alignItems:'flex-end',gap:4},
   headline:{fontFamily:F,fontSize:34,lineHeight:40,fontWeight:'800',color:'#fff',textShadowColor:'rgba(3,43,32,0.35)',textShadowOffset:{width:0,height:1},textShadowRadius:6},
   subPill:{alignSelf:'flex-start',marginTop:12,backgroundColor:'rgba(3,43,32,0.66)',borderRadius:999,paddingHorizontal:14,paddingVertical:8},
