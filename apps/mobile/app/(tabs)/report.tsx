@@ -142,7 +142,7 @@ export default function Report() {
           <ModeBtn label="Kejadian" icon="fire" active={mode === 'kejadian'} onPress={() => setMode('kejadian')} />
           <ModeBtn label="Titik aman" icon="shield" active={mode === 'titik-aman'} onPress={() => setMode('titik-aman')} />
         </View>
-      <View pointerEvents='none' style={{position:'absolute',right:-24,top:-24,opacity:0.12}}><MaterialCommunityIcons name='leaf' size={150} color='#FFFFFF' /></View></LinearGradient>
+      <View pointerEvents='none' style={{position:'absolute',left:-24,top:-24,opacity:0.12}}><MaterialCommunityIcons name='leaf' size={150} color='#FFFFFF' /></View></LinearGradient>
 
       {mode === 'kejadian' ? (<>
       <FadeIn delay={80}>
@@ -307,7 +307,7 @@ function Score({ label, value, color }: { label: string; value: number | null; c
 const rs = StyleSheet.create({
   content: { paddingTop: 0, paddingHorizontal: 20 },
   hero: { marginHorizontal: -20, paddingTop: 58, paddingHorizontal: 20, paddingBottom: 30, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, gap: 10 },
-  pill: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
+  pill: { flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
   pillText: { fontFamily: F, fontSize: 13, fontWeight: '700', color: C.ink },
   headline: { fontFamily: F, fontSize: 34, lineHeight: 40, fontWeight: '800', color: '#fff', letterSpacing: -0.5, marginTop: 10, textShadowColor: 'rgba(3,43,32,0.45)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
   subPill: { alignSelf: 'flex-start', backgroundColor: 'rgba(3,43,32,0.66)', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 9 },

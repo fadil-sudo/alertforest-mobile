@@ -45,7 +45,7 @@ export default function Learn() {
         <View style={ls.pill}><Feather name="book-open" size={14} color={C.green} /><Text style={ls.pillText}>Belajar</Text></View>
         <Text style={ls.headline}>Siap sebelum{'\n'}asap datang.</Text>
         <View style={ls.subPill}><Text style={ls.sub}>Panduan singkat, bahasa sederhana.</Text></View>
-      <View pointerEvents='none' style={{position:'absolute',right:-24,top:-24,opacity:0.12}}><MaterialCommunityIcons name='leaf' size={150} color='#FFFFFF' /></View></LinearGradient>
+      <View pointerEvents='none' style={{position:'absolute',left:-24,top:-24,opacity:0.12}}><MaterialCommunityIcons name='leaf' size={150} color='#FFFFFF' /></View></LinearGradient>
       <FadeIn delay={80}>
         <View style={ls.search}>
           <Feather name="search" size={18} color={C.muted} />
@@ -102,7 +102,7 @@ export default function Learn() {
 const ls = StyleSheet.create({
   content: { paddingTop: 0 },
   hero: { marginHorizontal: -20, paddingTop: 58, paddingHorizontal: 20, paddingBottom: 34, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, gap: 10 },
-  pill: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
+  pill: { flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
   pillText: { fontFamily: F, fontSize: 13, fontWeight: '700', color: C.ink },
   headline: { fontFamily: F, fontSize: 34, lineHeight: 40, fontWeight: '800', color: '#fff', letterSpacing: -0.5, marginTop: 10, textShadowColor: 'rgba(3,43,32,0.45)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
   subPill: { alignSelf: 'flex-start', backgroundColor: 'rgba(3,43,32,0.66)', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 9 },
