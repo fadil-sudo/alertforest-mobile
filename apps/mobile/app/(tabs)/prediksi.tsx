@@ -22,7 +22,7 @@ type Keadaan = {
 };
 
 function suasanaDari(k: Keadaan | null): SuasanaMaskot {
-  if (!k) return 'tidur';
+  if (!k) return 'menunggu';
   if (k.peringatan?.level === 'critical' || k.peringatan?.level === 'peringatan') return 'bahaya';
   if (k.peringatan?.level === 'siaga' || (k.risiko?.score ?? 0) >= 40 || (k.asap?.smokeIndex ?? 0) >= 70) return 'waspada';
   return 'aman';
@@ -88,18 +88,19 @@ export default function PrediksiScreen() {
   return (
     <ScrollView style={s.layar} contentContainerStyle={s.isi} showsVerticalScrollIndicator={false}>
       <LinearGradient
-        colors={gelapHero ? gradien.fajar : gradien.kanopi}
-        start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+        colors={gelapHero ? ['#7A1E16', '#C2410C', '#F4F3ED'] : ['#064E3B', '#15803D', '#BFE3CD', '#F4F3ED']}
+        locations={[0, 0.55, 0.85, 1]}
+        start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 1 }}
         style={s.hero}
       >
-        <View style={s.heroTeks}>
-          <Text style={s.tempat}>{tempat.name}</Text>
-          <Text style={s.sapa}>{sapaan(memuat ? null : keadaan)}</Text>
-          <Text style={s.heroKecil}>
-            {memuat ? 'Sebentar, Rimba memeriksa satelit dan udara.' : 'Perkiraan ini membantu bersiap, bukan pengganti arahan petugas.'}
-          </Text>
+        <View style={s.pill}><Feather name="map-pin" size={14} color={warna.rimba} /><Text style={s.pillTeks}>{tempat.name}</Text></View>
+        <View style={s.heroBaris}>
+          <View style={s.heroTeks}>
+            <Text style={s.sapa}>{sapaan(memuat ? null : keadaan)}</Text>
+            <Text style={s.heroKecil}>{memuat ? 'Sebentar, Rimba memeriksa sekitar.' : 'Membantu bersiap, bukan pengganti petugas.'}</Text>
+          </View>
+          <ForestMascot ukuran={118} suasana={suasana} bernapas />
         </View>
-        <ForestMascot ukuran={118} suasana={suasana} />
       </LinearGradient>
 
       {gagal && !memuat ? (
@@ -210,11 +211,14 @@ function Pembatas() {
 
 const s = StyleSheet.create({
   layar: { flex: 1, backgroundColor: warna.kertas },
-  isi: { padding: ruang.m, paddingTop: 52, paddingBottom: 120, gap: ruang.m },
+  isi: { paddingHorizontal: 20, paddingBottom: 120, gap: ruang.m },
   hero: {
-    borderTopLeftRadius: 34, borderTopRightRadius: 34, borderBottomRightRadius: 34, borderBottomLeftRadius: 12,
-    padding: ruang.l, flexDirection: 'row', alignItems: 'center', gap: ruang.s, overflow: 'hidden',
+    marginHorizontal: -20, paddingTop: 58, paddingHorizontal: 20, paddingBottom: 64,
+    borderBottomLeftRadius: 36, borderBottomRightRadius: 36, gap: 22, overflow: 'hidden',
   },
+  pill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, shadowColor: '#052E22', shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
+  pillTeks: { fontFamily: huruf.keluarga, fontSize: 13, fontWeight: '700', color: warna.tinta },
+  heroBaris: { flexDirection: 'row', alignItems: 'center', gap: ruang.s },
   heroTeks: { flex: 1, gap: 8 },
   tempat: { fontFamily: huruf.keluarga, ...huruf.kecil, color: warna.daunMuda },
   sapa: { fontFamily: huruf.keluarga, fontSize: 25, lineHeight: 32, fontWeight: '800', color: warna.putih, letterSpacing: -0.3 },
