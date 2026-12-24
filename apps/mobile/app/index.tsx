@@ -131,7 +131,7 @@ export default function EntryFlow() {
       <FadeIn delay={60}>
         <View style={s.onbMascotWrap}>
           <View style={s.onbArch}>
-            <Image source={require('../assets/rimba-semi3d.webp')} style={s.onbMascot} resizeMode="cover"
+            <Image source={require('../assets/rimba-semi3d-aman.png')} style={s.onbMascot} resizeMode="cover"
               accessibilityLabel="Rimba, maskot AlertForest" />
           </View>
           <View style={s.onbChipSat}><Feather name="radio" size={13} color={C.green} /><Text style={s.onbChipText}>Satelit</Text></View>

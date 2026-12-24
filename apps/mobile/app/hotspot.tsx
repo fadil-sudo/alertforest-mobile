@@ -22,7 +22,7 @@ export default function HotspotScreen(){
   return ()=>{live=false};},[place.lat,place.lon,retry]);
  const dekat=list[0];
  const tone=dekat&&dekat.distanceKm<=5?'bahaya':dekat&&dekat.distanceKm<=10?'siaga':'aman';
- const maskot=tone==='bahaya'?require('../assets/rimba-bahaya.png'):tone==='siaga'?require('../assets/rimba-siaga.png'):require('../assets/rimba-aman.png');
+ const maskot=tone==='bahaya'?require('../assets/rimba-semi3d-bahaya.png'):tone==='siaga'?require('../assets/rimba-semi3d-siaga.png'):require('../assets/rimba-semi3d-aman.png');
  return <ScrollView style={s.page} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
   <Kepala pill={place.name} judul={state==='loading'?'Mencari titik\napi…':list.length?list.length+' titik api\nterdeteksi.':'Tidak ada api\nterdeteksi.'} sub={state==='ok'?(dekat?'Terdekat '+km(dekat.distanceKm)+' km dari sini.':'Dalam 50 km sekitarmu.'):undefined} tone={tone} maskot={maskot} />
   {state==='error'?<FadeIn><View style={s.card}><Empty icon="wifi-off" title="Data belum bisa dimuat" sub="Ini bukan berarti tidak ada api. Coba lagi."/><BigBtn label="Coba lagi" icon="refresh-cw" onPress={()=>setRetry(x=>x+1)}/></View></FadeIn>

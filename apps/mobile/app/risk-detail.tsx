@@ -21,7 +21,7 @@ export default function RiskDetail(){
   return ()=>{live=false};},[place.lat,place.lon,retry]);
  const level=risk?.level??'low';
  const tone=level==='critical'?'bahaya':level==='moderate'?'siaga':'aman';
- const maskot=tone==='bahaya'?require('../assets/rimba-bahaya.png'):tone==='siaga'?require('../assets/rimba-siaga.png'):require('../assets/rimba-aman.png');
+ const maskot=tone==='bahaya'?require('../assets/rimba-semi3d-bahaya.png'):tone==='siaga'?require('../assets/rimba-semi3d-siaga.png'):require('../assets/rimba-semi3d-aman.png');
  const judul=state==='loading'?'Memeriksa\nlahanmu…':level==='critical'?'Lahan sangat\nmudah terbakar.':level==='moderate'?'Lahan mulai\nkering.':'Lahan masih\ncukup lembap.';
  return <ScrollView style={s.page} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
   <Kepala pill={place.name} judul={judul} sub={state==='ok'&&risk?'Skor risiko lahan '+risk.score+' dari 100.':undefined} tone={tone} maskot={maskot} />

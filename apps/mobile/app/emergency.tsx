@@ -30,7 +30,7 @@ export default function Emergency(){
   return ()=>{live=false};},[place.lat,place.lon,retry]);
  const level=alert?.level??'aman'; const fase=FASE[level];
  const tone=level==='critical'||level==='peringatan'?'bahaya':level==='siaga'?'siaga':'aman';
- const maskot=tone==='bahaya'?require('../assets/rimba-bahaya.png'):tone==='siaga'?require('../assets/rimba-siaga.png'):require('../assets/rimba-aman.png');
+ const maskot=tone==='bahaya'?require('../assets/rimba-semi3d-bahaya.png'):tone==='siaga'?require('../assets/rimba-semi3d-siaga.png'):require('../assets/rimba-semi3d-aman.png');
  return <ScrollView style={s.page} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
   <Kepala pill={place.name} judul={state==='loading'?'Memeriksa\nsekitarmu…':fase.judul} sub={state==='ok'?(alert?.action??'Ikuti langkah di bawah ini.'):undefined} tone={tone} maskot={maskot} />
   {state==='error'?<FadeIn><View style={s.card}><Empty icon="wifi-off" title="Data belum bisa dimuat" sub="Periksa koneksimu, lalu coba lagi."/><BigBtn label="Coba lagi" icon="refresh-cw" onPress={()=>setRetry(x=>x+1)}/></View></FadeIn>

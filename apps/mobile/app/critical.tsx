@@ -110,7 +110,7 @@ export default function Critical() {
             <Text style={st.headline}>Api 2,4 km{String.fromCharCode(10)}dari lokasimu.</Text>
             <View style={st.subPill}><Text style={st.sub}>{place.name}. Bergerak ke titik aman sekarang, jauhi arah asap.{sim ? ' Ini simulasi mode uji.' : ''}</Text></View>
           </View>
-          <Image source={require('../assets/rimba-bahaya.png')} style={st.maskot} resizeMode="contain"
+          <Image source={require('../assets/rimba-semi3d-bahaya.png')} style={st.maskot} resizeMode="contain"
             accessibilityLabel="Rimba melarang mendekati api" />
         </View>
         <View pointerEvents="none" style={{ position: 'absolute', left: -24, top: -24, opacity: 0.12 }}>
