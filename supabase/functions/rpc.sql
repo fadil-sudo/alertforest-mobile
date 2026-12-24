@@ -19,3 +19,9 @@ RETURNS bigint LANGUAGE sql SECURITY DEFINER AS $$
   VALUES (p_kind, ST_SetSRID(ST_MakePoint(p_lon, p_lat), 4326)::geography, p_description, p_tags)
   RETURNING id;
 $$;
+CREATE OR REPLACE FUNCTION insert_safe_point(p_name text, p_lat float, p_lon float, p_facilities text[])
+RETURNS bigint LANGUAGE sql SECURITY DEFINER AS $$
+  INSERT INTO safe_points (name, location, facilities, verified)
+  VALUES (p_name, ST_SetSRID(ST_MakePoint(p_lon, p_lat), 4326)::geography, p_facilities, false)
+  RETURNING id;
+$$;

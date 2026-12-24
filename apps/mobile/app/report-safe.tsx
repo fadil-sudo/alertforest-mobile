@@ -27,6 +27,25 @@ export default function ReportSafe() {
   useEffect(() => { refreshPlaceName(place).then(setPlace); }, []);
   const toggle = (f: string) => setFac((p) => (p.includes(f) ? p.filter((x) => x !== f) : [...p, f]));
   const valid = name.trim().length > 0 && fac.length > 0;
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState('');
+  const [serverId, setServerId] = useState('');
+  const submit = async () => {
+    setSending(true); setSendError('');
+    try {
+      const res = await fetch('https://jbreprhampqevtjcnyxg.supabase.co/functions/v1/safe-points', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name.trim(), lat: place.lat, lon: place.lon, facilities: fac }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? 'gagal');
+      setServerId(`#SP-${data.id}`);
+      setStep('done');
+    } catch {
+      setSendError('Titik aman belum terkirim, periksa koneksimu lalu coba lagi.');
+    }
+    setSending(false);
+  };
 
   if (step === 'done') {
     return (
@@ -35,7 +54,7 @@ export default function ReportSafe() {
         <Text style={st.doneTitle}>Titik aman terdaftar</Text>
         <Text style={st.doneBody}>Warga di sekitar {place.name} bisa melihat titik ini sebagai tempat berlindung.</Text>
         <View style={st.card}>
-          <View style={st.rowBetween}><Text style={st.cardTitle}>Detail titik aman</Text><Text style={st.idChip}>#SP-8841</Text></View>
+          <View style={st.rowBetween}><Text style={st.cardTitle}>Detail titik aman</Text><Text style={st.idChip}>{serverId}</Text></View>
           <Text style={st.label}>Nama tempat</Text><Text style={st.value}>{name}</Text>
           <Text style={st.label}>Wilayah</Text><Text style={st.value}>{place.name}, {place.region}</Text>
           <Text style={st.label}>Jarak dari asap atau api</Text><Text style={[st.value, { color: GREEN }]}>{dist}</Text>
@@ -110,10 +129,11 @@ export default function ReportSafe() {
         <Text style={st.uploadText}>{photo ? 'Foto terlampir. Ketuk untuk melepas.' : 'Lampirkan foto tempat (opsional)'}</Text>
       </Pressable>
 
-      <Pressable style={[st.primaryBtn, !valid && { opacity: 0.45 }]} disabled={!valid} onPress={() => setStep('done')}>
-        <Text style={st.primaryText}>Daftarkan titik aman</Text>
+      <Pressable style={[st.primaryBtn, !valid && { opacity: 0.45 }]} disabled={!valid || sending} onPress={submit}>
+        <Text style={st.primaryText}>{sending ? 'Mengirim…' : 'Daftarkan titik aman'}</Text>
       </Pressable>
       {!valid ? <Text style={st.hint}>Isi nama tempat dan pilih minimal satu fasilitas.</Text> : null}
+      {sendError ? <Text style={[st.hint, { color: '#E52421' }]}>{sendError}</Text> : null}
     </ScrollView>
   );
 }
