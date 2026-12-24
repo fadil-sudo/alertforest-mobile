@@ -66,7 +66,7 @@ export default function Home() {
           <Image source={maskot} style={s.maskot} resizeMode="contain"
             accessibilityLabel={level === 'aman' ? 'Rimba memberi jempol, daerah aman' : level === 'siaga' ? 'Rimba memegang papan peringatan' : 'Rimba melarang mendekati api'} />
         </View>
-      </LinearGradient>
+      <View pointerEvents='none' style={{position:'absolute',left:-24,top:-24,opacity:0.12}}><MaterialCommunityIcons name='leaf' size={150} color='#FFFFFF' /></View></LinearGradient>
 
       {state === 'error' ? (
         <FadeIn><View style={s.card}>
