@@ -6,3 +6,6 @@ requests
 gradio==5.49.1
 huggingface_hub<1.0
 loguru
+onnxruntime
+pillow
+numpy
