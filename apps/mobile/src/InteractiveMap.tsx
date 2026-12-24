@@ -10,7 +10,16 @@ export type MapMarker = {
   kind?: 'fire' | 'home' | 'pin' | 'safe';
 };
 
+export type MapPolygon = {
+  id: string;
+  coordinates: number[][]; // GeoJSON [lon, lat], tertutup
+  color: string;
+  opacity?: number;
+  dashed?: boolean;
+};
+
 type Props = {
+  polygons?: MapPolygon[];
   center: { lat: number; lon: number };
   zoom?: number;
   markers?: MapMarker[];
@@ -34,6 +43,7 @@ export default function InteractiveMap({
   center,
   zoom = 13,
   markers = [],
+  polygons = [],
   radiusKm,
   userLocation,
   route,
@@ -85,6 +95,21 @@ export default function InteractiveMap({
       if (src) src.setData(data);
       else map.addSource(id, { type: 'geojson', data });
     };
+    // Poligon zona bahaya / kerucut asap dari hazard.ts dan smoke.
+    polygons.forEach((poly) => {
+      setSource(`af-poly-${poly.id}`, {
+        type: 'Feature',
+        geometry: { type: 'Polygon', coordinates: [poly.coordinates] },
+        properties: {},
+      });
+      if (!map.getLayer(`af-poly-${poly.id}-fill`))
+        map.addLayer({ id: `af-poly-${poly.id}-fill`, type: 'fill', source: `af-poly-${poly.id}`,
+          paint: { 'fill-color': poly.color, 'fill-opacity': poly.opacity ?? 0.16 } });
+      if (!map.getLayer(`af-poly-${poly.id}-line`))
+        map.addLayer({ id: `af-poly-${poly.id}-line`, type: 'line', source: `af-poly-${poly.id}`,
+          paint: { 'line-color': poly.color, 'line-width': 2,
+            ...(poly.dashed ? { 'line-dasharray': [3, 2] } : {}) } });
+    });
     if (radiusKm) {
       const pts: [number, number][] = [];
       for (let i = 0; i <= 64; i++) {
@@ -218,7 +243,7 @@ export default function InteractiveMap({
   useEffect(() => {
     if (ctxRef.current?.map?.loaded()) drawOverlays();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(markers), radiusKm, userLocation?.lat, userLocation?.lon, JSON.stringify(route)]);
+  }, [JSON.stringify(markers), JSON.stringify(polygons), radiusKm, userLocation?.lat, userLocation?.lon, JSON.stringify(route)]);
 
   if (Platform.OS !== 'web') {
     // Native (Expo Go): peta realtime MapLibre di dalam WebView, bukan gambar statis.
@@ -235,6 +260,7 @@ export default function InteractiveMap({
         map.addSource('r',{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[pts]}}});
         map.addLayer({id:'rf',type:'fill',source:'r',paint:{'fill-color':'#E52421','fill-opacity':0.08}});
         map.addLayer({id:'rl',type:'line',source:'r',paint:{'line-color':'#E52421','line-width':2,'line-dasharray':[3,2]}});` : ''}
+        ${polygons.map((poly) => `map.addSource('p-${poly.id}',{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[${JSON.stringify(poly.coordinates)}]}}});map.addLayer({id:'pf-${poly.id}',type:'fill',source:'p-${poly.id}',paint:{'fill-color':'${poly.color}','fill-opacity':${poly.opacity ?? 0.16}}});map.addLayer({id:'pl-${poly.id}',type:'line',source:'p-${poly.id}',paint:{'line-color':'${poly.color}','line-width':2${poly.dashed ? ",'line-dasharray':[3,2]" : ''}}});`).join(' ')}
         ${route && route.length > 1 ? `map.addSource('rt',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:${JSON.stringify(route.map((p) => [p.lon, p.lat]))}}}});
         map.addLayer({id:'rtc',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':9}});
         map.addLayer({id:'rtl',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#064E3B','line-width':5.5}});` : ''}

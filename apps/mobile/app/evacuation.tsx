@@ -6,6 +6,9 @@ import { GREEN, DARK, s, TopBar, PrimaryBtn, Chip } from '../src/ui';
 import InteractiveMap from '../src/InteractiveMap';
 import { loadSavedPlace, FALLBACK_PLACE, refreshPlaceName, type UserPlace } from '../src/location';
 import { computeRisk, type RiskResult } from '../src/risk';
+import { fetchHotspots } from '../src/hotspots';
+import { fetchSmokeSpread } from '../src/smoke';
+import { guardedRoute, rerouteBanner, type GuardedRoute } from '../src/route-guard';
 
 type Step = 'home' | 'find' | 'detail' | 'preview' | 'nav' | 'arrival' | 'safety';
 const POINTS = [
@@ -16,15 +19,23 @@ const POINTS = [
 const HOME_PT = { lat: 0.5071, lon: 101.4478 };
 const SAFE_PT = { lat: 0.5145, lon: 101.4555 }; // GOR Bukit Batu (contoh)
 const ROUTE = [HOME_PT, { lat: 0.5098, lon: 101.4502 }, { lat: 0.5122, lon: 101.4508 }, { lat: 0.5138, lon: 101.4536 }, SAFE_PT];
-function MapBox({ h = 240, mode = '2d', children, place }: any) {
+function MapBox({ h = 240, mode = '2d', children, place, guarded }: any) {
   const home = { lat: place.lat, lon: place.lon };
   const safe = { lat: place.lat + 0.0074, lon: place.lon + 0.0077 };
-  const route = [home, { lat: place.lat + 0.0027, lon: place.lon + 0.0024 }, { lat: place.lat + 0.0051, lon: place.lon + 0.003 }, safe];
+  const route = guarded?.route ?? [home, safe];
+  const polygons = (guarded?.zones ?? []).flatMap((z: any, i: number) => [
+    { id: `core-${i}`, coordinates: z.core, color: '#E52421', opacity: 0.18 },
+    ...(z.cone ? [{ id: `cone-${i}`, coordinates: z.cone, color: '#FF6B00', opacity: 0.14, dashed: true }] : []),
+  ]);
+  const fireMarkers = (guarded?.zones ?? []).map((z: any, i: number) => ({
+    id: `fire-${i}`, lat: z.fire.lat, lon: z.fire.lon, kind: 'fire' as const, color: '#E52421',
+    label: `Api ${(z.fire.frpMw ?? 0).toFixed(1).replace('.', ',')} MW`,
+  }));
   return (
     <View style={[st.map, { height: h }]}>
       <InteractiveMap center={{ lat: place.lat + 0.0037, lon: place.lon + 0.0038 }} zoom={14} mode={mode}
-        userLocation={home} route={mode === '3d-nav' ? route : undefined}
-        markers={[{ id: 'safe', lat: safe.lat, lon: safe.lon, kind: 'safe', label: 'Titik aman contoh' }]}
+        userLocation={home} route={mode === '3d-nav' ? route : undefined} polygons={polygons}
+        markers={[{ id: 'safe', lat: safe.lat, lon: safe.lon, kind: 'safe', label: 'Titik aman contoh' }, ...fireMarkers]}
         style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
       {children}
     </View>
@@ -37,6 +48,19 @@ export default function Evacuation() {
   useEffect(() => { refreshPlaceName(place).then(setPlace); }, []);
   useEffect(() => { computeRisk(place).then(setRisk).catch(() => {}); }, [place.lat, place.lon]);
   const [safe, setSafe] = useState(false);
+  const [guarded, setGuarded] = useState<GuardedRoute | null>(null);
+  // Rute dijaga mesin: hotspot FIRMS asli + angin asap -> zona bahaya ->
+  // cek garis rute, reroute otomatis bila api memasuki jalur.
+  useEffect(() => {
+    (async () => {
+      const [fires, smoke] = await Promise.all([fetchHotspots(place, 50), fetchSmokeSpread(place)]);
+      const DIRS_ID = ['Utara','Timur Laut','Timur','Tenggara','Selatan','Barat Daya','Barat','Barat Laut'];
+      const wind = smoke ? { towardDeg: Math.max(0, DIRS_ID.indexOf(smoke.wind.toward)) * 45, speedKmh: smoke.wind.speedKmh } : null;
+      const dest = { lat: place.lat + 0.0074, lon: place.lon + 0.0077 };
+      setGuarded(await guardedRoute({ lat: place.lat, lon: place.lon }, dest, fires, wind));
+    })().catch(() => setGuarded(null));
+  }, [place.lat, place.lon]);
+  const banner = rerouteBanner(guarded);
   if (step === 'home') return (
     <ScrollView style={s.page} contentContainerStyle={s.content}>
       <TopBar title="Evacuation Assistance" />
@@ -131,11 +155,20 @@ export default function Evacuation() {
   if (step === 'preview') return (
     <ScrollView style={s.page} contentContainerStyle={s.content}>
       <TopBar title="Route Preview" />
-      <MapBox h={340} mode="3d-nav" place={place}>
+      <MapBox h={340} mode="3d-nav" place={place} guarded={guarded}>
         <View style={[st.tag, { top: 16, left: 16 }]}><Text style={st.tagText}>◎ Your Position</Text></View>
         <View style={[st.tag, { bottom: 60, right: 16 }]}><Text style={st.tagText}>GOR Bukit Batu · 1.2 km</Text></View>
         <View style={[st.tag, { bottom: 16, left: 16 }]}><Text style={[st.tagText, { color: GREEN }]}>✓ Smoke-free corridor · Wind 14 km/h NW</Text></View>
       </MapBox>
+      {banner ? (
+        <View style={[s.card, { borderColor: banner.color, backgroundColor: '#FFF4E5' }]}>
+          <Text style={{ fontFamily: 'PlusJakartaSans', fontWeight: '800', color: banner.color }}>{banner.title}</Text>
+          <Text style={s.body}>{banner.body}</Text>
+        </View>
+      ) : guarded ? (
+        <View style={s.card}><Text style={{ fontFamily: 'PlusJakartaSans', fontWeight: '800', color: GREEN }}>✓ Rute bersih dari zona bahaya</Text>
+        <Text style={s.body}>{guarded.decision.reason}</Text></View>
+      ) : null}
       <View style={s.card}>
         <Text style={s.h2}>Main Route — Jl. Jenderal Sudirman</Text>
         <Text style={s.body}>1.2 km · ~4 min by car · 12 min on foot. Route avoids the fire danger zone (1.8 km) and thick smoke drift.</Text>
@@ -147,12 +180,18 @@ export default function Evacuation() {
   if (step === 'nav') return (
     <ScrollView style={s.page} contentContainerStyle={s.content}>
       <TopBar title="Live Evacuation Navigation" />
-      <MapBox h={360} mode="3d-nav" place={place}>
+      <MapBox h={360} mode="3d-nav" place={place} guarded={guarded}>
         <View style={[st.tag, { top: 16, left: 16 }]}><Text style={[st.tagText, { color: '#B3261E' }]}>🔥 ACTIVE FIREPOINT · Radius 1.8 km West</Text></View>
         <View style={[st.tag, { top: 56, right: 16 }]}><Text style={st.tagText}>SMOKE · 12 km/h NE · +3 min</Text></View>
         <View style={[st.tag, { bottom: 16, left: 16 }]}><Text style={st.tagText}>◎ Your Position · 28 KM/H</Text></View>
         <View style={[st.tag, { bottom: 16, right: 16 }]}><Text style={st.tagText}>GOR Bukit Batu</Text></View>
       </MapBox>
+      {banner ? (
+        <View style={[s.card, { borderColor: banner.color, backgroundColor: '#FDECEA' }]}>
+          <Text style={{ fontFamily: 'PlusJakartaSans', fontWeight: '800', color: banner.color }}>{banner.title}</Text>
+          <Text style={s.body}>{banner.body}</Text>
+        </View>
+      ) : null}
       <View style={[s.card, { backgroundColor: GREEN }]}>
         <Text style={{ color: '#F6C87E', fontFamily: 'PlusJakartaSans', fontWeight: '800' }}>250 m · TURN RIGHT</Text>
         <Text style={{ color: '#fff', fontFamily: 'PlusJakartaSans', fontSize: 20, fontWeight: '800' }}>Jenderal Sudirman Street</Text>

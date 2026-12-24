@@ -6,14 +6,10 @@ import { GREEN, DARK, MUTED } from '../../src/ui';
 import InteractiveMap from '../../src/InteractiveMap';
 import { detectGpsPlace, loadSavedPlace, FALLBACK_PLACE, type UserPlace } from '../../src/location';
 import { computeRisk, type RiskResult } from '../../src/risk';
+import { fetchHotspots, type Hotspot } from '../../src/hotspots';
+import { fetchSmokeSpread, smokeSummary, type SmokeResult } from '../../src/smoke';
+import { buildHazardZones, destinationPoint } from '../../src/hazard';
 
-const FILTERS = [['all', '18', GREEN], ['Crictical', '3', '#E52421'], ['Tall', '5', '#FF6B00'], ['Currently', '6', '#FFB800']];
-// Pin simulasi relatif terhadap lokasimu (nanti diganti hotspot FIRMS asli).
-const pinOffsets = [
-  { id: 'hs-042', dLat: 0.0219, dLon: -0.0248, mw: '142 MW', color: '#E52421', level: 'Crictical', label: '142 MW · KUBAH GAMBUT' },
-  { id: 'hs-043', dLat: -0.0181, dLon: 0.0232, mw: '118 MW', color: '#E52421', level: 'Crictical', label: '118 MW' },
-  { id: 'hs-044', dLat: -0.0351, dLon: -0.0428, mw: '78 MW', color: '#FF6B00', level: 'Tall', label: '78 MW' },
-];
 export default function MapScreen() {
   const [filter, setFilter] = useState('all');
   const [zoom, setZoom] = useState(1);
@@ -21,16 +17,46 @@ export default function MapScreen() {
   const [place, setPlace] = useState<UserPlace>(() => loadSavedPlace() ?? FALLBACK_PLACE);
   useEffect(() => { (loadSavedPlace()?.source === 'manual' ? Promise.resolve(null) : detectGpsPlace()).then((p) => { if (p) setPlace(p); }); }, []);
   const [risk, setRisk] = useState<RiskResult | null>(null);
+  const [hotspots, setHotspots] = useState<Hotspot[]>([]);
+  const [smoke, setSmoke] = useState<SmokeResult | null>(null);
   useEffect(() => { computeRisk(place).then(setRisk).catch(() => {}); }, [place.lat, place.lon]);
+  useEffect(() => { fetchHotspots(place, 50).then(setHotspots).catch(() => setHotspots([])); }, [place.lat, place.lon]);
+  useEffect(() => { fetchSmokeSpread(place).then(setSmoke).catch(() => setSmoke(null)); }, [place.lat, place.lon]);
   const CENTER = { lat: place.lat, lon: place.lon };
-  const PINS = pinOffsets.map((o) => ({ ...o, lat: place.lat + o.dLat, lon: place.lon + o.dLon }));
+  // Angin menuju: dari smoke bila ada, selain itu zona tanpa kerucut.
+  const DIRS_ID = ['Utara','Timur Laut','Timur','Tenggara','Selatan','Barat Daya','Barat','Barat Laut'];
+  const wind = smoke ? { towardDeg: Math.max(0, DIRS_ID.indexOf(smoke.wind.toward)) * 45, speedKmh: smoke.wind.speedKmh } : null;
+  const zones = buildHazardZones(hotspots, wind);
+  const polygons = [
+    ...zones.flatMap((z, i) => [
+      { id: `core-${i}`, coordinates: z.core, color: '#E52421', opacity: 0.18 },
+      ...(z.cone ? [{ id: `cone-${i}`, coordinates: z.cone, color: '#FF6B00', opacity: 0.14, dashed: true }] : []),
+    ]),
+    // Kerucut sebaran asap 1/3/6 jam dari lokasimu, sumbu dari spreadCone.
+    ...(smoke && smoke.spreadCone.length && wind ? [{
+      id: 'smoke-spread', color: '#8A5A00', opacity: 0.1, dashed: true,
+      coordinates: [
+        [place.lon, place.lat],
+        ...smoke.spreadCone.map((pt) => { const q = destinationPoint(pt, wind.towardDeg - 90, pt.distanceKm * 0.25); return [q.lon, q.lat]; }),
+        ...[...smoke.spreadCone].reverse().map((pt) => { const q = destinationPoint(pt, wind.towardDeg + 90, pt.distanceKm * 0.25); return [q.lon, q.lat]; }),
+        [place.lon, place.lat],
+      ],
+    }] : []),
+  ];
+  const counts = { all: hotspots.length,
+    kritis: hotspots.filter((h) => h.level === 'kritis').length,
+    tinggi: hotspots.filter((h) => h.level === 'tinggi').length,
+    sedang: hotspots.filter((h) => h.level === 'sedang').length };
+  const FILTERS: [string, string, number, string][] = [
+    ['all', 'Semua', counts.all, GREEN], ['kritis', 'Kritis', counts.kritis, '#E52421'],
+    ['tinggi', 'Tinggi', counts.tinggi, '#FF6B00'], ['sedang', 'Sedang', counts.sedang, '#FFB800']];
   return (
     <ScrollView style={st.page} contentContainerStyle={st.content}>
       <View style={st.header}>
         <Image source={require('../../assets/logo.png')} style={st.logo} resizeMode="contain" />
         <View style={{ flex: 1 }}>
           <Text style={st.brand}>AlertForest</Text>
-          <Text style={st.area}>Area settings: {place.label}</Text>
+          <Text style={st.area}>Area pantauan: {place.label}</Text>
         </View>
         <Feather name="chevron-down" size={18} color={DARK} />
         <View style={{ marginLeft: 14 }}><Feather name="bell" size={23} color={DARK} /><View style={st.dot} /></View>
@@ -42,20 +68,21 @@ export default function MapScreen() {
           mode="2d"
           userLocation={CENTER}
           radiusKm={5}
-          markers={PINS.filter(p => filter === 'all' || p.level === filter).map(p => ({ id: p.id, lat: p.lat, lon: p.lon, label: p.label, color: p.color, kind: 'fire' as const }))}
+          polygons={polygons}
+          markers={hotspots.filter(h => filter === 'all' || h.level === filter).map(h => ({ id: String(h.id), lat: h.lat, lon: h.lon, label: h.label, color: h.color, kind: 'fire' as const }))}
           onMarkerPress={() => router.push('/hotspot' as any)}
           style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
         />
         <View style={st.search}>
           <Feather name="search" size={18} color={DARK} />
-          <TextInput placeholder="Search for a forest, village, or coordinates..." placeholderTextColor="#8A978E" style={st.searchInput} />
+          <TextInput placeholder="Cari hutan, desa, atau koordinat..." placeholderTextColor="#8A978E" style={st.searchInput} />
           <Feather name="mic" size={18} color={DARK} />
         </View>
         <View style={st.filters}>
-          {FILTERS.map(([label, count, color]) => (
-            <Pressable key={label} onPress={() => setFilter(label)} style={[st.filter, filter === label && { backgroundColor: GREEN }]}>
-              {label !== 'all' ? <View style={[st.fDot, { backgroundColor: color }]} /> : null}
-              <Text style={[st.filterText, filter === label && { color: '#fff' }]}>{label}</Text>
+          {FILTERS.map(([key, label, count, color]) => (
+            <Pressable key={key} onPress={() => setFilter(key)} style={[st.filter, filter === key && { backgroundColor: GREEN }]}>
+              {key !== 'all' ? <View style={[st.fDot, { backgroundColor: color }]} /> : null}
+              <Text style={[st.filterText, filter === key && { color: '#fff' }]}>{label}</Text>
               <View style={st.count}><Text style={st.countText}>{count}</Text></View>
             </Pressable>
           ))}
@@ -76,7 +103,8 @@ export default function MapScreen() {
               <View style={[st.fDot, { backgroundColor: c }]} /><Text style={st.legendText}>{l}</Text>
             </View>
           ))}
-          <Text style={st.legendText}>Pin simulasi relatif lokasimu · hotspot satelit FIRMS menyusul</Text>
+          <Text style={st.legendText}>Pin api asli NASA FIRMS · zona merah inti bahaya · oranye kerucut asap angin</Text>
+          <Text style={st.legendText}>{hotspots.length ? `${hotspots.length} titik api dalam 50 km · terdekat ${hotspots[0].distanceKm.toFixed(1).replace('.', ',')} km` : 'Tidak ada titik api terdeteksi dalam 50 km'}</Text>
         </View> : null}
       </View>
       <Pressable style={st.sheet} onPress={() => router.push('/hotspot' as any)}>
@@ -86,6 +114,8 @@ export default function MapScreen() {
         </View>
         <Text style={st.small}>{Math.abs(place.lat).toFixed(4)}° {place.lat < 0 ? 'S' : 'N'}, {place.lon.toFixed(4)}° E • {place.region}</Text>
         <Text style={st.sheetTitle}>Kondisi api & cuaca di sekitar {place.name}</Text>
+        <Text style={st.small}>{smokeSummary(smoke)}{smoke ? ` · sebaran 1/3/6 jam ke ${smoke.wind.toward}` : ''}</Text>
+        <Text style={st.small}>{risk?.nearestKm != null ? `Titik api satelit terdekat ${risk.nearestKm.toFixed(1).replace('.', ',')} km${risk.alertLevel ? ` · alert ${risk.alertLevel}` : ' · di luar tangga alert 10/5/3 km'}` : 'Titik api satelit belum tersedia'}</Text>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <View style={st.metric}>
             <Text style={st.metricLabel}>Skor Risiko Area</Text>
@@ -98,7 +128,7 @@ export default function MapScreen() {
             <View style={st.bar}><View style={[st.barFill, { width: `${risk?.humidity ?? 0}%`, backgroundColor: '#E52421' }]} /></View>
           </View>
         </View>
-        <View style={st.greenBtn}><Text style={st.greenBtnText}>View Hotspot Details</Text></View>
+        <View style={st.greenBtn}><Text style={st.greenBtnText}>Lihat Detail Titik Api</Text></View>
       </Pressable>
     </ScrollView>
   );

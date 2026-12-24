@@ -5,6 +5,8 @@ import { router } from 'expo-router';
 import { GREEN, DARK, MUTED } from '../../src/ui';
 import { detectGpsPlace, loadSavedPlace, FALLBACK_PLACE, refreshPlaceName, type UserPlace } from '../../src/location';
 import { computeRisk, setSimCritical, isSimCritical, type RiskResult } from '../../src/risk';
+import { fetchSmokeSpread, type SmokeResult } from '../../src/smoke';
+import { fetchAlertAssess, ALERT_LABEL, type AlertResult } from '../../src/alert';
 
 type Level = 'low' | 'moderate' | 'critical';
 const DATA: Record<Level, any> = {
@@ -19,6 +21,10 @@ export default function Home() {
   const [place, setPlace] = useState<UserPlace>(() => loadSavedPlace() ?? FALLBACK_PLACE);
   const [risk, setRisk] = useState<RiskResult | null>(null);
   const [riskError, setRiskError] = useState(false);
+  const [smoke, setSmoke] = useState<SmokeResult | null>(null);
+  const [smokeState, setSmokeState] = useState<'loading' | 'ok' | 'unavailable'>('loading');
+  const [smartAlert, setSmartAlert] = useState<AlertResult | null>(null);
+  const [alertState, setAlertState] = useState<'loading' | 'ok' | 'unavailable'>('loading');
   const [retry, setRetry] = useState(0);
   const area = place.label;
   useEffect(() => {
@@ -27,6 +33,10 @@ export default function Home() {
   useEffect(() => {
     let live = true;
     setRiskError(false); computeRisk(place).then((r) => { if (live) setRisk(r); }).catch(() => { if (live) setRiskError(true); });
+    setSmokeState('loading');
+    fetchSmokeSpread(place).then((r) => { if (live) { setSmoke(r); setSmokeState(r ? 'ok' : 'unavailable'); } });
+    setAlertState('loading');
+    fetchAlertAssess(place).then((r) => { if (live) { setSmartAlert(r); setAlertState(r ? 'ok' : 'unavailable'); } });
     return () => { live = false; };
   }, [place.lat, place.lon, retry]);
   const level: Level = risk?.level ?? 'moderate';
@@ -46,7 +56,7 @@ export default function Home() {
         <Image source={require('../../assets/logo.png')} style={st.logo} resizeMode="contain" />
         <View style={{ flex: 1 }}>
           <Text style={st.brand}>AlertForest</Text>
-          <Text style={st.area}>Area settings: {area}</Text>
+          <Text style={st.area}>Area terpantau: {area}</Text>
         </View>
         <Pressable onPress={() => setAreaOpen(!areaOpen)}><Feather name={areaOpen ? "chevron-up" : "chevron-down"} size={18} color={DARK} /></Pressable>
         <Pressable onPress={() => risk && setAlert(true)} style={{ marginLeft: 14, opacity: risk ? 1 : 0.35 }}>
@@ -71,7 +81,7 @@ export default function Home() {
 
       {!risk ? (
         <View style={[st.riskCard, { backgroundColor: '#EEF2EE' }]}>
-          <Text style={[st.riskKicker, { color: MUTED }]}>CURRENT AREA RISK</Text>
+          <Text style={[st.riskKicker, { color: MUTED }]}>RISIKO AREA SAAT INI</Text>
           <Text style={[st.riskLevel, { color: DARK, fontSize: 22 }]}>{riskError ? 'Data belum tersedia' : 'Menghitung…'}</Text>
           <Text style={st.riskDesc}>{riskError ? `Gagal mengambil data cuaca untuk ${area}. Periksa koneksi lalu coba lagi.` : `Mengambil cuaca dan kualitas udara di ${area}…`}</Text>
           {riskError ? <Pressable style={st.riskBtn} onPress={() => setRetry((v) => v + 1)}><Text style={st.riskBtnText}>Coba lagi</Text></Pressable> : null}
@@ -81,19 +91,53 @@ export default function Home() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <View style={[st.riskIcon, { backgroundColor: d.iconBg }]}><MaterialCommunityIcons name="fire" size={30} color={d.color} /></View>
           <View>
-            <Text style={[st.riskKicker, { color: d.color }]}>CURRENT AREA RISK</Text>
+            <Text style={[st.riskKicker, { color: d.color }]}>RISIKO AREA SAAT INI</Text>
             <Text style={[st.riskLevel, { color: d.color }]}>{d.label}</Text>
           </View>
         </View>
         <Text style={st.riskDesc}>{d.desc}</Text>
         <Text style={st.updated}>◷  {risk ? `Dihitung dari GPS ${place.lat.toFixed(4)}, ${place.lon.toFixed(4)} · ${risk.source}` : 'Menghitung risiko dari lokasimu…'}</Text>
         <Pressable style={st.riskBtn} onPress={() => router.push(('/risk-detail?level='+level) as any)}>
-          <Text style={st.riskBtnText}>View Risk Details  →</Text>
+          <Text style={st.riskBtnText}>Lihat detail risiko  →</Text>
         </Pressable>
       </View>
       )}
 
-      <Text style={st.h2}>Nearby Fire Activity</Text>
+
+      <Text style={st.h2}>Alert dini</Text>
+      <View style={st.card}>
+        {alertState === 'loading' ? <Text style={st.body}>Menilai jarak api, asap, dan risiko lahan…</Text>
+        : smartAlert ? (<>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={[st.miniIcon, { backgroundColor: smartAlert.level === 'aman' ? '#E7F3EC' : smartAlert.level === 'siaga' ? '#FBF0DC' : '#FBE7E4' }]}>
+              <Feather name={smartAlert.level === 'aman' ? 'shield' : 'alert-triangle'} size={20} color={smartAlert.level === 'aman' ? GREEN : smartAlert.level === 'siaga' ? '#8A5A00' : '#B3261E'} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={st.cardTitle}>{ALERT_LABEL[smartAlert.level]}</Text>
+              <Text style={st.body}>Keyakinan bukti {smartAlert.confidence}/100{smartAlert.escalatedBySmokeRisk ? ' · dinaikkan oleh asap dan risiko' : ''}</Text>
+            </View>
+          </View>
+          {smartAlert.reasons.map((r) => <Text key={r} style={st.body}>•  {r}</Text>)}
+          <Text style={[st.body, { fontWeight: '700', color: DARK }]}>{smartAlert.action}</Text>
+          <Text style={st.updated}>Sumber: {smartAlert.sources.join(' · ')}</Text>
+        </>) : <Text style={st.body}>Penilaian alert belum tersedia. Jarak api terdekat tetap bisa dilihat di detail risiko.</Text>}
+      </View>
+
+      <Text style={st.h2}>Asap di udara</Text>
+      <Pressable style={st.card} onPress={() => router.push('/(tabs)/map' as any)}>
+        {smokeState === 'loading' ? <Text style={st.body}>Mengambil indeks asap…</Text>
+        : smoke ? (<>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+            <Text style={st.smokeIndex}>{smoke.smokeIndex}</Text>
+            <Text style={st.body}>/100 · {smoke.indication}{smoke.industrialPollutionLikely ? ' · kemungkinan polusi industri' : ''}</Text>
+          </View>
+          <View style={st.scoreTrack}><View style={[st.scoreFill, { width: `${Math.min(100, smoke.smokeIndex)}%` }]} /></View>
+          <Text style={st.body}>Angin {smoke.wind.speedKmh} km/jam dari {smoke.wind.from} ke {smoke.wind.toward}. Kerucut sebaran: {smoke.spreadCone.map((c) => `${c.hours} jam ${c.distanceKm} km`).join(' · ')}.</Text>
+          <Text style={st.updated}>CO {Math.round(smoke.air.co)} µg/m³ · PM2.5 {smoke.air.pm25} µg/m³ · NO₂ {smoke.air.no2} µg/m³ · {smoke.source}</Text>
+        </>) : <Text style={st.body}>Data asap belum tersedia saat ini.</Text>}
+      </Pressable>
+
+      <Text style={st.h2}>Aktivitas api sekitar</Text>
       <Pressable style={st.card} onPress={() => router.push('/(tabs)/map' as any)}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={[st.miniIcon, { backgroundColor: d.iconBg }]}><Feather name="trending-up" size={20} color={d.color} /></View>
@@ -102,7 +146,7 @@ export default function Home() {
         <Text style={st.body}>{d.nearby}</Text>
       </Pressable>
 
-      <Text style={st.h2}>Environmental Conditions</Text>
+      <Text style={st.h2}>Kondisi lingkungan</Text>
       <View style={{ flexDirection: 'row', gap: 12 }}>
         {[[d.temp, d.tempLabel, 'thermometer'], [d.wind, d.windLabel, 'wind'], [d.aqi, d.aqiLabel, 'cloud']].map(([v, l, ic]: any) => (
           <View key={l} style={st.stat}>
@@ -192,4 +236,7 @@ const st = StyleSheet.create({
   modalTitle: { fontFamily: 'PlusJakartaSans', fontSize: 23, textAlign: 'center', fontWeight: '800', color: DARK },
   label: { fontFamily: 'PlusJakartaSans', fontSize: 11, fontWeight: '800', letterSpacing: 1, color: MUTED },
   later: { fontFamily: 'PlusJakartaSans', fontSize: 14, fontWeight: '700', color: GREEN, textAlign: 'center' },
+  smokeIndex: { fontFamily: 'PlusJakartaSans', fontSize: 34, fontWeight: '800', color: DARK },
+  scoreTrack: { height: 7, borderRadius: 4, backgroundColor: '#E3E6DF', overflow: 'hidden' },
+  scoreFill: { height: 7, borderRadius: 4, backgroundColor: '#8A5A00' },
 });

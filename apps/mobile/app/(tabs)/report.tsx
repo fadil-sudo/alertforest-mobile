@@ -7,10 +7,21 @@ import { GREEN, DARK, MUTED } from '../../src/ui';
 import InteractiveMap from '../../src/InteractiveMap';
 import { loadSavedPlace, FALLBACK_PLACE, refreshPlaceName, type UserPlace } from '../../src/location';
 
-type ReportItem = { id: string; kind: 'Asap' | 'Titik api'; place: string; time: string; status: string; photoNote?: string };
+type ReportItem = { id: string; kind: 'Asap' | 'Titik api'; place: string; time: string; status: string; photoNote?: string; smokeScore?: number | null; fireScore?: number | null; hasPhoto?: boolean };
 const SUPABASE_FN = 'https://jbreprhampqevtjcnyxg.supabase.co/functions/v1';
 const ML_BASE = 'https://fadilahnuryasin-alertforest-ml.hf.space';
 const TAGS = ['Asap hitam pekat', 'Dekat permukiman', 'Angin kencang', 'Api terlihat'];
+
+function ScoreBar({ label, value, color }: { label: string; value?: number | null; color: string }) {
+  const v = value == null ? null : Math.max(0, Math.min(100, Math.round(value)));
+  return (
+    <View style={st.scoreRow}>
+      <Text style={st.scoreLabel}>{label}</Text>
+      <View style={st.scoreTrack}>{v != null ? <View style={[st.scoreFill, { width: `${v}%`, backgroundColor: color }]} /> : null}</View>
+      <Text style={st.scoreVal}>{v != null ? `${v}/100` : '—'}</Text>
+    </View>
+  );
+}
 
 export default function Report() {
   const [view, setView] = useState<'list' | 'form' | 'done'>('list');
@@ -83,7 +94,7 @@ export default function Report() {
       kind: choice === 'hotspot' ? 'Titik api' : 'Asap',
       place: `${place.name}, ${place.region}`,
       time: 'Baru saja',
-      status: 'Terkirim, menunggu ditinjau', photoNote: note,
+      status: 'Terkirim, menunggu ditinjau', photoNote: note, smokeScore, fireScore, hasPhoto: !!photoUri,
     };
     setReports((p) => [item, ...p]);
     setView('done');
@@ -101,7 +112,14 @@ export default function Report() {
           <Text style={st.label}>Jenis</Text><Text style={st.value}>{last?.kind}{photoUri ? ' · 1 foto' : ''}</Text>
           <Text style={st.label}>Lokasi</Text><Text style={st.value}>{last?.place}</Text>
           <Text style={st.label}>Status</Text><Text style={[st.value, { color: GREEN }]}>{last?.status}</Text>
-          {last?.photoNote ? <Text style={st.small}>{last.photoNote}</Text> : null}
+          {last?.smokeScore != null || last?.fireScore != null ? (
+            <View style={st.aiBox}>
+              <Text style={st.aiTitle}>Penilaian AI foto</Text>
+              <ScoreBar label="Asap" value={last.smokeScore} color="#5C665F" />
+              <ScoreBar label="Api" value={last.fireScore} color="#C2410C" />
+              <Text style={st.aiNote}>Tim tetap memeriksa manual sebelum peringatan resmi.</Text>
+            </View>
+          ) : last?.photoNote ? <Text style={st.small}>{last.photoNote}</Text> : null}
         </View>
         <Pressable style={st.primaryBtn} onPress={() => setView('list')}><Text style={st.primaryText}>Lihat daftar laporan</Text></Pressable>
         <Pressable style={st.ghostBtn} onPress={() => router.push('/(tabs)/home' as any)}><Text style={st.ghostText}>Kembali ke Beranda</Text></Pressable>
@@ -195,6 +213,14 @@ export default function Report() {
             <View style={st.rowBetween}><Text style={st.reportTitle}>{r.kind} · {r.id}</Text><Text style={st.small}>{r.time}</Text></View>
             <Text style={st.small}>{r.place}</Text>
             <Text style={st.status}>{r.status}</Text>
+            {r.smokeScore != null || r.fireScore != null ? (
+              <View style={st.aiBox}>
+                <Text style={st.aiTitle}>Penilaian AI foto</Text>
+                <ScoreBar label="Asap" value={r.smokeScore} color="#5C665F" />
+                <ScoreBar label="Api" value={r.fireScore} color="#C2410C" />
+                <Text style={st.aiNote}>Skor membantu tim memprioritaskan pemeriksaan, bukan vonis. Tim tetap memeriksa manual.</Text>
+              </View>
+            ) : r.hasPhoto ? <Text style={st.small}>{r.photoNote || 'Foto tersimpan, penilaian AI belum tersedia.'}</Text> : null}
           </View>
         </View>
       ))}
@@ -257,4 +283,12 @@ const st = StyleSheet.create({
   idChip: { fontFamily: 'PlusJakartaSans', fontSize: 12.5, fontWeight: '800', color: GREEN, backgroundColor: '#E7F3EC', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 4, overflow: 'hidden' },
   label: { fontFamily: 'PlusJakartaSans', fontSize: 11, fontWeight: '700', letterSpacing: 0.7, color: MUTED, marginTop: 12 },
   value: { fontFamily: 'PlusJakartaSans', fontSize: 15.5, fontWeight: '800', color: DARK },
+  aiBox: { marginTop: 8, backgroundColor: '#F4F3ED', borderRadius: 14, padding: 12, gap: 7 },
+  aiTitle: { fontFamily: 'PlusJakartaSans', fontSize: 11, fontWeight: '800', letterSpacing: 0.8, color: MUTED },
+  aiNote: { fontFamily: 'PlusJakartaSans', fontSize: 11.5, lineHeight: 16, color: MUTED },
+  scoreRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  scoreLabel: { width: 36, fontFamily: 'PlusJakartaSans', fontSize: 12.5, fontWeight: '700', color: DARK },
+  scoreTrack: { flex: 1, height: 7, borderRadius: 4, backgroundColor: '#E3E6DF', overflow: 'hidden' },
+  scoreFill: { height: 7, borderRadius: 4 },
+  scoreVal: { width: 52, textAlign: 'right', fontFamily: 'PlusJakartaSans', fontSize: 12.5, fontWeight: '800', color: DARK },
 });
