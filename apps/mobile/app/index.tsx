@@ -43,9 +43,6 @@ function RadarPulse() {
   }, [pulses]);
   return (
     <View style={s.radar} accessibilityLabel="Ilustrasi pemantauan lokasi">
-      <View style={[s.ring, s.ring1]} />
-      <View style={[s.ring, s.ring2]} />
-      <View style={[s.ring, s.ring3]} />
       {pulses.map((v, i) => (
         <Animated.View key={i} pointerEvents="none" style={[s.pulse, {
           opacity: v.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.45, 0] }),
