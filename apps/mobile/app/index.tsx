@@ -116,15 +116,6 @@ export default function EntryFlow() {
 
   if (step === 'permission') return (
     <ScrollView style={st.page} contentContainerStyle={[st.content, s.content]} showsVerticalScrollIndicator={false}>
-      {/* Pita hero pola baru: gradasi hutan, daun tekstur kiri, pill kanan.
-          Judul pindah ke bawah hero, tengah, seperti referensi radar. */}
-      <LinearGradient colors={['#064E3B', '#15803D', '#BFE3CD', '#F6F3EA'] as any}
-        locations={[0, 0.55, 0.85, 1]} start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 1 }} style={s.heroBand}>
-        <View style={s.pill}><Feather name="map-pin" size={14} color={C.green} /><Text style={s.pillText}>{place.name}</Text></View>
-        <View pointerEvents="none" style={{ position: 'absolute', left: -24, top: -24, opacity: 0.12 }}>
-          <MaterialCommunityIcons name="leaf" size={150} color="#FFFFFF" />
-        </View>
-      </LinearGradient>
       <FadeIn delay={80}>
         <Text style={s.locTitle}>Pantau risiko{'\n'}di sekitarmu</Text>
         <Text style={s.locSub}>
