@@ -142,7 +142,7 @@ export default function Report() {
           <ModeBtn label="Kejadian" icon="fire" active={mode === 'kejadian'} onPress={() => setMode('kejadian')} />
           <ModeBtn label="Titik aman" icon="shield" active={mode === 'titik-aman'} onPress={() => setMode('titik-aman')} />
         </View>
-      <View pointerEvents='none' style={{position:'absolute',right:-30,top:-20,opacity:0.14}}><MaterialCommunityIcons name='leaf' size={190} color='#FFFFFF' /></View><View pointerEvents='none' style={{position:'absolute',right:70,top:70,opacity:0.10}}><MaterialCommunityIcons name='leaf' size={90} color='#FFFFFF' /></View></LinearGradient>
+      <View pointerEvents='none' style={{position:'absolute',right:-24,top:-24,opacity:0.12}}><MaterialCommunityIcons name='leaf' size={150} color='#FFFFFF' /></View></LinearGradient>
 
       {mode === 'kejadian' ? (<>
       <FadeIn delay={80}>

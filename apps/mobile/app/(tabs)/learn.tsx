@@ -45,7 +45,7 @@ export default function Learn() {
         <View style={ls.pill}><Feather name="book-open" size={14} color={C.green} /><Text style={ls.pillText}>Belajar</Text></View>
         <Text style={ls.headline}>Siap sebelum{'\n'}asap datang.</Text>
         <View style={ls.subPill}><Text style={ls.sub}>Panduan singkat, bahasa sederhana.</Text></View>
-      <View pointerEvents='none' style={{position:'absolute',right:-30,top:-20,opacity:0.14}}><MaterialCommunityIcons name='leaf' size={190} color='#FFFFFF' /></View><View pointerEvents='none' style={{position:'absolute',right:70,top:70,opacity:0.10}}><MaterialCommunityIcons name='leaf' size={90} color='#FFFFFF' /></View></LinearGradient>
+      <View pointerEvents='none' style={{position:'absolute',right:-24,top:-24,opacity:0.12}}><MaterialCommunityIcons name='leaf' size={150} color='#FFFFFF' /></View></LinearGradient>
       <FadeIn delay={80}>
         <View style={ls.search}>
           <Feather name="search" size={18} color={C.muted} />
