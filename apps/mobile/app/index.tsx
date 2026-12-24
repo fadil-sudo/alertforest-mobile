@@ -81,14 +81,11 @@ export default function EntryFlow() {
   if (step === 'splash') return (
     <LinearGradient colors={['#064E3B', '#15803D', '#BFE3CD'] as any} locations={[0, 0.6, 1]}
       start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 1 }} style={s.splash}>
-      <View pointerEvents="none" style={{ position: 'absolute', left: -24, top: -24, opacity: 0.12 }}>
-        <MaterialCommunityIcons name="leaf" size={190} color="#FFFFFF" />
-      </View>
       <Animated.View style={{ opacity: fade, transform: [{ scale }], alignItems: 'center' }}>
         <Image source={require('../assets/logo.png')} style={{ width: 150, height: 142 }} resizeMode="contain"
           accessibilityLabel="Logo AlertForest" />
         <Text style={s.splashName}>AlertForest</Text>
-        <View style={s.subPill}><Text style={s.sub}>Tahu risikonya. Siap lebih awal.</Text></View>
+        <Text style={s.sub}>Tahu risikonya. Siap lebih awal.</Text>
       </Animated.View>
     </LinearGradient>
   );
