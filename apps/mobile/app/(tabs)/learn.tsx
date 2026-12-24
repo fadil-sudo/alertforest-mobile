@@ -43,8 +43,7 @@ export default function Learn() {
       <LinearGradient colors={['#064E3B', '#15803D', '#BFE3CD', '#F6F3EA'] as any}
         locations={[0, 0.55, 0.85, 1]} start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 1 }} style={ls.hero}>
         <View style={ls.pill}><Feather name="book-open" size={14} color={C.green} /><Text style={ls.pillText}>Belajar</Text></View>
-        <Text style={ls.headline}>Siap sebelum{'
-'}asap datang.</Text>
+        <Text style={ls.headline}>Siap sebelum{'\n'}asap datang.</Text>
         <Text style={ls.sub}>Panduan singkat, bahasa sederhana.</Text>
       </LinearGradient>
       <FadeIn delay={80}>
