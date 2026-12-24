@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import type { UserPlace } from './location';
 
 export type RiskLevel = 'low' | 'moderate' | 'critical';
@@ -38,6 +39,12 @@ export async function computeRisk(place: UserPlace): Promise<RiskResult> {
       updatedAt: new Date().toISOString(), source: 'Simulasi uji Critical',
     };
   }
+  // ML service lokal dulu; host mengikuti alamat Expo agar HP bisa menjangkau laptop.
+  const host = Constants.expoConfig?.hostUri?.split(':')[0] ?? 'localhost';
+  const ml = await fetch(`http://${host}:8000/predict/risk`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lat: place.lat, lon: place.lon }),
+  }).then(async (r) => (r.ok ? r.json() : null)).catch(() => null);
   const wxUrl =
     `https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}` +
     `&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation` +
@@ -83,6 +90,10 @@ export async function computeRisk(place: UserPlace): Promise<RiskResult> {
     reasons.push('Sedang hujan di lokasimu — risiko turun');
   }
   score = Math.round(Math.max(2, Math.min(98, score)));
+  if (ml?.score != null) {
+    reasons.unshift(`Skor model LightGBM ${ml.score}/100 dari pola cuaca dan kekeringan 14 hari`);
+    score = ml.score;
+  }
   const level: RiskLevel = score >= 75 ? 'critical' : score >= 40 ? 'moderate' : 'low';
   if (!reasons.length) reasons.push(`Cuaca di ${place.name} relatif lembap dan tenang`);
   return {
@@ -97,6 +108,6 @@ export async function computeRisk(place: UserPlace): Promise<RiskResult> {
     precipMm,
     reasons,
     updatedAt: new Date().toISOString(),
-    source: 'Open-Meteo (cuaca + kualitas udara CAMS)',
+    source: ml?.score != null ? 'Model LightGBM AlertForest + Open-Meteo' : 'Open-Meteo (cuaca + kualitas udara CAMS)',
   };
 }
