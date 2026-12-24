@@ -2,7 +2,6 @@
 // isi dibuka di tempat. Tanpa tanggal, penulis, atau atribusi karangan.
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View , Image } from 'react-native';
-import { Image } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { C, F, FadeIn, Empty, st } from '../../src/elegan';
