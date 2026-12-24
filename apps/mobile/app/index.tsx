@@ -163,12 +163,9 @@ export default function EntryFlow() {
           <BigBtn label={gpsBusy ? `Mendeteksi lokasi… ${gpsSecs} detik` : 'Pakai lokasi saya'} icon="navigation" onPress={useGps} />
           <BigBtn label="Pilih sendiri di peta" icon="map" tone="ghost" onPress={() => setStep('manual')} />
         </View>
-        <View style={s.privacyRow}>
-          <Feather name="shield" size={14} color={C.muted} />
-          <Text style={[st.small, s.privacyText]}>
-            Lokasi hanya diambil saat kamu menekan tombol. Pilihan manualmu tidak akan ditimpa GPS.
-          </Text>
-        </View>
+        <Text style={[st.small, s.privacyText]}>
+          <Feather name="shield" size={13} color={C.muted} /> Lokasi hanya diambil saat kamu menekan tombol. Pilihan manualmu tidak akan ditimpa GPS.
+        </Text>
       </FadeIn>
     </View>
   );
