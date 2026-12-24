@@ -41,10 +41,10 @@ export default function Home() {
   // Maskot setengah badan mengikuti level: aman jempol, siaga papan
   // peringatan, bahaya tanda larangan api.
   const maskot = level === 'critical' || level === 'peringatan'
-    ? require('../../assets/rimba-bahaya.png')
+    ? require('../../assets/rimba-semi3d-bahaya.webp')
     : level === 'siaga'
-      ? require('../../assets/rimba-siaga.png')
-      : require('../../assets/rimba-aman.png');
+      ? require('../../assets/rimba-semi3d-siaga.webp')
+      : require('../../assets/rimba-semi3d.webp');
   const heroColors = level === 'critical' || level === 'peringatan'
     ? ['#7A1E16', '#C2410C', '#F4F3ED']
     : level === 'siaga'
