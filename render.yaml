@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: alertforest-api
+    runtime: node
+    plan: free
+    branch: backend
+    buildCommand: npm install --workspace @alertforest/api --workspace @alertforest/shared
+    startCommand: npm --workspace @alertforest/api run start
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: FIRMS_MAP_KEY
+        sync: false
+      - key: INGEST_KEY
+        sync: false
