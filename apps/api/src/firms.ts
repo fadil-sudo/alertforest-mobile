@@ -5,7 +5,7 @@ export interface FirmsHotspot { lat: number; lon: number; frpMw: number | null; 
 export async function fetchFirms(): Promise<FirmsHotspot[]> {
   const key = process.env.FIRMS_MAP_KEY;
   if (!key) throw new Error('FIRMS_MAP_KEY belum diatur');
-  const url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${key}/VIIRS_SNPP_NRT/${BBOX}/2`;
+  const url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${key}/VIIRS_NOAA20_NRT/${BBOX}/2`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`FIRMS ${res.status}`);
   const lines = (await res.text()).trim().split('\n');
