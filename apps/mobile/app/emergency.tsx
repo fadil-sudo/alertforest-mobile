@@ -120,7 +120,7 @@ export default function Emergency() {
               <View style={st.iconSoft}><MaterialCommunityIcons name="fire-alert" size={22} color="#C81E1E" /></View>
               <View style={{ flex: 1 }}><Text style={st.teleVal}>{risk?.nearestKm != null ? `${risk.nearestKm.toFixed(1).replace('.', ',')} km` : '—'}</Text>
                 <Text style={st.body}>Titik api satelit VIIRS NOAA-20 terdekat dari lokasimu, data NASA FIRMS</Text></View>
-              <Text style={st.teleSide}>Status{String.fromCharCode(10)}Stable</Text>
+              <Text style={st.teleSide}>{risk?.alertLevel ? `Alert ${risk.alertLevel}` : 'Di luar tangga alert'}</Text>
             </View>
           </View>
 
