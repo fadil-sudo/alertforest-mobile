@@ -142,7 +142,7 @@ export default function Report() {
           <ModeBtn label="Kejadian" icon="fire" active={mode === 'kejadian'} onPress={() => setMode('kejadian')} />
           <ModeBtn label="Titik aman" icon="shield" active={mode === 'titik-aman'} onPress={() => setMode('titik-aman')} />
         </View>
-      <Image source={require('../../assets/rimba-aman.png')} style={{position:'absolute',right:12,bottom:0,width:92,height:98}} resizeMode='contain' /></LinearGradient>
+      </LinearGradient>
 
       {mode === 'kejadian' ? (<>
       <FadeIn delay={80}>

@@ -45,7 +45,7 @@ export default function Learn() {
         <View style={ls.pill}><Feather name="book-open" size={14} color={C.green} /><Text style={ls.pillText}>Belajar</Text></View>
         <Text style={ls.headline}>Siap sebelum{'\n'}asap datang.</Text>
         <View style={ls.subPill}><Text style={ls.sub}>Panduan singkat, bahasa sederhana.</Text></View>
-      <Image source={require('../../assets/rimba-aman.png')} style={{position:'absolute',right:12,bottom:0,width:92,height:98}} resizeMode='contain' /></LinearGradient>
+      </LinearGradient>
       <FadeIn delay={80}>
         <View style={ls.search}>
           <Feather name="search" size={18} color={C.muted} />
