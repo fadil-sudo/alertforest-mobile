@@ -1,5 +1,6 @@
-// Onboarding elegan: logo AlertForest + Rimba, hero gradasi daun tekstur,
-// pill kanan, instruksi Bahasa Indonesia awam. GPS hanya dari tombol.
+// Onboarding elegan: splash logo, kenalan Rimba semi-3D besar tengah
+// (progres atas, judul tengah, manfaat ringkas, Mulai bawah), lokasi radar.
+// Bahasa Indonesia awam. GPS hanya dari tombol.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -122,27 +123,49 @@ export default function EntryFlow() {
   );
 
   if (step === 'onboarding') return (
-    <ScrollView style={st.page} contentContainerStyle={[st.content, s.content]} showsVerticalScrollIndicator={false}>
-      <Hero pill="AlertForest" title={'Halo, aku Rimba.'} sub="Aku membantu memantau api dan asap di sekitarmu." />
-      <FadeIn delay={80}>
-        <View style={s.rimbaRow}>
-          <Image source={require('../assets/rimba-aman.png')} style={s.rimba} resizeMode="contain"
-            accessibilityLabel="Rimba, maskot AlertForest" />
-          <View style={{ flex: 1, gap: 10 }}>
-            {['Satelit memantau titik api.', 'AI menilai risiko daerahmu.', 'Kamu diperingatkan lebih awal.'].map((t) => (
-              <View key={t} style={s.line}>
-                <Feather name="check" size={16} color={C.leaf} />
-                <Text style={[st.body, { flex: 1 }]}>{t}</Text>
-              </View>
-            ))}
+    <LinearGradient colors={['#DDEEE3', '#F6F3EA', '#F6F3EA'] as any} locations={[0, 0.45, 1]}
+      start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={s.onbPage}>
+      {/* Indikator progres: langkah 1 dari 3 (kenalan, lokasi, daerah) */}
+      <View style={s.progressRow} accessibilityLabel="Langkah 1 dari 3">
+        <View style={[s.progressSeg, s.progressOn]} />
+        <View style={s.progressSeg} />
+        <View style={s.progressSeg} />
+      </View>
+
+      {/* Maskot semi-3D besar di tengah, mengisi ruang fleksibel */}
+      <FadeIn delay={60}>
+        <View style={s.onbMascotWrap}>
+          <View style={s.onbArch}>
+            <Image source={require('../assets/rimba-semi3d.webp')} style={s.onbMascot} resizeMode="cover"
+              accessibilityLabel="Rimba, maskot AlertForest" />
           </View>
+          <View style={s.onbChipSat}><Feather name="radio" size={13} color={C.green} /><Text style={s.onbChipText}>Satelit</Text></View>
+          <View style={s.onbChipAi}><Feather name="cpu" size={13} color={C.green} /><Text style={s.onbChipText}>AI risiko</Text></View>
         </View>
-        <View style={{ marginTop: 18 }}>
-          <BigBtn label="Mulai" icon="arrow-right" onPress={() => setStep('permission')} />
-        </View>
-        <Text style={[st.small, { textAlign: 'center', marginTop: 12 }]}>Tanpa akun. Warga bisa langsung memakai.</Text>
       </FadeIn>
-    </ScrollView>
+
+      <FadeIn delay={140}>
+        <Text style={s.onbTitle}>Halo, aku Rimba.</Text>
+        <Text style={s.onbSub}>Aku membantu memantau api dan asap di sekitarmu.</Text>
+        <View style={s.onbBenefits}>
+          {[
+            ['radio', 'Satelit memantau titik api.'],
+            ['cpu', 'AI menilai risiko daerahmu.'],
+            ['bell', 'Kamu diperingatkan lebih awal.'],
+          ].map(([icon, t]) => (
+            <View key={t} style={s.onbBenefit}>
+              <View style={s.onbBenefitIcon}><Feather name={icon as any} size={15} color={C.leaf} /></View>
+              <Text style={s.onbBenefitText}>{t}</Text>
+            </View>
+          ))}
+        </View>
+      </FadeIn>
+
+      <FadeIn delay={220}>
+        <BigBtn label="Mulai" icon="arrow-right" onPress={() => setStep('permission')} />
+        <Text style={s.onbNoAccount}>Tanpa akun. Warga bisa langsung memakai.</Text>
+      </FadeIn>
+    </LinearGradient>
   );
 
   if (step === 'permission') return (
@@ -302,4 +325,21 @@ const s = StyleSheet.create({
   radarPin: { width: 76, height: 76, borderRadius: 38, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center', shadowColor: C.deep, shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
   privacyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: 16, paddingHorizontal: 12 },
   privacyText: { textAlign: 'center', marginTop: 18, paddingHorizontal: 12 },
+  onbPage: { flex: 1, paddingHorizontal: 24, paddingTop: 58, paddingBottom: 34, justifyContent: 'space-between' },
+  progressRow: { flexDirection: 'row', gap: 6, alignSelf: 'center', width: 132 },
+  progressSeg: { flex: 1, height: 4, borderRadius: 999, backgroundColor: 'rgba(6,78,59,0.16)' },
+  progressOn: { backgroundColor: C.green },
+  onbMascotWrap: { alignItems: 'center', justifyContent: 'center', marginTop: 6, width: 320, alignSelf: 'center' },
+  onbArch: { width: 252, height: 272, borderTopLeftRadius: 126, borderTopRightRadius: 126, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(6,78,59,0.10)', backgroundColor: '#FEF3E0' },
+  onbMascot: { width: '100%', height: '100%' },
+  onbChipSat: { position: 'absolute', left: 6, top: 64, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 7, shadowColor: C.deep, shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  onbChipAi: { position: 'absolute', right: 2, bottom: 58, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 7, shadowColor: C.deep, shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  onbChipText: { fontFamily: F, fontSize: 12, fontWeight: '700', color: C.ink },
+  onbTitle: { fontFamily: F, fontSize: 32, lineHeight: 38, fontWeight: '800', color: C.ink, letterSpacing: -0.5, textAlign: 'center' },
+  onbSub: { fontFamily: F, fontSize: 15, lineHeight: 22, color: C.muted, textAlign: 'center', marginTop: 8, paddingHorizontal: 16 },
+  onbBenefits: { marginTop: 18, gap: 9, alignSelf: 'center', width: '100%', maxWidth: 330 },
+  onbBenefit: { flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: 'rgba(255,255,255,0.78)', borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9 },
+  onbBenefitIcon: { width: 30, height: 30, borderRadius: 15, backgroundColor: C.mint, alignItems: 'center', justifyContent: 'center' },
+  onbBenefitText: { fontFamily: F, fontSize: 14.5, fontWeight: '600', color: '#3C4A42', flex: 1 },
+  onbNoAccount: { fontFamily: F, fontSize: 13, color: C.muted, textAlign: 'center', marginTop: 13 },
 });
