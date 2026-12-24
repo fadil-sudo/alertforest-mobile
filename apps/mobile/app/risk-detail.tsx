@@ -28,7 +28,7 @@ export default function RiskDetail() {
     desc: risk ? risk.reasons.join('. ') + '.' : failed ? 'Gagal mengambil data untuk lokasimu.' : 'Menghitung risiko dari lokasimu…',
     aqi: risk ? String(Math.round(risk.aqi)) : '—',
     aqiSub: risk ? (risk.aqi <= 50 ? 'Good' : risk.aqi <= 100 ? 'Moderate' : 'Unhealthy') : '',
-    hot: 'Belum terhubung', hotSub: 'FIRMS menyusul',
+    hot: risk?.nearestKm != null ? `${risk.nearestKm.toFixed(1).replace('.', ',')} km` : '—', hotSub: risk?.alertLevel ? `Alert ${risk.alertLevel}` : 'Titik api terdekat, NASA FIRMS',
     temp: risk ? `${Math.round(risk.tempC)}°C` : '—', hum: risk ? `${Math.round(risk.humidity)}%` : '',
     tempSub: risk ? `PM2.5 ${Math.round(risk.pm25)} µg/m³` : '',
     wind: risk ? String(Math.round(risk.windKmh)) : '—', windSub: risk ? risk.windDir : '',

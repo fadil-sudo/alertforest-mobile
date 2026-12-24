@@ -102,7 +102,7 @@ export default function Emergency() {
             <Text style={st.controlled}>{risk ? `SKOR ${risk.score}/100 · ${risk.level.toUpperCase()}` : 'MENGHITUNG…'}</Text>
             <View style={st.infoBox}>
               <MaterialCommunityIcons name="check-decagram" size={22} color={GREEN} />
-              <Text style={st.infoText}><Text style={{ fontWeight: '800' }}>{place.name}, {place.region}</Text>{String.fromCharCode(10)}{risk?.reasons.join('. ') ?? ''}. Titik api satelit belum terhubung.</Text>
+              <Text style={st.infoText}><Text style={{ fontWeight: '800' }}>{place.name}, {place.region}</Text>{String.fromCharCode(10)}{risk?.reasons.join('. ') ?? ''}. {risk?.nearestKm != null ? `Titik api satelit terdekat ${risk.nearestKm.toFixed(1).replace('.', ',')} km.` : 'Titik api satelit belum tersedia.'}</Text>
             </View>
           </View>
 
@@ -118,8 +118,8 @@ export default function Emergency() {
           <View style={st.card}>
             <View style={st.teleRow}>
               <View style={st.iconSoft}><MaterialCommunityIcons name="fire-alert" size={22} color="#C81E1E" /></View>
-              <View style={{ flex: 1 }}><Text style={st.teleVal}>4.8 km</Text>
-                <Text style={st.body}>TERRA/AQUA satellites • Fire is not spreading westward</Text></View>
+              <View style={{ flex: 1 }}><Text style={st.teleVal}>{risk?.nearestKm != null ? `${risk.nearestKm.toFixed(1).replace('.', ',')} km` : '—'}</Text>
+                <Text style={st.body}>Titik api satelit VIIRS NOAA-20 terdekat dari lokasimu, data NASA FIRMS</Text></View>
               <Text style={st.teleSide}>Status{String.fromCharCode(10)}Stable</Text>
             </View>
           </View>

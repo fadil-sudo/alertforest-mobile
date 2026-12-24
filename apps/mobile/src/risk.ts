@@ -16,6 +16,8 @@ export type RiskResult = {
   reasons: string[];
   updatedAt: string;
   source: string;
+  nearestKm: number | null;
+  alertLevel: string | null;
 };
 
 const DIRS = ['Utara', 'Timur Laut', 'Timur', 'Tenggara', 'Selatan', 'Barat Daya', 'Barat', 'Barat Laut'];
@@ -36,7 +38,7 @@ export async function computeRisk(place: UserPlace): Promise<RiskResult> {
       score: 88, level: 'critical', tempC: 36, humidity: 32, windKmh: 34,
       windDir: 'Tenggara', aqi: 168, pm25: 92, precipMm: 0,
       reasons: ['Mode uji: data simulasi, bukan kondisi asli', 'Kelembapan rendah 32% — vegetasi mudah terbakar', 'Angin kencang 34 km/jam mempercepat sebaran api'],
-      updatedAt: new Date().toISOString(), source: 'Simulasi uji Critical',
+      updatedAt: new Date().toISOString(), source: 'Simulasi uji Critical', nearestKm: 2.4, alertLevel: 'critical',
     };
   }
   // ML service lokal dulu; host mengikuti alamat Expo agar HP bisa menjangkau laptop.
@@ -56,6 +58,10 @@ export async function computeRisk(place: UserPlace): Promise<RiskResult> {
     fetch(wxUrl).then(async (r) => { if (!r.ok) throw new Error(`Open-Meteo ${r.status}`); return r.json(); }),
     fetch(aqUrl).then(async (r) => (r.ok ? r.json() : null)).catch(() => null),
   ]);
+  const alert = await fetch('https://jbreprhampqevtjcnyxg.supabase.co/functions/v1/alert-check', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lat: place.lat, lon: place.lon }),
+  }).then(async (r) => (r.ok ? r.json() : null)).catch(() => null);
   const ml = await mlPromise;
   if (!wx.current) throw new Error('Data cuaca tidak tersedia untuk lokasi ini');
   const c = wx.current;
@@ -110,5 +116,6 @@ export async function computeRisk(place: UserPlace): Promise<RiskResult> {
     reasons,
     updatedAt: new Date().toISOString(),
     source: ml?.score != null ? 'Model LightGBM AlertForest + Open-Meteo' : 'Open-Meteo (cuaca + kualitas udara CAMS)',
+    nearestKm: alert?.nearestKm ?? null, alertLevel: alert?.level ?? null,
   };
 }
