@@ -14,6 +14,7 @@ import { FALLBACK_PLACE, loadSavedPlace } from '../../src/location';
 import { computeRisk, RiskResult } from '../../src/risk';
 import { fetchSmokeSpread, SmokeResult } from '../../src/smoke';
 import { fetchAlertAssess, AlertResult } from '../../src/alert';
+import { TEST_LEVEL_LABEL, useTestLevel } from '../../src/testLevel';
 
 type Keadaan = {
   risiko: RiskResult | null;
@@ -66,6 +67,7 @@ export default function PrediksiScreen() {
   const [memuat, setMemuat] = useState(true);
   const [gagal, setGagal] = useState(false);
   const [rinci, setRinci] = useState(false);
+  const ujiMode = useTestLevel();
 
   const muat = useCallback(async () => {
     setMemuat(true);
@@ -82,21 +84,24 @@ export default function PrediksiScreen() {
 
   useEffect(() => { muat(); }, [muat]);
 
-  const suasana = suasanaDari(memuat ? null : keadaan);
+  // Mode uji global mengganti suasana/sapaan presentasi saja; empat
+  // jawaban dan angka di bawah tetap data asli.
+  const suasana = ujiMode === 'bahaya' ? 'bahaya' : ujiMode === 'siaga' ? 'waspada' : suasanaDari(memuat ? null : keadaan);
   const gelapHero = suasana === 'bahaya';
 
   return (
     <ScrollView style={s.layar} contentContainerStyle={s.isi} showsVerticalScrollIndicator={false}>
       <LinearGradient
-        colors={gelapHero ? ['#7A1E16', '#C2410C', '#F4F3ED'] : ['#064E3B', '#15803D', '#BFE3CD', '#F4F3ED']}
+        colors={gelapHero ? ['#7A1E16', '#C2410C', '#F4F3ED'] : suasana === 'waspada' ? ['#7A4A00', '#FFB800', '#FFE9B8', '#F4F3ED'] : ['#064E3B', '#15803D', '#BFE3CD', '#F4F3ED']}
         locations={[0, 0.55, 0.85, 1]}
         start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 1 }}
         style={s.hero}
       >
         <View style={s.pill}><Feather name="map-pin" size={14} color={warna.rimba} /><Text style={s.pillTeks}>{tempat.name}</Text></View>
+        {ujiMode ? <View style={[s.ujiPill, ujiMode === 'bahaya' && s.ujiPillBahaya]}><Feather name="alert-triangle" size={13} color={ujiMode === 'bahaya' ? '#B42318' : '#7A4A00'} /><Text style={[s.ujiPillTeks, ujiMode === 'bahaya' && s.ujiPillTeksBahaya]}>{TEST_LEVEL_LABEL[ujiMode]}</Text></View> : null}
         <View style={s.heroBaris}>
           <View style={s.heroTeks}>
-            <Text style={s.sapa}>{sapaan(memuat ? null : keadaan)}</Text>
+            <Text style={s.sapa}>{ujiMode === 'bahaya' ? 'Mode uji: api sangat dekat. Pergi ke tempat aman sekarang.' : ujiMode === 'siaga' ? 'Mode uji: ada api yang mendekat. Siapkan tas darurat.' : sapaan(memuat ? null : keadaan)}</Text>
             <Text style={s.heroKecil}>{memuat ? 'Sebentar, Rimba memeriksa sekitar.' : 'Membantu bersiap, bukan pengganti petugas.'}</Text>
           </View>
           <ForestMascot ukuran={118} suasana={suasana} bernapas />
@@ -218,6 +223,10 @@ const s = StyleSheet.create({
   },
   pill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, shadowColor: '#052E22', shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
   pillTeks: { fontFamily: huruf.keluarga, fontSize: 13, fontWeight: '700', color: warna.tinta },
+  ujiPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFF3D6', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+  ujiPillBahaya: { backgroundColor: '#FEE4E2' },
+  ujiPillTeks: { fontFamily: huruf.keluarga, fontSize: 11.5, fontWeight: '800', color: '#7A4A00' },
+  ujiPillTeksBahaya: { color: '#B42318' },
   heroBaris: { flexDirection: 'row', alignItems: 'center', gap: ruang.s },
   heroTeks: { flex: 1, gap: 8 },
   tempat: { fontFamily: huruf.keluarga, ...huruf.kecil, color: warna.daunMuda },

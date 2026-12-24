@@ -10,6 +10,7 @@ import { computeRisk, type RiskResult } from '../../src/risk';
 import { fetchSmokeSpread, type SmokeResult } from '../../src/smoke';
 import { fetchAlertAssess, type AlertResult } from '../../src/alert';
 import { C, F, FadeIn, BigBtn, Empty } from '../../src/elegan';
+import { setTestLevel, useTestLevel } from '../../src/testLevel';
 
 const km = (n: number) => n.toFixed(1).replace('.', ',');
 
@@ -21,7 +22,8 @@ export default function Home() {
   const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
   const [why, setWhy] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [ujiMode, setUjiMode] = useState<null | 'siaga' | 'bahaya'>(null);
+  const ujiMode = useTestLevel();
+  const setUjiMode = setTestLevel;
 
   useEffect(() => {
     let live = true;
@@ -114,7 +116,7 @@ export default function Home() {
                 </Pressable>
               </View>
             )}
-            {ujiMode ? <Text style={s.ujiNote}>Tampilan {ujiMode === 'bahaya' ? 'Bahaya' : 'Siaga'} untuk dicoba. Angka api, asap, dan cuaca di atas tetap data asli daerahmu.</Text> : null}
+            {ujiMode ? <Text style={s.ujiNote}>Simulasi {ujiMode === 'bahaya' ? 'Bahaya' : 'Siaga'} aktif di Beranda, Peta, Panduan, Critical, Tanya Rimba, detail risiko, dan titik api. Angka api, asap, dan cuaca tetap data asli daerahmu.</Text> : null}
           </View></FadeIn>
         </>
       ) : null}

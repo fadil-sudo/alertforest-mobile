@@ -12,6 +12,7 @@ import { fetchHotspots, type Hotspot } from '../../src/hotspots';
 import { fetchSmokeSpread, type SmokeResult } from '../../src/smoke';
 import { buildHazardZones, destinationPoint } from '../../src/hazard';
 import { C, F, FadeIn } from '../../src/elegan';
+import { TEST_LEVEL_LABEL, useTestLevel } from '../../src/testLevel';
 
 const FN = 'https://jbreprhampqevtjcnyxg.supabase.co/functions/v1';
 const DIRS = ['Utara', 'Timur Laut', 'Timur', 'Tenggara', 'Selatan', 'Barat Daya', 'Barat', 'Barat Laut'];
@@ -35,6 +36,7 @@ export default function MapScreen() {
   const [retry, setRetry] = useState(0);
   const [is3d, setIs3d] = useState(true);
   const [recenter, setRecenter] = useState(0);
+  const ujiMode = useTestLevel();
 
   useEffect(() => {
     let live = true;
@@ -93,9 +95,12 @@ export default function MapScreen() {
     : 'Tidak ada api di sekitarmu.';
   // Rimba + gradasi mengikuti tangga jarak yang sama dengan alert:
   // <=5 km bahaya, <=10 km siaga, selebihnya aman.
-  const level = state === 'error' ? 'siaga'
+  const levelAsli = state === 'error' ? 'siaga'
     : nearest && nearest.distanceKm <= 5 ? 'bahaya'
     : nearest && nearest.distanceKm <= 10 ? 'siaga' : 'aman';
+  // Mode uji global hanya mengganti presentasi level; pin, zona, jarak,
+  // asap, dan angin di peta tetap data asli.
+  const level = ujiMode ?? levelAsli;
   const maskot = level === 'bahaya'
     ? require('../../assets/rimba-peta.png')
     : level === 'siaga'
@@ -106,7 +111,9 @@ export default function MapScreen() {
     : level === 'siaga'
       ? ['#064E3B', '#B7791F', 'rgba(244,243,237,0.92)']
       : ['#064E3B', '#15803D', 'rgba(191,227,205,0.92)'];
-  const headline = state === 'loading' ? 'Memeriksa\nsekitarmu…'
+  const headline = ujiMode === 'bahaya' ? 'Api dekat.\nJauhi area merah.'
+    : ujiMode === 'siaga' ? 'Api dalam\njarak waspada.'
+    : state === 'loading' ? 'Memeriksa\nsekitarmu…'
     : state === 'error' ? 'Peta belum\ntermuat.'
     : level === 'bahaya' ? 'Api dekat.\nJauhi area merah.'
     : level === 'siaga' ? 'Api dalam\njarak waspada.'
@@ -142,6 +149,7 @@ export default function MapScreen() {
             <Text style={ms.placeText} numberOfLines={1}>{place.label.split(',')[0]}</Text>
           </View>
         </View>
+        {ujiMode ? <View style={[ms.ujiPill, ujiMode === 'bahaya' && ms.ujiPillBahaya]}><Feather name="alert-triangle" size={13} color={ujiMode === 'bahaya' ? '#B42318' : '#7A4A00'} /><Text style={[ms.ujiPillText, ujiMode === 'bahaya' && ms.ujiPillTextBahaya]}>{TEST_LEVEL_LABEL[ujiMode]}</Text></View> : null}
         <View style={ms.heroRow}>
           <View style={{ flex: 1 }}>
             <Text style={ms.headline}>{headline}</Text>
@@ -241,6 +249,10 @@ const ms = StyleSheet.create({
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   levelPill: { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(3,43,32,0.66)', borderRadius: 999, paddingHorizontal: 13, paddingVertical: 8 },
   levelText: { fontFamily: F, fontSize: 13, fontWeight: '700', color: '#fff' },
+  ujiPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFF3D6', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+  ujiPillBahaya: { backgroundColor: '#FEE4E2' },
+  ujiPillText: { fontFamily: F, fontSize: 11.5, fontWeight: '800', color: '#7A4A00' },
+  ujiPillTextBahaya: { color: '#B42318' },
   placePill: { maxWidth: '58%', flexDirection: 'row', gap: 6, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, shadowColor: '#052E22', shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
   placeDot: { width: 9, height: 9, borderRadius: 5 },
   placeText: { fontFamily: F, fontSize: 13, fontWeight: '700', color: C.ink },

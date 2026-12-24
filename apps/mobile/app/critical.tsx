@@ -9,6 +9,7 @@ const GREEN=C.green, DARK=C.ink;
 import InteractiveMap from '../src/InteractiveMap';
 import { loadSavedPlace, FALLBACK_PLACE, refreshPlaceName, type UserPlace } from '../src/location';
 import { isSimCritical, setSimCritical } from '../src/risk';
+import { setTestLevel, useTestLevel } from '../src/testLevel';
 
 // Critical adalah kejadian: api mendekat (<=3 km), notifikasi menyela,
 // satu aksi: rute ke titik aman. Dua tahap visual (keputusan 23 Des 2026):
@@ -18,7 +19,9 @@ export default function Critical() {
   const [stage, setStage] = useState<'alert' | 'route'>('alert');
   const [place, setPlace] = useState<UserPlace>(() => loadSavedPlace() ?? FALLBACK_PLACE);
   useEffect(() => { refreshPlaceName(place).then(setPlace); }, []);
-  const sim = isSimCritical();
+  const ujiMode = useTestLevel();
+  const sim = ujiMode != null || isSimCritical();
+  const siagaUji = ujiMode === 'siaga';
   // Titik aman contoh relatif lokasimu sampai data asli dari backend.
   const safe = { lat: place.lat + 0.0074, lon: place.lon + 0.0077 };
   const fire = { lat: place.lat - 0.015, lon: place.lon + 0.016 };
@@ -72,7 +75,7 @@ export default function Critical() {
           <MaterialCommunityIcons name="fire" size={20} color="#B3261E" />
           <Text style={st.routeBarText}>Titik aman {routeInfo}</Text>
         </View>
-        {sim ? <View style={st.simChip}><Text style={st.simChipText}>MODE UJI · SIMULASI</Text></View> : null}
+        {sim ? <View style={st.simChip}><Text style={st.simChipText}>{siagaUji ? 'MODE UJI SIAGA · SIMULASI' : 'MODE UJI BAHAYA · SIMULASI'}</Text></View> : null}
         <Pressable style={st.backChip} onPress={() => setStage('alert')}>
           <Feather name="chevron-left" size={18} color={DARK} /><Text style={st.shareText}>Kembali</Text>
         </Pressable>
@@ -80,7 +83,7 @@ export default function Critical() {
           <Pressable style={st.shareBtn} onPress={share}>
             <Feather name="share-2" size={18} color={DARK} /><Text style={st.shareText}>Bagikan lokasi</Text>
           </Pressable>
-          <Pressable style={st.doneBtn} onPress={() => { if (sim) setSimCritical(false); router.push('/(tabs)/home' as any); }}>
+          <Pressable style={st.doneBtn} onPress={() => { if (sim) { setSimCritical(false); setTestLevel(null); } router.push('/(tabs)/home' as any); }}>
             <Text style={st.doneText}>Saya sudah aman</Text>
           </Pressable>
         </View>
@@ -90,7 +93,7 @@ export default function Critical() {
 
   return (
     <View style={st.page}>
-      <LinearGradient colors={['#7A1E16', '#C22E24', '#F4F3ED'] as any} locations={[0, 0.62, 1]}
+      <LinearGradient colors={(siagaUji ? ['#7A4A00', '#FFB800', '#F4F3ED'] : ['#7A1E16', '#C22E24', '#F4F3ED']) as any} locations={[0, 0.62, 1]}
         start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 1 }} style={st.hero}>
         <View style={st.heroTop}>
           <View style={st.brandPill}>
@@ -99,7 +102,7 @@ export default function Critical() {
           </View>
           <View style={st.pillRight}>
             <View style={st.critDot} />
-            <Text style={st.pillRightText}>{sim ? 'MODE UJI' : 'BAHAYA'}</Text>
+            <Text style={st.pillRightText}>{siagaUji ? 'MODE UJI SIAGA' : sim ? 'MODE UJI BAHAYA' : 'BAHAYA'}</Text>
             <Pressable onPress={() => router.back()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Tutup">
               <Feather name="chevron-down" size={18} color={C.ink} />
             </Pressable>
@@ -107,10 +110,10 @@ export default function Critical() {
         </View>
         <View style={st.heroRow}>
           <View style={{ flex: 1 }}>
-            <Text style={st.headline}>Api 2,4 km{String.fromCharCode(10)}dari lokasimu.</Text>
-            <View style={st.subPill}><Text style={st.sub}>{place.name}. Bergerak ke titik aman sekarang, jauhi arah asap.{sim ? ' Ini simulasi mode uji.' : ''}</Text></View>
+            <Text style={st.headline}>{siagaUji ? 'Api dalam jarak' + String.fromCharCode(10) + 'waspada.' : 'Api 2,4 km' + String.fromCharCode(10) + 'dari lokasimu.'}</Text>
+            <View style={st.subPill}><Text style={st.sub}>{siagaUji ? `${place.name}. Siapkan tas, pantau asap, dan bersiap bergerak. Ini simulasi mode uji.` : `${place.name}. Bergerak ke titik aman sekarang, jauhi arah asap.${sim ? ' Ini simulasi mode uji.' : ''}`}</Text></View>
           </View>
-          <Image source={require('../assets/rimba-semi3d-bahaya.png')} style={st.maskot} resizeMode="contain"
+          <Image source={siagaUji ? require('../assets/rimba-semi3d-siaga.png') : require('../assets/rimba-semi3d-bahaya.png')} style={st.maskot} resizeMode="contain"
             accessibilityLabel="Rimba melarang mendekati api" />
         </View>
         <View pointerEvents="none" style={{ position: 'absolute', left: -24, top: -24, opacity: 0.12 }}>
