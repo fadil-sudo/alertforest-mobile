@@ -43,7 +43,7 @@ export async function computeRisk(place: UserPlace): Promise<RiskResult> {
   }
   // ML service lokal dulu; host mengikuti alamat Expo agar HP bisa menjangkau laptop.
   const host = Constants.expoConfig?.hostUri?.split(':')[0] ?? 'localhost';
-  const mlPromise = fetch(`http://${host}:8000/predict/risk`, {
+  const mlPromise = fetch('https://fadilahnuryasin-alertforest-ml.hf.space/predict/risk', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ lat: place.lat, lon: place.lon }),
   }).then(async (r) => (r.ok ? r.json() : null)).catch(() => null);

@@ -3,7 +3,8 @@ title: AlertForest ML Service
 emoji: 🌲
 colorFrom: green
 colorTo: red
-sdk: docker
+sdk: gradio
+sdk_version: 5.49.1
 app_port: 7860
 pinned: false
 ---
