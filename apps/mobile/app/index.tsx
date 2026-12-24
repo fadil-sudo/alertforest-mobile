@@ -25,6 +25,40 @@ function Hero({ pill, title, sub }: { pill: string; title: string; sub: string }
   );
 }
 
+
+function RadarPulse() {
+  const pulses = useRef([new Animated.Value(0), new Animated.Value(0), new Animated.Value(0)]).current;
+  useEffect(() => {
+    const anims = pulses.map((v, i) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.delay(i * 700),
+          Animated.timing(v, { toValue: 1, duration: 2100, useNativeDriver: true }),
+          Animated.timing(v, { toValue: 0, duration: 0, useNativeDriver: true }),
+        ]),
+      ),
+    );
+    anims.forEach((a) => a.start());
+    return () => anims.forEach((a) => a.stop());
+  }, [pulses]);
+  return (
+    <View style={s.radar} accessibilityLabel="Ilustrasi pemantauan lokasi">
+      <View style={[s.ring, s.ring1]} />
+      <View style={[s.ring, s.ring2]} />
+      <View style={[s.ring, s.ring3]} />
+      {pulses.map((v, i) => (
+        <Animated.View key={i} pointerEvents="none" style={[s.pulse, {
+          opacity: v.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.45, 0] }),
+          transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }) }],
+        }]} />
+      ))}
+      <View style={s.radarPin}>
+        <Feather name="map-pin" size={30} color="#FFFFFF" />
+      </View>
+    </View>
+  );
+}
+
 export default function EntryFlow() {
   const router = useRouter();
   const [step, setStep] = useState<Step>('splash');
@@ -115,33 +149,31 @@ export default function EntryFlow() {
   );
 
   if (step === 'permission') return (
-    <ScrollView style={st.page} contentContainerStyle={[st.content, s.content]} showsVerticalScrollIndicator={false}>
+    <View style={[st.page, s.permPage]}>
       <FadeIn delay={80}>
-        <Text style={s.locTitle}>Pantau risiko{'\n'}di sekitarmu</Text>
-        <Text style={s.locSub}>
-          Izinkan lokasi supaya AlertForest bisa menunjukkan risiko api dan kejadian terdekat di daerahmu.
-        </Text>
-        {/* Radar lingkaran konsentris mint, pin hijau tua di tengah */}
-        <View style={s.radar} accessibilityLabel="Ilustrasi pemantauan lokasi">
-          <View style={[s.ring, s.ring1]} />
-          <View style={[s.ring, s.ring2]} />
-          <View style={[s.ring, s.ring3]} />
-          <View style={s.radarPin}>
-            <Feather name="map-pin" size={30} color="#FFFFFF" />
-          </View>
+        <View style={s.permHead}>
+          <Text style={s.locTitle}>Pantau risiko{'\n'}di sekitarmu</Text>
+          <Text style={s.locSub}>
+            Izinkan lokasi supaya AlertForest bisa menunjukkan risiko api dan kejadian terdekat di daerahmu.
+          </Text>
         </View>
+      </FadeIn>
+      <View style={s.permRadarWrap}>
+        <RadarPulse />
+      </View>
+      <FadeIn delay={160}>
         <View style={{ gap: 12 }}>
           <BigBtn label={gpsBusy ? `Mendeteksi lokasi… ${gpsSecs} detik` : 'Pakai lokasi saya'} icon="navigation" onPress={useGps} />
           <BigBtn label="Pilih sendiri di peta" icon="map" tone="ghost" onPress={() => setStep('manual')} />
         </View>
         <View style={s.privacyRow}>
           <Feather name="shield" size={14} color={C.muted} />
-          <Text style={[st.small, { flex: 1 }]}>
+          <Text style={[st.small, s.privacyText]}>
             Lokasi hanya diambil saat kamu menekan tombol. Pilihan manualmu tidak akan ditimpa GPS.
           </Text>
         </View>
       </FadeIn>
-    </ScrollView>
+    </View>
   );
 
   if (step === 'error') return (
@@ -262,13 +294,18 @@ const s = StyleSheet.create({
   suggestName: { fontFamily: F, fontSize: 15, fontWeight: '800', color: C.ink },
   mapWrap: { height: 300, borderRadius: 24, overflow: 'hidden', borderWidth: 1, borderColor: C.line, marginTop: 14 },
   heroBand: { marginHorizontal: -20, paddingTop: 58, paddingHorizontal: 20, paddingBottom: 44, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, overflow: 'hidden' },
-  locTitle: { fontFamily: F, fontSize: 32, lineHeight: 39, fontWeight: '800', color: C.ink, letterSpacing: -0.5, textAlign: 'center', marginTop: 26 },
+  permPage: { flex: 1, paddingHorizontal: 20, paddingTop: 64, paddingBottom: 36, justifyContent: 'space-between' },
+  permHead: { gap: 4 },
+  permRadarWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 260 },
+  locTitle: { fontFamily: F, fontSize: 32, lineHeight: 39, fontWeight: '800', color: C.ink, letterSpacing: -0.5, textAlign: 'center' },
   locSub: { fontFamily: F, fontSize: 15, lineHeight: 23, color: C.muted, textAlign: 'center', marginTop: 12, paddingHorizontal: 8 },
-  radar: { width: 288, height: 288, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', marginVertical: 30 },
+  radar: { width: 288, height: 288, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
+  pulse: { position: 'absolute', width: 288, height: 288, borderRadius: 144, borderWidth: 2, borderColor: C.leaf, backgroundColor: 'rgba(21,128,61,0.10)' },
   ring: { position: 'absolute', borderRadius: 999, borderWidth: 1, borderColor: 'rgba(27,122,77,0.14)' },
   ring1: { width: 288, height: 288, backgroundColor: 'rgba(221,238,227,0.45)' },
   ring2: { width: 222, height: 222, backgroundColor: 'rgba(221,238,227,0.65)' },
   ring3: { width: 156, height: 156, backgroundColor: C.mint },
   radarPin: { width: 76, height: 76, borderRadius: 38, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center', shadowColor: C.deep, shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
-  privacyRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 7, marginTop: 16, paddingHorizontal: 4 },
+  privacyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: 16, paddingHorizontal: 12 },
+  privacyText: { textAlign: 'center' },
 });
