@@ -20,9 +20,27 @@ export default function Report() {
   useEffect(() => { refreshPlaceName(place).then(setPlace); }, []);
   const toggleTag = (t: string) => setTags((p) => (p.includes(t) ? p.filter((x) => x !== t) : [...p, t]));
 
-  const submit = () => {
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState('');
+  const submit = async () => {
+    setSending(true); setSendError('');
+    let serverId = '';
+    try {
+      const res = await fetch('https://jbreprhampqevtjcnyxg.supabase.co/functions/v1/reports', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: choice === 'hotspot' ? 'titik-api' : 'asap', lat: place.lat, lon: place.lon, description: desc || null, tags }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? 'gagal');
+      serverId = `#REP-${data.id}`;
+    } catch {
+      setSending(false);
+      setSendError('Laporan belum terkirim, periksa koneksimu lalu coba lagi.');
+      return;
+    }
+    setSending(false);
     const item: ReportItem = {
-      id: `#REP-${8842 + reports.length}`,
+      id: serverId,
       kind: choice === 'hotspot' ? 'Titik api' : 'Asap',
       place: `${place.name}, ${place.region}`,
       time: 'Baru saja',
@@ -102,10 +120,11 @@ export default function Report() {
           ))}
         </View>
 
-        <Pressable style={[st.primaryBtn, !choice && { opacity: 0.45 }]} disabled={!choice} onPress={submit}>
-          <Text style={st.primaryText}>Kirim laporan</Text>
+        <Pressable style={[st.primaryBtn, !choice && { opacity: 0.45 }]} disabled={!choice || sending} onPress={submit}>
+          <Text style={st.primaryText}>{sending ? 'Mengirim…' : 'Kirim laporan'}</Text>
         </Pressable>
         {!choice ? <Text style={st.hint}>Pilih Asap atau Titik api dulu.</Text> : null}
+        {sendError ? <Text style={[st.hint, { color: '#E52421' }]}>{sendError}</Text> : null}
         <Text style={st.note}>Jaga jarak minimal 150 meter dari api. Laporan masuk ke tim AlertForest untuk ditinjau.</Text>
       </ScrollView>
     );
