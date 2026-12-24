@@ -21,7 +21,7 @@ export default function Home() {
   const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
   const [why, setWhy] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [ujiSiaga, setUjiSiaga] = useState(false);
+  const [ujiMode, setUjiMode] = useState<null | 'siaga' | 'bahaya'>(null);
 
   useEffect(() => {
     let live = true;
@@ -35,7 +35,7 @@ export default function Home() {
 
   const levelAsli = alert?.level ?? (risk?.level === 'critical' ? 'critical' : risk?.level === 'moderate' ? 'siaga' : 'aman');
   // Mode uji hanya mengubah tampilan, data dan logika risiko tetap asli.
-  const level = ujiSiaga ? 'siaga' : levelAsli;
+  const level = ujiMode === 'bahaya' ? 'critical' : ujiMode === 'siaga' ? 'siaga' : levelAsli;
   const headline = state === 'loading' ? 'Memeriksa sekitarmu…'
     : level === 'critical' ? 'Api mendekat.\nBergerak sekarang.'
     : level === 'peringatan' ? 'Api cukup dekat.\nBersiaplah.'
@@ -61,11 +61,11 @@ export default function Home() {
           <View style={s.pill}><Feather name="map-pin" size={14} color={C.green} /><Text style={s.pillText}>{place.name}</Text></View>
           <View style={s.pill}><View style={[s.dot, { backgroundColor: level === 'aman' ? C.leaf : C.red }]} /><Text style={s.pillText}>{level === 'aman' ? 'Aman' : level === 'siaga' ? 'Waspada' : 'Bahaya'}</Text></View>
         </View>
-        {ujiSiaga ? <View style={s.ujiPill}><Feather name="alert-triangle" size={13} color="#7A4A00" /><Text style={s.ujiPillText}>MODE UJI SIAGA — bukan peringatan asli</Text></View> : null}
+        {ujiMode ? <View style={[s.ujiPill, ujiMode === 'bahaya' && s.ujiPillBahaya]}><Feather name="alert-triangle" size={13} color={ujiMode === 'bahaya' ? '#B42318' : '#7A4A00'} /><Text style={[s.ujiPillText, ujiMode === 'bahaya' && s.ujiPillTextBahaya]}>{ujiMode === 'bahaya' ? 'MODE UJI BAHAYA — bukan peringatan asli' : 'MODE UJI SIAGA — bukan peringatan asli'}</Text></View> : null}
         <View style={s.heroRow}>
           <View style={{ flex: 1 }}>
             <Text style={s.headline}>{headline}</Text>
-            {state === 'ok' ? <View style={s.subPill}><Text style={s.sub}>{ujiSiaga ? 'Mode uji: siapkan tas, pantau asap, dan jauhkan bahan mudah terbakar.' : (alert?.action ?? (risk?.nearestKm != null ? `Api terdekat ${km(risk.nearestKm)} km dari sini.` : 'Belum ada api terdeteksi di dekatmu.'))}</Text></View> : null}
+            {state === 'ok' ? <View style={s.subPill}><Text style={s.sub}>{ujiMode === 'bahaya' ? 'Mode uji: segera bergerak ke titik aman terdekat dan jauhi arah asap.' : ujiMode === 'siaga' ? 'Mode uji: siapkan tas, pantau asap, dan jauhkan bahan mudah terbakar.' : (alert?.action ?? (risk?.nearestKm != null ? `Api terdekat ${km(risk.nearestKm)} km dari sini.` : 'Belum ada api terdeteksi di dekatmu.'))}</Text></View> : null}
           </View>
           <Image source={maskot} style={s.maskot} resizeMode="contain"
             accessibilityLabel={level === 'aman' ? 'Rimba memberi jempol, daerah aman' : level === 'siaga' ? 'Rimba memegang papan peringatan' : 'Rimba melarang mendekati api'} />
@@ -97,11 +97,24 @@ export default function Home() {
           <FadeIn delay={160}><View style={{ gap: 10, paddingHorizontal: 20 }}>
             <BigBtn label="Lihat peta api" icon="map" onPress={() => router.push('/(tabs)/map' as any)} />
             <BigBtn label="Laporkan asap atau api" icon="camera" tone="ghost" onPress={() => router.push('/(tabs)/report' as any)} />
-            <Pressable accessibilityRole="button" accessibilityLabel={ujiSiaga ? 'Kembali ke data asli' : 'Mode uji Siaga'} onPress={() => setUjiSiaga((v) => !v)} style={s.ujiBtn}>
-              <Feather name={ujiSiaga ? 'rotate-ccw' : 'alert-triangle'} size={16} color="#7A4A00" />
-              <Text style={s.ujiBtnText}>{ujiSiaga ? 'Kembali ke data asli' : 'Mode uji Siaga'}</Text>
-            </Pressable>
-            {ujiSiaga ? <Text style={s.ujiNote}>Tampilan Siaga untuk dicoba. Angka api, asap, dan cuaca di atas tetap data asli daerahmu.</Text> : null}
+            {ujiMode ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Kembali ke data asli" onPress={() => setUjiMode(null)} style={s.ujiBtn}>
+                <Feather name="rotate-ccw" size={16} color="#7A4A00" />
+                <Text style={s.ujiBtnText}>Kembali ke data asli</Text>
+              </Pressable>
+            ) : (
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Mode uji Siaga" onPress={() => setUjiMode('siaga')} style={[s.ujiBtn, { flex: 1 }]}>
+                  <Feather name="alert-triangle" size={16} color="#7A4A00" />
+                  <Text style={s.ujiBtnText}>Mode uji Siaga</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="Mode uji Bahaya" onPress={() => setUjiMode('bahaya')} style={[s.ujiBtn, s.ujiBtnBahaya, { flex: 1 }]}>
+                  <Feather name="alert-octagon" size={16} color="#B42318" />
+                  <Text style={[s.ujiBtnText, s.ujiBtnTextBahaya]}>Mode uji Bahaya</Text>
+                </Pressable>
+              </View>
+            )}
+            {ujiMode ? <Text style={s.ujiNote}>Tampilan {ujiMode === 'bahaya' ? 'Bahaya' : 'Siaga'} untuk dicoba. Angka api, asap, dan cuaca di atas tetap data asli daerahmu.</Text> : null}
           </View></FadeIn>
         </>
       ) : null}
@@ -144,6 +157,10 @@ const s = StyleSheet.create({
   ujiPillText: { fontFamily: F, fontSize: 11.5, fontWeight: '800', color: '#7A4A00' },
   ujiBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: 44, borderRadius: 999, borderWidth: 1, borderColor: '#E8C97A', backgroundColor: '#FFF8E6' },
   ujiBtnText: { fontFamily: F, fontSize: 14, fontWeight: '700', color: '#7A4A00' },
+  ujiPillBahaya: { backgroundColor: '#FEE4E2' },
+  ujiPillTextBahaya: { color: '#B42318' },
+  ujiBtnBahaya: { borderColor: '#F0A8A0', backgroundColor: '#FFF1F0' },
+  ujiBtnTextBahaya: { color: '#B42318' },
   ujiNote: { fontFamily: F, fontSize: 13, lineHeight: 19, color: C.muted, textAlign: 'center' },
   small: { fontFamily: F, fontSize: 13, lineHeight: 19, color: C.muted },
 });
