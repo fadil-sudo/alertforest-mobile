@@ -4,7 +4,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import { GREEN, DARK } from '../src/ui';
+import { C, F, FadeIn } from '../src/elegan';
+const GREEN=C.green, DARK=C.ink;
 import InteractiveMap from '../src/InteractiveMap';
 import { loadSavedPlace, FALLBACK_PLACE, refreshPlaceName, type UserPlace } from '../src/location';
 import { isSimCritical, setSimCritical } from '../src/risk';
@@ -89,20 +90,32 @@ export default function Critical() {
 
   return (
     <View style={st.page}>
-      <LinearGradient colors={['#FDECEA', '#FBE3DC', '#F9E8D8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={st.card}>
-        <View style={st.cardTop}>
-          <Image source={require('../assets/logo.png')} style={st.logo} resizeMode="contain" />
-          <Text style={st.brand}>AlertForest</Text>
-          <Text style={st.now}>·  sekarang</Text>
-          <View style={{ flex: 1 }} />
-          <Pressable onPress={() => router.back()} hitSlop={10}><Feather name="chevron-down" size={20} color="#9CA3AF" /></Pressable>
+      <LinearGradient colors={['#7A1E16', '#C22E24', '#F4F3ED'] as any} locations={[0, 0.62, 1]}
+        start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 1 }} style={st.hero}>
+        <View style={st.heroTop}>
+          <View style={st.brandPill}>
+            <Image source={require('../assets/logo.png')} style={st.logo} resizeMode="contain" />
+            <Text style={st.brand}>AlertForest</Text>
+          </View>
+          <View style={st.pillRight}>
+            <View style={st.critDot} />
+            <Text style={st.pillRightText}>{sim ? 'MODE UJI' : 'BAHAYA'}</Text>
+            <Pressable onPress={() => router.back()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Tutup">
+              <Feather name="chevron-down" size={18} color={C.ink} />
+            </Pressable>
+          </View>
         </View>
-        <Text style={st.title}>Api 2,4 km dari lokasimu</Text>
-        <Text style={st.body}>
-          {place.name}. Bergerak ke titik aman terdekat sekarang, jauhi arah asap.
-          {sim ? ' Mode uji, simulasi di bawah 3 km.' : ''}
-        </Text>
-        <View style={st.critBadge}><View style={st.critDot} /><Text style={st.critText}>CRITICAL</Text></View>
+        <View style={st.heroRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={st.headline}>Api 2,4 km{String.fromCharCode(10)}dari lokasimu.</Text>
+            <View style={st.subPill}><Text style={st.sub}>{place.name}. Bergerak ke titik aman sekarang, jauhi arah asap.{sim ? ' Ini simulasi mode uji.' : ''}</Text></View>
+          </View>
+          <Image source={require('../assets/rimba-bahaya.png')} style={st.maskot} resizeMode="contain"
+            accessibilityLabel="Rimba melarang mendekati api" />
+        </View>
+        <View pointerEvents="none" style={{ position: 'absolute', left: -24, top: -24, opacity: 0.12 }}>
+          <MaterialCommunityIcons name="leaf" size={150} color="#FFFFFF" />
+        </View>
       </LinearGradient>
       <View style={st.map}>
         <InteractiveMap center={{ lat: place.lat + 0.0037, lon: place.lon + 0.0038 }} zoom={14} mode="2d"
@@ -113,26 +126,40 @@ export default function Critical() {
           ]}
           style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
       </View>
+      <FadeIn delay={80}>
       <View style={st.bottom}>
-        <Pressable style={st.startBtn} onPress={() => setStage('route')}>
+        <Pressable style={st.startBtn} onPress={() => setStage('route')} accessibilityRole="button" accessibilityLabel="Mulai rute ke titik aman">
           <Feather name="navigation" size={20} color="#fff" />
           <Text style={st.startText}>Mulai rute ke titik aman</Text>
         </Pressable>
-        <Pressable style={st.shareRow} onPress={testNotif}>
+        <Text style={st.routeNote}>Titik aman contoh · {routeInfo}</Text>
+        <Pressable style={st.shareRow} onPress={testNotif} accessibilityRole="button" accessibilityLabel="Uji notifikasi layar kunci">
           <Feather name="bell" size={16} color={DARK} />
-          <Text style={st.shareText}>Uji notifikasi layar kunci (5 detik, kunci HP-mu)</Text>
+          <Text style={st.shareText}>Uji notifikasi layar kunci (5 detik)</Text>
         </Pressable>
-        <Pressable style={st.shareRow} onPress={share}>
+        <Pressable style={st.shareRow} onPress={share} accessibilityRole="button" accessibilityLabel="Bagikan lokasi ke keluarga">
           <Feather name="share-2" size={16} color={DARK} />
           <Text style={st.shareText}>Bagikan lokasi ke keluarga</Text>
         </Pressable>
       </View>
+      </FadeIn>
     </View>
   );
 }
 
 const st = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#F4F3ED' },
+  hero: { paddingTop: 58, paddingHorizontal: 20, paddingBottom: 34, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, gap: 16, overflow: 'hidden' },
+  heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+  brandPill: { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+  pillRight: { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+  pillRightText: { fontFamily: F, fontSize: 12, fontWeight: '800', letterSpacing: 0.8, color: '#B3261E' },
+  heroRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
+  maskot: { width: 118, height: 124, marginRight: -10, marginBottom: -28 },
+  headline: { fontFamily: F, fontSize: 34, lineHeight: 40, fontWeight: '800', color: '#fff', letterSpacing: -0.5, textShadowColor: 'rgba(60,10,5,0.5)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
+  subPill: { alignSelf: 'flex-start', backgroundColor: 'rgba(60,10,5,0.62)', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 9, marginTop: 10 },
+  sub: { fontFamily: F, fontSize: 14.5, lineHeight: 21, fontWeight: '600', color: '#fff' },
+  routeNote: { fontFamily: F, fontSize: 13, color: C.muted, textAlign: 'center' },
   full: { flex: 1, backgroundColor: '#E7F3EC' },
   card: { marginHorizontal: 16, marginTop: 52, borderRadius: 24, paddingHorizontal: 20, paddingVertical: 18, gap: 8, shadowColor: '#B3261E', shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 4 },
   logo: { width: 26, height: 26 },
