@@ -162,6 +162,7 @@ export default function EntryFlow() {
         opacity: exitUp.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
         transform: [{ translateY: exitUp.interpolate({ inputRange: [0, 1], outputRange: [0, -90] }) }],
       }]}>
+        <Image source={require('../assets/pita-splash.png')} resizeMode="cover" style={{position:'absolute',top:120,left:-80,width:560,height:220,opacity:0.35}} />
         {leaf(0, s.splashLeafA, ['-8deg', '6deg'], 0.95)}
         {leaf(1, s.splashLeafB, ['14deg', '-4deg'], 0.85)}
         {leaf(2, s.splashLeafC, ['-18deg', '-2deg'], 0.75)}
