@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Feather } from '@expo/vector-icons';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 
 import { ForestMascot, SuasanaMaskot } from '../../src/components/ForestMascot';
 import { BarSederhana, Kartu, TombolTenang } from '../../src/design/ElegantCard';
@@ -93,11 +93,14 @@ export default function PrediksiScreen() {
         start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 1 }}
         style={s.hero}
       >
+        <View pointerEvents="none" style={{ position: 'absolute', left: -24, top: -24, opacity: 0.12 }}>
+          <MaterialCommunityIcons name="leaf" size={150} color="#FFFFFF" />
+        </View>
         <View style={s.pill}><Feather name="map-pin" size={14} color={warna.rimba} /><Text style={s.pillTeks}>{tempat.name}</Text></View>
         <View style={s.heroBaris}>
           <View style={s.heroTeks}>
             <Text style={s.sapa}>{sapaan(memuat ? null : keadaan)}</Text>
-            <Text style={s.heroKecil}>{memuat ? 'Sebentar, Rimba memeriksa sekitar.' : 'Membantu bersiap, bukan pengganti petugas.'}</Text>
+            <View style={s.subPill}><Text style={s.heroKecil}>{memuat ? 'Sebentar, Rimba memeriksa sekitar.' : 'Membantu bersiap, bukan pengganti petugas.'}</Text></View>
           </View>
           <ForestMascot ukuran={118} suasana={suasana} bernapas />
         </View>
@@ -222,7 +225,8 @@ const s = StyleSheet.create({
   heroTeks: { flex: 1, gap: 8 },
   tempat: { fontFamily: huruf.keluarga, ...huruf.kecil, color: warna.daunMuda },
   sapa: { fontFamily: huruf.keluarga, fontSize: 25, lineHeight: 32, fontWeight: '800', color: warna.putih, letterSpacing: -0.3 },
-  heroKecil: { fontFamily: huruf.keluarga, fontSize: 13, lineHeight: 19, color: '#D7EADF' },
+  subPill: { alignSelf: 'flex-start', backgroundColor: 'rgba(3,43,32,0.66)', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 9, marginTop: 10 },
+  heroKecil: { color: '#fff', fontFamily: huruf.keluarga, fontSize: 13, lineHeight: 19, color: '#D7EADF' },
   judulKartu: { fontFamily: huruf.keluarga, ...huruf.judul, color: warna.tinta },
   badan: { fontFamily: huruf.keluarga, ...huruf.badan, color: '#405047' },
   memuat: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
