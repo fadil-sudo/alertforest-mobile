@@ -85,7 +85,7 @@ export default function MapScreen() {
     dashed: false,
   }] : [];
   const smokeLabel = smoke
-    ? `${ARROWS[smoke.wind.toward] ?? '→'} Asap ke ${smoke.wind.toward}`
+    ? `🧭 Asap ke ${smoke.wind.toward}`
     : null;
   const status = state === 'loading' ? 'Mencari titik api…'
     : state === 'error' ? 'Data belum bisa dimuat.'
