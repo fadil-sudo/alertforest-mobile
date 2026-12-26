@@ -175,9 +175,6 @@ export default function EntryFlow() {
         </Animated.View>
         <Animated.Text style={[s.splashName, rise(nameIn, 26)]}>AlertForest</Animated.Text>
         <Animated.Text style={[s.sub, rise(tagIn, 22)]}>Tahu risikonya. Siap lebih awal.</Animated.Text>
-        <Animated.Image source={require('../assets/rimba-semi3d-aman.png')} resizeMode="contain"
-          accessibilityLabel="Rimba, maskot AlertForest"
-          style={[s.splashRimba, rise(rimbaIn, 90)]} />
       </Animated.View>
     </LinearGradient>
     );
