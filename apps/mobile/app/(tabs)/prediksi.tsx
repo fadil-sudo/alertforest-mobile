@@ -219,7 +219,7 @@ const s = StyleSheet.create({
     marginHorizontal: -20, paddingTop: 58, paddingHorizontal: 20, paddingBottom: 64,
     borderBottomLeftRadius: 36, borderBottomRightRadius: 36, gap: 22, overflow: 'hidden',
   },
-  pill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, shadowColor: '#052E22', shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
+  pill: { alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, shadowColor: '#052E22', shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
   pillTeks: { fontFamily: huruf.keluarga, fontSize: 13, fontWeight: '700', color: warna.tinta },
   heroBaris: { flexDirection: 'row', alignItems: 'center', gap: ruang.s },
   heroTeks: { flex: 1, gap: 8 },
