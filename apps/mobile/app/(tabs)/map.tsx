@@ -114,10 +114,7 @@ export default function MapScreen() {
         variant="mono3d" mode={is3d ? '3d-nav' : '2d'}
         center={{ lat: place.lat, lon: place.lon }} zoom={is3d ? 14.5 : 11}
         userLocation={{ lat: place.lat, lon: place.lon }} polygons={[...smokeWedge, ...polygons]}
-        markers={[
-          ...(smokeTip && smokeLabel
-            ? [{ id: 'smoke-direction-label', lat: smokeTip.lat, lon: smokeTip.lon, kind: 'smoke' as const, label: smokeLabel }]
-            : []),
+        markers={[,
           ...fires.map((h) => ({ id: String(h.id), lat: h.lat, lon: h.lon, kind: 'fire' as const, label: `${km(h.distanceKm)} km` })),
         ]}
         onMarkerPress={(id) => setPicked(fires.find((h) => String(h.id) === id) ?? null)}
