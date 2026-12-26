@@ -294,7 +294,7 @@ const ms = StyleSheet.create({
   sub: { fontFamily: F, fontSize: 14, lineHeight: 20, fontWeight: '600', color: '#fff' },
   maskot: { width: 96, height: 104, marginRight: -8, marginBottom: -14 },
   compassWrap: { position: 'absolute', top: 252, left: 16, alignItems: 'center', gap: 6 },
-  compass: { width: 76, height: 76, borderRadius: 38, borderWidth: 2, borderColor: 'rgba(143,230,63,0.85)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', shadowColor: '#052E22', shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  compass: { width: 56, height: 56, borderRadius: 28, borderWidth: 2, borderColor: 'rgba(143,230,63,0.85)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', shadowColor: '#052E22', shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   compassLeaf: { position: 'absolute', left: -14, top: -14, opacity: 0.10 },
   cardinal: { position: 'absolute', fontFamily: F, fontSize: 10, fontWeight: '800', color: 'rgba(255,255,255,0.85)' },
   cardinalU: { top: 5, left: 0, right: 0, textAlign: 'center', color: LIME },
