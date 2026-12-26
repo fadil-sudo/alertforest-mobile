@@ -2,8 +2,8 @@
 // hutan daun tekstur kiri + pill lokasi kanan, Rimba semi-3D sesuai jarak
 // api, panel bawah kartu krem radius besar. Data asli FIRMS + smoke,
 // logika data tidak diubah.
-import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import InteractiveMap from '../../src/InteractiveMap';
@@ -15,10 +15,6 @@ import { C, F, FadeIn } from '../../src/elegan';
 
 const FN = 'https://jbreprhampqevtjcnyxg.supabase.co/functions/v1';
 const DIRS = ['Utara', 'Timur Laut', 'Timur', 'Tenggara', 'Selatan', 'Barat Daya', 'Barat', 'Barat Laut'];
-const ARROWS: Record<string, string> = {
-  Utara: '↑', 'Timur Laut': '↗', Timur: '→', Tenggara: '↘',
-  Selatan: '↓', 'Barat Daya': '↙', Barat: '←', 'Barat Laut': '↖',
-};
 // Panah asap hanya penunjuk arah di sekitar pengguna, bukan garis jarak
 // sebenarnya. Tanpa batas ini, sebaran 6 jam pada angin 10 km/jam menjadi
 // garis 60 km yang keluar layar dan terbaca seperti rute perjalanan.
@@ -85,7 +81,7 @@ export default function MapScreen() {
     dashed: false,
   }] : [];
   const smokeLabel = smoke
-    ? `🧭 Asap ke ${smoke.wind.toward}`
+    ? `Asap ke ${smoke.wind.toward}`
     : null;
   const status = state === 'loading' ? 'Mencari titik api…'
     : state === 'error' ? 'Data belum bisa dimuat.'
@@ -152,6 +148,10 @@ export default function MapScreen() {
         </View>
       </LinearGradient>
 
+      {smokeTip && smoke ? (
+        <SmokeCompass bearing={smokeBearing} toward={smoke.wind.toward} />
+      ) : null}
+
       <View style={ms.sideBtns}>
         <CircleBtn icon="crosshair" label="Kembali ke lokasiku" onPress={() => setRecenter((x) => x + 1)} />
         <CircleBtn icon={is3d ? 'box' : 'square'} label={is3d ? 'Peta datar' : 'Peta 3D'} active={is3d} onPress={() => setIs3d((v) => !v)} />
@@ -184,7 +184,7 @@ export default function MapScreen() {
           ) : (
             <Text style={ms.note}>
               {smoke
-                ? 'Panah = arah asap tertiup angin, bukan rute jalan.'
+                ? 'Kompas dan gradasi oranye = arah asap tertiup angin, bukan rute jalan.'
                 : 'Titik api dari satelit NASA, bisa terlambat 3 jam.'}
             </Text>
           )}
@@ -195,6 +195,50 @@ export default function MapScreen() {
           ) : null}
         </View>
       </FadeIn>
+    </View>
+  );
+}
+
+// Kompas asap terpisah dari chip label di ujung gradasi. Jarum oranye
+// menunjuk bearing asap yang sama dengan kerucut/partikel (wind.towardDeg:
+// 0=Utara, 45=Timur Laut, 90=Timur, 135=Tenggara, dst), bukan arah hiasan.
+// Huruf U/T/S/B tetap diam sebagai acuan mata angin; hanya jarum berputar.
+function SmokeCompass({ bearing, toward }: { bearing: number; toward: string }) {
+  const rot = useRef(new Animated.Value(bearing)).current;
+  const shown = useRef(bearing);
+  useEffect(() => {
+    // Putar lewat jalur terpendek (mis. 315 -> 0 cukup +45, bukan -315).
+    const delta = ((bearing - shown.current + 540) % 360) - 180;
+    const target = shown.current + delta;
+    shown.current = target;
+    Animated.spring(rot, {
+      toValue: target, useNativeDriver: true, speed: 10, bounciness: 6,
+    }).start();
+  }, [bearing, rot]);
+  const rotate = rot.interpolate({
+    inputRange: [0, 360], outputRange: ['0deg', '360deg'],
+  });
+  return (
+    <View style={ms.compassWrap}
+      accessibilityLabel={`Kompas asap, asap bergerak ke ${toward}`}>
+      <LinearGradient colors={['#064E3B', '#04382A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+        style={ms.compass}>
+        <View pointerEvents="none" style={ms.compassLeaf}>
+          <MaterialCommunityIcons name="leaf" size={54} color="#FFFFFF" />
+        </View>
+        <Text style={[ms.cardinal, ms.cardinalU]}>U</Text>
+        <Text style={[ms.cardinal, ms.cardinalT]}>T</Text>
+        <Text style={[ms.cardinal, ms.cardinalS]}>S</Text>
+        <Text style={[ms.cardinal, ms.cardinalB]}>B</Text>
+        <Animated.View style={[ms.needle, { transform: [{ rotate }] }]}>
+          <View style={ms.needleHead} />
+          <View style={ms.needleTail} />
+        </Animated.View>
+        <View style={ms.compassHub} />
+      </LinearGradient>
+      <View style={ms.compassCaption}>
+        <Text style={ms.compassCaptionText} numberOfLines={1}>{toward}</Text>
+      </View>
     </View>
   );
 }
@@ -249,6 +293,20 @@ const ms = StyleSheet.create({
   subPill: { alignSelf: 'flex-start', backgroundColor: 'rgba(3,43,32,0.66)', borderRadius: 16, paddingHorizontal: 13, paddingVertical: 8, marginTop: 9 },
   sub: { fontFamily: F, fontSize: 14, lineHeight: 20, fontWeight: '600', color: '#fff' },
   maskot: { width: 96, height: 104, marginRight: -8, marginBottom: -14 },
+  compassWrap: { position: 'absolute', top: 252, left: 16, alignItems: 'center', gap: 6 },
+  compass: { width: 76, height: 76, borderRadius: 38, borderWidth: 2, borderColor: 'rgba(143,230,63,0.85)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', shadowColor: '#052E22', shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  compassLeaf: { position: 'absolute', left: -14, top: -14, opacity: 0.10 },
+  cardinal: { position: 'absolute', fontFamily: F, fontSize: 10, fontWeight: '800', color: 'rgba(255,255,255,0.85)' },
+  cardinalU: { top: 5, left: 0, right: 0, textAlign: 'center', color: LIME },
+  cardinalT: { right: 7, top: 31 },
+  cardinalS: { bottom: 5, left: 0, right: 0, textAlign: 'center' },
+  cardinalB: { left: 7, top: 31 },
+  needle: { width: 14, height: 52, alignItems: 'center', justifyContent: 'center' },
+  needleHead: { width: 0, height: 0, borderLeftWidth: 7, borderRightWidth: 7, borderBottomWidth: 26, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: '#F97316' },
+  needleTail: { width: 0, height: 0, borderLeftWidth: 7, borderRightWidth: 7, borderTopWidth: 26, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: 'rgba(221,238,227,0.9)' },
+  compassHub: { position: 'absolute', width: 12, height: 12, borderRadius: 6, backgroundColor: LIME, borderWidth: 2, borderColor: '#04382A' },
+  compassCaption: { backgroundColor: 'rgba(255,255,255,0.94)', borderWidth: 1, borderColor: 'rgba(21,128,61,0.35)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, shadowColor: '#052E22', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  compassCaptionText: { fontFamily: F, fontSize: 11, fontWeight: '700', color: C.green },
   sideBtns: { position: 'absolute', top: 252, right: 16, gap: 12 },
   circle: { width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.96)', alignItems: 'center', justifyContent: 'center', shadowColor: '#052E22', shadowOpacity: 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
   circleActive: { backgroundColor: C.green },
