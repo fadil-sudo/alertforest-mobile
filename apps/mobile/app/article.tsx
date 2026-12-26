@@ -71,7 +71,7 @@ const as = StyleSheet.create({
   headline: { fontFamily: F, fontSize: 34, lineHeight: 40, fontWeight: '800', color: '#fff', letterSpacing: -0.5, marginTop: 10, textShadowColor: 'rgba(3,43,32,0.45)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
   subPill: { alignSelf: 'flex-start', backgroundColor: 'rgba(3,43,32,0.66)', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6 },
   sub: { fontFamily: F, fontSize: 14.5, lineHeight: 21, fontWeight: '600', color: '#fff' },
-  mascot: { position: 'absolute', right: 6, bottom: 0, width: 128, height: 150 },
+  mascot: { position: 'absolute', right: 6, bottom: 0, width: 170, height: 200 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   num: { fontFamily: F, fontSize: 20, fontWeight: '800', color: C.leaf },
   title: { fontFamily: F, fontSize: 17, fontWeight: '800', color: C.ink, lineHeight: 23 },
