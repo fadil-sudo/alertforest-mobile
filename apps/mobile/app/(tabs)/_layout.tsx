@@ -49,7 +49,7 @@ const st = StyleSheet.create({
   bar: {
     flexDirection: 'row', backgroundColor: warna.kertas,
     borderTopWidth: 1, borderTopColor: '#E3E6E0',
-    paddingTop: 8, paddingBottom: 12,
+    paddingTop: 8, paddingBottom: 18,
   },
   tab: { flex: 1, minHeight: 50, alignItems: 'center', justifyContent: 'flex-end', gap: 3 },
   label: { fontFamily: huruf.keluarga, fontSize: 12, fontWeight: '600' },
