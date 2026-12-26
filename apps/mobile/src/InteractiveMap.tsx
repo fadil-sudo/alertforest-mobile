@@ -152,14 +152,14 @@ export default function InteractiveMap({
           id: 'af-radius-fill',
           type: 'fill',
           source: 'af-radius',
-          paint: { 'fill-color': '#E52421', 'fill-opacity': 0.08 },
+          paint: { 'fill-color': '#15803D', 'fill-opacity': 0.10 },
         });
       if (!map.getLayer('af-radius-line'))
         map.addLayer({
           id: 'af-radius-line',
           type: 'line',
           source: 'af-radius',
-          paint: { 'line-color': '#E52421', 'line-width': 2, 'line-dasharray': [3, 2] },
+          paint: { 'line-color': '#15803D', 'line-width': 3, 'line-opacity': 0.9 },
         });
     }
     if (route && route.length > 1) {
@@ -288,8 +288,8 @@ export default function InteractiveMap({
         ${is3d ? `map.addSource('dem',{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15});map.setTerrain({source:'dem',exaggeration:1.4});try{const vt=Object.keys(map.getStyle().sources||{}).find(k=>map.getStyle().sources[k].type==='vector');if(vt)map.addLayer({id:'b3d',type:'fill-extrusion',source:vt,'source-layer':'building',minzoom:13,paint:{'fill-extrusion-color':'#BCBCB7','fill-extrusion-height':['coalesce',['get','render_height'],12],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':0.95}});}catch(e){}` : ''}
         ${radiusKm ? `const pts=[];for(let i=0;i<=64;i++){const a=i/64*2*Math.PI;pts.push([${center.lon}+(${radiusKm}/(111.32*Math.cos(${center.lat}*Math.PI/180)))*Math.cos(a),${center.lat}+(${radiusKm}/110.57)*Math.sin(a)]);}
         map.addSource('r',{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[pts]}}});
-        map.addLayer({id:'rf',type:'fill',source:'r',paint:{'fill-color':'#E52421','fill-opacity':0.08}});
-        map.addLayer({id:'rl',type:'line',source:'r',paint:{'line-color':'#E52421','line-width':2,'line-dasharray':[3,2]}});` : ''}
+        map.addLayer({id:'rf',type:'fill',source:'r',paint:{'fill-color':'#15803D','fill-opacity':0.10}});
+        map.addLayer({id:'rl',type:'line',source:'r',paint:{'line-color':'#15803D','line-width':3,'line-opacity':0.9}});` : ''}
         ${polygons.map((poly) => `map.addSource('p-${poly.id}',{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[${JSON.stringify(poly.coordinates)}]}}});map.addLayer({id:'pf-${poly.id}',type:'fill',source:'p-${poly.id}',paint:{'fill-color':'${poly.color}','fill-opacity':${poly.opacity ?? 0.16}}});map.addLayer({id:'pl-${poly.id}',type:'line',source:'p-${poly.id}',paint:{'line-color':'${poly.color}','line-width':2${poly.dashed ? ",'line-dasharray':[3,2]" : ''}}});`).join(' ')}
         ${route && route.length > 1 ? `map.addSource('rt',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:${JSON.stringify(route.map((p) => [p.lon, p.lat]))}}}});
         map.addLayer({id:'rtc',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'${mono ? 'rgba(17,17,17,.55)' : '#fff'}','line-width':${mono ? 8 : 9}}});
