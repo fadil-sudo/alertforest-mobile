@@ -34,7 +34,7 @@ export function MascotTabButton({
       <Animated.View style={{ transform: [{ scale: skala }], alignItems: 'center' }}>
         <View style={[s.lingkaran, bayangan.melayang, aktif && s.lingkaranAktif]}>
           <Image
-            source={aktif ? require('../../assets/rimba.gif') : require('../../assets/rimba.png')}
+            source={require('../../assets/rimba.png')}
             style={s.gambar}
             resizeMode="cover"
             accessibilityLabel="Rimba, maskot AlertForest"
