@@ -57,7 +57,7 @@ export default function MapScreen() {
   const zones = buildHazardZones(fires, wind);
   const polygons = zones.flatMap((z: any, i: number) => [
     { id: `core-${i}`, coordinates: z.core, color: '#C22E24', opacity: 0.18 },
-    ...(z.cone ? [{ id: `cone-${i}`, coordinates: z.cone, color: '#E07B24', opacity: 0.12, dashed: true }] : []),
+    ...(z.cone ? [{ id: `cone-${i}`, coordinates: z.cone, color: '#E07B24', opacity: 0.12, dashed: false }] : []),
   ]);
   const nearest = fires[0];
   // Arah asap digambar sebagai panah pendek + kerucut transparan di sekitar
@@ -82,7 +82,7 @@ export default function MapScreen() {
     ],
     color: '#E07B24',
     opacity: 0.07,
-    dashed: true,
+    dashed: false,
   }] : [];
   const smokeLabel = smoke
     ? `${ARROWS[smoke.wind.toward] ?? '→'} Asap ke ${smoke.wind.toward}`
