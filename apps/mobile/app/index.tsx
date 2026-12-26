@@ -2,7 +2,7 @@
 // (progres atas, judul tengah, manfaat ringkas, Mulai bawah), lokasi radar.
 // Bahasa Indonesia awam. GPS hanya dari tombol.
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Image, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Animated, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -72,11 +72,6 @@ export default function EntryFlow() {
   const scale = useRef(new Animated.Value(0.9)).current;
   const nameIn = useRef(new Animated.Value(0)).current;
   const tagIn = useRef(new Animated.Value(0)).current;
-  const sway = useRef(new Animated.Value(0)).current;
-  const dragY = useRef(new Animated.Value(0)).current;
-  const press = useRef(new Animated.Value(1)).current;
-  const splashDone = useRef(false);
-  const { height: winH } = useWindowDimensions();
 
   useEffect(() => {
     if (query.trim().length < 2) { setSuggestions([]); return; }
@@ -85,67 +80,21 @@ export default function EntryFlow() {
     return () => clearTimeout(t);
   }, [query]);
 
-  // Keluar dari splash: panel krem naik menutup layar, lalu onboarding
-  // (yang latarnya krem/mint) muncul dari balik panel yang sama.
-  const leaveSplash = useRef(() => {});
-  leaveSplash.current = () => {
-    if (splashDone.current) return;
-    splashDone.current = true;
-    Animated.timing(dragY, {
-      toValue: -(winH - 118), duration: 460, easing: Easing.out(Easing.cubic), useNativeDriver: true,
-    }).start(({ finished }) => { if (finished) setStep('onboarding'); });
-  };
-
+  // Splash semula: gradasi hijau, logo di tengah, nama dan tagline di
+  // bawahnya. Muncul lembut lalu lanjut sendiri ke onboarding.
   useEffect(() => {
     if (step !== 'splash') return;
-    // Splash unslop: bidang hijau pekat rata, tanpa halo/gradasi dekorasi.
-    // Logo jatuh berayun seperti daun lalu diam; wordmark editorial di
-    // kiri-bawah; panel krem di dasar layar bisa digeser naik oleh jari
-    // (logo dan teks bergerak paralaks) atau naik sendiri setelah jeda.
-    let cancelled = false;
-    let auto: ReturnType<typeof setTimeout> | undefined;
-    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
-      if (cancelled) return;
-      if (reduce) {
-        fade.setValue(1); scale.setValue(1); nameIn.setValue(1); tagIn.setValue(1);
-        auto = setTimeout(() => leaveSplash.current(), 1400);
-        return;
-      }
-      Animated.parallel([
-        Animated.timing(fade, { toValue: 1, duration: 420, useNativeDriver: true }),
-        Animated.spring(scale, { toValue: 1, speed: 8, bounciness: 5, useNativeDriver: true }),
-        Animated.sequence([
-          Animated.timing(sway, { toValue: 1, duration: 520, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-          Animated.timing(sway, { toValue: -0.55, duration: 460, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-          Animated.timing(sway, { toValue: 0.25, duration: 380, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-          Animated.timing(sway, { toValue: 0, duration: 320, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-        ]),
-        Animated.sequence([Animated.delay(300),
-          Animated.spring(nameIn, { toValue: 1, speed: 11, bounciness: 2, useNativeDriver: true })]),
-        Animated.sequence([Animated.delay(460),
-          Animated.spring(tagIn, { toValue: 1, speed: 11, bounciness: 2, useNativeDriver: true })]),
-      ]).start();
-      auto = setTimeout(() => leaveSplash.current(), 3100);
-    });
-    return () => { cancelled = true; if (auto) clearTimeout(auto); };
-  }, [step, fade, scale, nameIn, tagIn, sway, dragY, winH]);
-
-  // Geser ke atas untuk masuk: panel mengikuti jari, lepas di atas ambang
-  // atau dengan hentakan naik untuk melanjutkan, selain itu memantul balik.
-  const splashPan = useRef(PanResponder.create({
-    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 6 && Math.abs(g.dy) > Math.abs(g.dx),
-    onPanResponderMove: (_, g) => {
-      if (!splashDone.current) dragY.setValue(Math.max(-(winH - 118), Math.min(0, g.dy)));
-    },
-    onPanResponderRelease: (_, g) => {
-      if (splashDone.current) return;
-      if (g.dy < -110 || g.vy < -0.55) leaveSplash.current();
-      else Animated.spring(dragY, { toValue: 0, speed: 14, bounciness: 6, useNativeDriver: true }).start();
-    },
-    onPanResponderTerminate: () => {
-      if (!splashDone.current) Animated.spring(dragY, { toValue: 0, speed: 14, bounciness: 6, useNativeDriver: true }).start();
-    },
-  })).current;
+    Animated.parallel([
+      Animated.timing(fade, { toValue: 1, duration: 650, useNativeDriver: true }),
+      Animated.spring(scale, { toValue: 1, speed: 9, bounciness: 4, useNativeDriver: true }),
+      Animated.sequence([Animated.delay(280),
+        Animated.spring(nameIn, { toValue: 1, speed: 11, bounciness: 2, useNativeDriver: true })]),
+      Animated.sequence([Animated.delay(480),
+        Animated.spring(tagIn, { toValue: 1, speed: 11, bounciness: 2, useNativeDriver: true })]),
+    ]).start();
+    const t = setTimeout(() => setStep('onboarding'), 2400);
+    return () => clearTimeout(t);
+  }, [step, fade, scale, nameIn, tagIn]);
 
   useEffect(() => {
     if (!gpsBusy) { setGpsSecs(0); return; }
@@ -169,58 +118,19 @@ export default function EntryFlow() {
   };
 
   if (step === 'splash') {
-    const slideIn = (v: Animated.Value) => ({
+    const rise = (v: Animated.Value) => ({
       opacity: v,
-      transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [-30, 0] }) }],
+      transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }],
     });
     return (
-    <View style={s.splash} {...splashPan.panHandlers}>
-      <Animated.View style={[s.splashLogoWrap, {
-        opacity: dragY.interpolate({ inputRange: [-winH * 0.7, 0], outputRange: [0, 1], extrapolate: 'clamp' }),
-        transform: [
-          { translateY: dragY.interpolate({ inputRange: [-winH, 0], outputRange: [-winH * 0.18, 0] }) },
-        ],
-      }]}>
-        <Pressable
-          accessibilityRole="button" accessibilityLabel="Logo AlertForest, ketuk untuk masuk"
-          onPressIn={() => Animated.spring(press, { toValue: 0.94, speed: 30, bounciness: 4, useNativeDriver: true }).start()}
-          onPressOut={() => Animated.spring(press, { toValue: 1, speed: 12, bounciness: 9, useNativeDriver: true }).start()}
-          onPress={() => leaveSplash.current()}>
-          <Animated.Image source={require('../assets/logo.png')} resizeMode="contain"
-            style={[s.splashLogo, {
-              opacity: fade,
-              transform: [
-                { scale: Animated.multiply(scale, press) },
-                { translateY: sway.interpolate({ inputRange: [-1, 0, 1], outputRange: [10, 0, -34] }) },
-                { rotate: sway.interpolate({ inputRange: [-1, 0, 1], outputRange: ['4deg', '0deg', '-7deg'] }) },
-              ],
-            }]} />
-        </Pressable>
-      </Animated.View>
-
-      <Animated.View style={[s.splashWords, {
-        opacity: dragY.interpolate({ inputRange: [-winH * 0.55, 0], outputRange: [0, 1], extrapolate: 'clamp' }),
-        transform: [
-          { translateY: dragY.interpolate({ inputRange: [-winH, 0], outputRange: [-winH * 0.45, 0] }) },
-        ],
-      }]}>
-        <Animated.Text style={[s.splashName, slideIn(nameIn)]}>AlertForest</Animated.Text>
-        <Animated.Text style={[s.splashTag, slideIn(tagIn)]}>Tahu risikonya. Siap lebih awal.</Animated.Text>
-      </Animated.View>
-
-      {/* Panel krem: digeser naik oleh jari, atau naik sendiri */}
-      <Animated.View style={[s.splashPanel, {
-        height: winH,
-        transform: [{ translateY: Animated.add(dragY, winH - 118) }],
-      }]}>
-        <Animated.View style={[s.splashPanelHint, {
-          opacity: dragY.interpolate({ inputRange: [-160, 0], outputRange: [0, 1], extrapolate: 'clamp' }),
-        }]}>
-          <Feather name="chevrons-up" size={20} color={C.green} />
-          <Text style={s.splashPanelText}>Geser ke atas untuk mulai</Text>
-        </Animated.View>
-      </Animated.View>
-    </View>
+    <LinearGradient colors={['#064E3B', '#15803D', '#BFE3CD'] as any} locations={[0, 0.6, 1]}
+      start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 1 }} style={s.splash}>
+      <Animated.Image source={require('../assets/logo.png')} resizeMode="contain"
+        accessibilityLabel="Logo AlertForest"
+        style={[s.splashLogo, { opacity: fade, transform: [{ scale }] }]} />
+      <Animated.Text style={[s.splashName, rise(nameIn)]}>AlertForest</Animated.Text>
+      <Animated.Text style={[s.splashTag, rise(tagIn)]}>Tahu risikonya. Siap lebih awal.</Animated.Text>
+    </LinearGradient>
     );
   }
 
@@ -391,15 +301,10 @@ export default function EntryFlow() {
 
 const s = StyleSheet.create({
   content: { paddingTop: 0, paddingHorizontal: 20, paddingBottom: 60 },
-  splash: { flex: 1, overflow: 'hidden', backgroundColor: '#04382A' },
-  splashLogoWrap: { position: 'absolute', left: 26, top: '16%' },
-  splashLogo: { width: 196, height: 182 },
-  splashWords: { position: 'absolute', left: 28, right: 28, bottom: 168 },
-  splashTag: { fontFamily: F, fontSize: 15.5, lineHeight: 22, fontWeight: '600', color: 'rgba(255,255,255,0.82)', marginTop: 10 },
-  splashPanel: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: '#F6F3EA', borderTopLeftRadius: 34, borderTopRightRadius: 34 },
-  splashPanelHint: { alignItems: 'center', gap: 2, paddingTop: 16 },
-  splashPanelText: { fontFamily: F, fontSize: 13.5, fontWeight: '700', color: C.green },
-  splashName: { fontFamily: F, fontSize: 46, lineHeight: 50, letterSpacing: -1, fontWeight: '800', color: '#fff' },
+  splash: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
+  splashLogo: { width: 150, height: 142 },
+  splashName: { fontFamily: F, fontSize: 38, lineHeight: 44, letterSpacing: -0.5, fontWeight: '800', color: '#fff', textAlign: 'center', marginTop: 28 },
+  splashTag: { fontFamily: F, fontSize: 16, lineHeight: 23, fontWeight: '600', color: '#fff', textAlign: 'center', marginTop: 10 },
   hero: { marginHorizontal: -20, paddingTop: 58, paddingHorizontal: 20, paddingBottom: 30, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, gap: 10, overflow: 'hidden' },
   pill: { flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
   pillText: { fontFamily: F, fontSize: 13, fontWeight: '700', color: C.ink },
