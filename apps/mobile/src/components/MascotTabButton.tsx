@@ -48,7 +48,7 @@ export function MascotTabButton({
 }
 
 const s = StyleSheet.create({
-  sentuh: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
+  sentuh: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 6 },
   lingkaran: {
     width: D, height: D, borderRadius: D / 2,
     marginTop: -D / 2, // naik setengah diameter dari garis atas bar
