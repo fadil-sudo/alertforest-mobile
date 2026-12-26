@@ -69,7 +69,13 @@ export default function EntryFlow() {
   const [gpsBusy, setGpsBusy] = useState(false);
   const [gpsSecs, setGpsSecs] = useState(0);
   const fade = useRef(new Animated.Value(0)).current;
-  const scale = useRef(new Animated.Value(0.7)).current;
+  const scale = useRef(new Animated.Value(0.55)).current;
+  const nameIn = useRef(new Animated.Value(0)).current;
+  const tagIn = useRef(new Animated.Value(0)).current;
+  const rimbaIn = useRef(new Animated.Value(0)).current;
+  const exitUp = useRef(new Animated.Value(0)).current;
+  const leafFloat = useRef([new Animated.Value(0), new Animated.Value(0), new Animated.Value(0)]).current;
+  const logoBob = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (query.trim().length < 2) { setSuggestions([]); return; }
@@ -80,14 +86,37 @@ export default function EntryFlow() {
 
   useEffect(() => {
     if (step !== 'splash') return;
-    Animated.sequence([
+    // Splash hidup ala referensi: logo membesar lembut (spring, sedikit
+    // overshoot), teks naik bergantian, Rimba naik dari bawah, tiga daun
+    // melayang terus, lalu seluruh splash geser naik ke onboarding.
+    const loops = [
+      ...leafFloat.map((v, i) => Animated.loop(Animated.sequence([
+        Animated.timing(v, { toValue: 1, duration: 1600 + i * 350, useNativeDriver: true }),
+        Animated.timing(v, { toValue: 0, duration: 1600 + i * 350, useNativeDriver: true }),
+      ]))),
+      Animated.loop(Animated.sequence([
+        Animated.timing(logoBob, { toValue: 1, duration: 1800, useNativeDriver: true }),
+        Animated.timing(logoBob, { toValue: 0, duration: 1800, useNativeDriver: true }),
+      ])),
+    ];
+    loops.forEach((a) => a.start());
+    const seq = Animated.sequence([
       Animated.parallel([
-        Animated.timing(fade, { toValue: 1, duration: 900, useNativeDriver: true }),
-        Animated.timing(scale, { toValue: 1, duration: 900, useNativeDriver: true }),
+        Animated.timing(fade, { toValue: 1, duration: 450, useNativeDriver: true }),
+        Animated.spring(scale, { toValue: 1, speed: 9, bounciness: 7, useNativeDriver: true }),
+        Animated.sequence([Animated.delay(280),
+          Animated.spring(nameIn, { toValue: 1, speed: 12, bounciness: 5, useNativeDriver: true })]),
+        Animated.sequence([Animated.delay(480),
+          Animated.spring(tagIn, { toValue: 1, speed: 12, bounciness: 5, useNativeDriver: true })]),
+        Animated.sequence([Animated.delay(620),
+          Animated.spring(rimbaIn, { toValue: 1, speed: 10, bounciness: 6, useNativeDriver: true })]),
       ]),
-      Animated.delay(900),
-    ]).start(() => setStep('onboarding'));
-  }, [step, fade, scale]);
+      Animated.delay(1500),
+      Animated.timing(exitUp, { toValue: 1, duration: 420, useNativeDriver: true }),
+    ]);
+    seq.start(({ finished }) => { if (finished) setStep('onboarding'); });
+    return () => { seq.stop(); loops.forEach((a) => a.stop()); };
+  }, [step, fade, scale, nameIn, tagIn, rimbaIn, exitUp, leafFloat, logoBob]);
 
   useEffect(() => {
     if (!gpsBusy) { setGpsSecs(0); return; }
@@ -110,17 +139,48 @@ export default function EntryFlow() {
     setPicked({ lat: sg.lat, lon: sg.lon }); setPlace(np); savePlace(np); setSuggestions([]); setQuery('');
   };
 
-  if (step === 'splash') return (
+  if (step === 'splash') {
+    const rise = (v: Animated.Value, d: number) => ({
+      opacity: v,
+      transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [d, 0] }) }],
+    });
+    const leaf = (i: number, style: any, rot: [string, string], op: number) => (
+      <Animated.Image key={i} source={require('../assets/daun-splash.png')} resizeMode="contain"
+        accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+        style={[style, {
+          opacity: fade.interpolate({ inputRange: [0, 1], outputRange: [0, op] }),
+          transform: [
+            { translateY: leafFloat[i].interpolate({ inputRange: [0, 1], outputRange: [0, -14 - i * 4] }) },
+            { rotate: leafFloat[i].interpolate({ inputRange: [0, 1], outputRange: rot }) },
+          ],
+        }]} />
+    );
+    return (
     <LinearGradient colors={['#064E3B', '#15803D', '#BFE3CD'] as any} locations={[0, 0.6, 1]}
       start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 1 }} style={s.splash}>
-      <Animated.View style={{ opacity: fade, transform: [{ scale }], alignItems: 'center' }}>
-        <Image source={require('../assets/logo.png')} style={{ width: 150, height: 142 }} resizeMode="contain"
-          accessibilityLabel="Logo AlertForest" />
-        <Text style={s.splashName}>AlertForest</Text>
-        <Text style={s.sub}>Tahu risikonya. Siap lebih awal.</Text>
+      <Animated.View style={[s.splashInner, {
+        opacity: exitUp.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+        transform: [{ translateY: exitUp.interpolate({ inputRange: [0, 1], outputRange: [0, -90] }) }],
+      }]}>
+        {leaf(0, s.splashLeafA, ['-8deg', '6deg'], 0.95)}
+        {leaf(1, s.splashLeafB, ['14deg', '-4deg'], 0.85)}
+        {leaf(2, s.splashLeafC, ['-18deg', '-2deg'], 0.75)}
+        <Animated.View style={{ opacity: fade, alignItems: 'center', transform: [
+          { scale },
+          { translateY: logoBob.interpolate({ inputRange: [0, 1], outputRange: [0, -7] }) },
+        ] }}>
+          <Image source={require('../assets/logo.png')} style={{ width: 150, height: 142 }} resizeMode="contain"
+            accessibilityLabel="Logo AlertForest" />
+        </Animated.View>
+        <Animated.Text style={[s.splashName, rise(nameIn, 26)]}>AlertForest</Animated.Text>
+        <Animated.Text style={[s.sub, rise(tagIn, 22)]}>Tahu risikonya. Siap lebih awal.</Animated.Text>
+        <Animated.Image source={require('../assets/rimba-semi3d-aman.png')} resizeMode="contain"
+          accessibilityLabel="Rimba, maskot AlertForest"
+          style={[s.splashRimba, rise(rimbaIn, 90)]} />
       </Animated.View>
     </LinearGradient>
-  );
+    );
+  }
 
   if (step === 'onboarding') return (
     <LinearGradient colors={['#DDEEE3', '#F6F3EA', '#F6F3EA'] as any} locations={[0, 0.45, 1]}
@@ -289,7 +349,12 @@ export default function EntryFlow() {
 
 const s = StyleSheet.create({
   content: { paddingTop: 0, paddingHorizontal: 20, paddingBottom: 60 },
-  splash: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  splash: { flex: 1, overflow: 'hidden' },
+  splashInner: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 150 },
+  splashLeafA: { position: 'absolute', left: 26, top: 120, width: 64, height: 66, opacity: 0.95 },
+  splashLeafB: { position: 'absolute', right: 30, top: 210, width: 44, height: 46, opacity: 0.85 },
+  splashLeafC: { position: 'absolute', left: 52, bottom: 210, width: 36, height: 38, opacity: 0.75 },
+  splashRimba: { position: 'absolute', bottom: -14, alignSelf: 'center', width: 168, height: 196 },
   splashName: { fontFamily: F, fontSize: 30, fontWeight: '800', color: '#fff', marginTop: 10, marginBottom: 12, textShadowColor: 'rgba(3,43,32,0.45)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
   hero: { marginHorizontal: -20, paddingTop: 58, paddingHorizontal: 20, paddingBottom: 30, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, gap: 10, overflow: 'hidden' },
   pill: { flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
