@@ -80,8 +80,8 @@ export default function MapScreen() {
       }),
       [place.lon, place.lat],
     ],
-    color: '#E07B24',
-    opacity: 0.16,
+    color: '#F97316',
+    opacity: 0.28,
     dashed: false,
   }] : [];
   const smokeLabel = smoke
