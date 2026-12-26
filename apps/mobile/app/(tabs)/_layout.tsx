@@ -54,5 +54,5 @@ const st = StyleSheet.create({
   tab: { flex: 1, minHeight: 50, alignItems: 'center', justifyContent: 'flex-end', gap: 3 },
   label: { fontFamily: huruf.keluarga, fontSize: 12, fontWeight: '600' },
   line: { width: 34, height: 3, borderRadius: 2, backgroundColor: 'transparent', marginTop: 3 },
-  lineActive: { backgroundColor: warna.daun },
+  lineActive: { backgroundColor: '#22C55E', shadowColor: '#22C55E', shadowOpacity: 0.9, shadowRadius: 8, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
 });
