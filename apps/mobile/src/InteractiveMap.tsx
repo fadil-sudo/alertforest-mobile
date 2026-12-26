@@ -55,6 +55,77 @@ function monoRecolor(map: any) {
 const MONO_JS = "for(const l of map.getStyle().layers||[]){try{if(l.type==='background')map.setPaintProperty(l.id,'background-color','#E9E9E6');else if(l.type==='fill')map.setPaintProperty(l.id,'fill-color',/water/i.test(l.id)?'#C7CCC8':'#DBDBD7');else if(l.type==='line')map.setPaintProperty(l.id,'line-color',/water/i.test(l.id)?'#C7CCC8':'#FFFFFF');else if(l.type==='symbol'){map.setPaintProperty(l.id,'text-color','#5A5A57');map.setPaintProperty(l.id,'text-halo-color','#F2F2EF');map.setPaintProperty(l.id,'icon-opacity',0.25);}}catch(e){}}";
 
 
+// --- Asap: gradasi lembut tanpa garis + partikel bergerak ---
+// Poligon id 'smoke-direction' (wedge dari map.tsx: titik pertama = apex di
+// lokasi pengguna, sisanya busur ujung) digambar khusus:
+// 1) TANPA layer line sama sekali (tidak ada garis tepi solid/putus-putus).
+// 2) Gradasi: belasan salinan wedge yang menyusut ke apex, opacity kecil
+//    bertumpuk -> pekat di pangkal, memudar ke ujung. Tepi dilunakkan
+//    garis sangat blur (line-blur besar, opacity rendah) sebagai halo,
+//    bukan outline yang terbaca sebagai garis.
+// 3) Partikel: titik circle-blur yang mengalir dari apex ke ujung wedge,
+//    menyebar lateral sebanding jarak, memudar saat mendekati ujung.
+const SMOKE_ID = 'smoke-direction';
+const SMOKE_STEPS = 14;
+const SMOKE_PARTICLES = 42;
+
+function smokeGeometry(coords: number[][]) {
+  const apex = coords[0];
+  const arc = coords.slice(1, -1).length ? coords.slice(1, -1) : coords.slice(1);
+  const tip = [
+    arc.reduce((a, c) => a + c[0], 0) / arc.length,
+    arc.reduce((a, c) => a + c[1], 0) / arc.length,
+  ];
+  const dir = [tip[0] - apex[0], tip[1] - apex[1]];
+  const len = Math.hypot(dir[0], dir[1]) || 1e-9;
+  const perp = [-dir[1] / len, dir[0] / len];
+  const halfWidth = Math.max(
+    ...arc.map((c) => Math.abs((c[0] - tip[0]) * perp[0] + (c[1] - tip[1]) * perp[1])),
+    len * 0.08,
+  );
+  return { apex, tip, dir, perp, halfWidth };
+}
+
+function smokeScaled(coords: number[][], t: number) {
+  const [ax, ay] = coords[0];
+  return coords.map(([x, y]) => [ax + (x - ax) * t, ay + (y - ay) * t]);
+}
+
+// Seed tetap: pola partikel stabil antar-render, tidak melompat acak.
+const SMOKE_SEEDS = Array.from({ length: SMOKE_PARTICLES }, (_, i) => ({
+  phase: (i * 0.6180339887) % 1,
+  lateral: Math.sin(i * 12.9898) * 0.92,
+  speed: 0.75 + ((i * 37) % 10) / 20, // 0.75..1.20
+  size: 0.7 + ((i * 53) % 10) / 14, // 0.70..1.34
+}));
+
+function smokeParticlesAt(coords: number[][], nowMs: number) {
+  const { apex, dir, perp, halfWidth } = smokeGeometry(coords);
+  const cycleMs = 5200; // satu aliran apex->ujung +-5,2 detik
+  return {
+    type: 'FeatureCollection',
+    features: SMOKE_SEEDS.map((seed) => {
+      const t = (seed.phase + (nowMs / cycleMs) * seed.speed) % 1;
+      const spread = seed.lateral * halfWidth * t * 0.92;
+      const fade = Math.sin(Math.PI * Math.min(1, t * 1.08)); // lahir & hilang lembut
+      return {
+        type: 'Feature',
+        geometry: {
+          type: 'Point',
+          coordinates: [
+            apex[0] + dir[0] * t + perp[0] * spread,
+            apex[1] + dir[1] * t + perp[1] * spread,
+          ],
+        },
+        properties: {
+          r: (3 + 9 * t) * seed.size,
+          o: 0.5 * fade,
+        },
+      };
+    }),
+  };
+}
+
 // Peta realtime OpenStreetMap via MapLibre GL (gratis, tanpa token).
 // mode '2d'     : peta datar untuk choose location / fire detection / hotspot detail.
 // mode '3d-nav' : peta miring 3D + terrain, khusus navigasi rute ke safe point.
@@ -77,6 +148,7 @@ export default function InteractiveMap({
   const hostRef = useRef<any>(null);
   const ctxRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
+  const smokeTimerRef = useRef<any>(null);
   const clickRef = useRef(onMapClick);
   clickRef.current = onMapClick;
   const pressRef = useRef(onMarkerPress);
@@ -118,8 +190,73 @@ export default function InteractiveMap({
       if (src) src.setData(data);
       else map.addSource(id, { type: 'geojson', data });
     };
-    // Poligon zona bahaya / kerucut asap dari hazard.ts dan smoke.
+    // Poligon zona bahaya dari hazard.ts: fill + garis seperti semula.
+    // Khusus smoke-direction: gradasi lembut TANPA garis + partikel.
+    if (smokeTimerRef.current) { clearInterval(smokeTimerRef.current); smokeTimerRef.current = null; }
     polygons.forEach((poly) => {
+      if (poly.id === SMOKE_ID) {
+        const base = poly.opacity ?? 0.28;
+        // Bersihkan layer asap lama (arah angin berubah / redraw).
+        for (let i = 0; i < SMOKE_STEPS; i++) {
+          if (map.getLayer(`af-smoke-grad-${i}`)) map.removeLayer(`af-smoke-grad-${i}`);
+          if (map.getSource(`af-smoke-grad-${i}`)) map.removeSource(`af-smoke-grad-${i}`);
+        }
+        ['af-smoke-halo', 'af-smoke-particles-glow', 'af-smoke-particles-core'].forEach((id) => {
+          if (map.getLayer(id)) map.removeLayer(id);
+        });
+        if (map.getSource('af-smoke-particles')) map.removeSource('af-smoke-particles');
+        if (map.getLayer(`af-poly-${SMOKE_ID}-line`)) map.removeLayer(`af-poly-${SMOKE_ID}-line`);
+        if (map.getLayer(`af-poly-${SMOKE_ID}-fill`)) map.removeLayer(`af-poly-${SMOKE_ID}-fill`);
+
+        // Halo tepi sangat blur: melunakkan batas wedge, bukan garis.
+        setSource(`af-poly-${SMOKE_ID}`, {
+          type: 'Feature',
+          geometry: { type: 'Polygon', coordinates: [poly.coordinates] },
+          properties: {},
+        });
+        map.addLayer({ id: 'af-smoke-halo', type: 'line', source: `af-poly-${SMOKE_ID}`,
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': poly.color, 'line-width': 26, 'line-blur': 24, 'line-opacity': 0.16 } });
+
+        // Gradasi bertumpuk menyusut ke apex: pekat di pangkal -> pudar.
+        for (let i = 0; i < SMOKE_STEPS; i++) {
+          const t = 1 - (i / SMOKE_STEPS) * 0.88; // 1.00 .. 0.18
+          setSource(`af-smoke-grad-${i}`, {
+            type: 'Feature',
+            geometry: { type: 'Polygon', coordinates: [smokeScaled(poly.coordinates, t)] },
+            properties: {},
+          });
+          map.addLayer({ id: `af-smoke-grad-${i}`, type: 'fill', source: `af-smoke-grad-${i}`,
+            paint: { 'fill-color': poly.color, 'fill-opacity': (base * 1.5) / SMOKE_STEPS } });
+        }
+
+        // Partikel mengalir apex -> ujung, dua lapis glow + inti krem.
+        setSource('af-smoke-particles', smokeParticlesAt(poly.coordinates, performance.now()));
+        map.addLayer({ id: 'af-smoke-particles-glow', type: 'circle', source: 'af-smoke-particles',
+          paint: {
+            'circle-radius': ['*', ['get', 'r'], 2.1],
+            'circle-color': poly.color,
+            'circle-opacity': ['*', ['get', 'o'], 0.35],
+            'circle-blur': 1,
+          } });
+        map.addLayer({ id: 'af-smoke-particles-core', type: 'circle', source: 'af-smoke-particles',
+          paint: {
+            'circle-radius': ['get', 'r'],
+            'circle-color': '#FFF3E4',
+            'circle-opacity': ['get', 'o'],
+            'circle-blur': 0.85,
+          } });
+        const reduced = typeof window !== 'undefined'
+          && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        if (!reduced) {
+          smokeTimerRef.current = setInterval(() => {
+            const src = map.getSource('af-smoke-particles');
+            if (!src) { clearInterval(smokeTimerRef.current); smokeTimerRef.current = null; return; }
+            src.setData(smokeParticlesAt(poly.coordinates, performance.now()));
+          }, 50);
+        }
+        return;
+      }
       setSource(`af-poly-${poly.id}`, {
         type: 'Feature',
         geometry: { type: 'Polygon', coordinates: [poly.coordinates] },
@@ -252,6 +389,8 @@ export default function InteractiveMap({
     })();
     return () => {
       cancelled = true;
+      if (smokeTimerRef.current) clearInterval(smokeTimerRef.current);
+      smokeTimerRef.current = null;
       ctxRef.current?.map?.remove();
       ctxRef.current = null;
     };
@@ -279,6 +418,32 @@ export default function InteractiveMap({
       : mono
       ? (m.label ? '<div style="background:#111;color:#fff;font:700 10px sans-serif;padding:3px 8px;border-radius:999px;margin-bottom:4px">' + m.label + '</div>' : '') + '<div style="width:26px;height:26px;border-radius:50%;background:#B6F09C;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 0 0 7px rgba(143,230,63,.35),0 0 20px rgba(143,230,63,.95)"><div style="width:9px;height:9px;border-radius:50%;background:' + (m.kind === 'fire' ? '#C22E24' : '#111') + '"></div></div><div style="width:2px;height:12px;background:#8FE63F"></div>'
       : '<div style="background:#fff;border:1.5px solid ' + c + ';color:' + c + ';font:700 10px sans-serif;padding:2px 7px;border-radius:999px;margin-bottom:3px">' + (m.label ?? '') + '</div><div style="width:32px;height:32px;border-radius:50%;background:' + c + ';display:flex;align-items:center;justify-content:center;border:2.5px solid #fff">' + g + '</div>';
+
+    // Native WebView: asap sama seperti web — gradasi tanpa garis + partikel.
+    const smokeNativeJs = (poly: MapPolygon) => `
+        (()=>{const coords=${JSON.stringify(poly.coordinates)};const color='${poly.color}';const base=${poly.opacity ?? 0.28};
+        const apex=coords[0];const arc=coords.slice(1,-1).length?coords.slice(1,-1):coords.slice(1);
+        const tip=[arc.reduce((a,c)=>a+c[0],0)/arc.length,arc.reduce((a,c)=>a+c[1],0)/arc.length];
+        const dir=[tip[0]-apex[0],tip[1]-apex[1]];const len=Math.hypot(dir[0],dir[1])||1e-9;
+        const perp=[-dir[1]/len,dir[0]/len];
+        const halfW=Math.max(...arc.map(c=>Math.abs((c[0]-tip[0])*perp[0]+(c[1]-tip[1])*perp[1])),len*0.08);
+        map.addSource('p-${SMOKE_ID}',{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[coords]}}});
+        map.addLayer({id:'smoke-halo',type:'line',source:'p-${SMOKE_ID}',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':color,'line-width':26,'line-blur':24,'line-opacity':0.16}});
+        for(let i=0;i<${SMOKE_STEPS};i++){const t=1-(i/${SMOKE_STEPS})*0.88;
+          const scaled=coords.map(c=>[apex[0]+(c[0]-apex[0])*t,apex[1]+(c[1]-apex[1])*t]);
+          map.addSource('sg'+i,{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[scaled]}}});
+          map.addLayer({id:'sgf'+i,type:'fill',source:'sg'+i,paint:{'fill-color':color,'fill-opacity':(base*1.5)/${SMOKE_STEPS}}});}
+        const seeds=Array.from({length:${SMOKE_PARTICLES}},(_,i)=>({phase:(i*0.6180339887)%1,lateral:Math.sin(i*12.9898)*0.92,speed:0.75+((i*37)%10)/20,size:0.7+((i*53)%10)/14}));
+        const particlesAt=(now)=>({type:'FeatureCollection',features:seeds.map(seed=>{
+          const t=(seed.phase+(now/5200)*seed.speed)%1;const spread=seed.lateral*halfW*t*0.92;
+          const fade=Math.sin(Math.PI*Math.min(1,t*1.08));
+          return{type:'Feature',geometry:{type:'Point',coordinates:[apex[0]+dir[0]*t+perp[0]*spread,apex[1]+dir[1]*t+perp[1]*spread]},properties:{r:(3+9*t)*seed.size,o:0.5*fade}};})});
+        map.addSource('smoke-particles',{type:'geojson',data:particlesAt(performance.now())});
+        map.addLayer({id:'smoke-particles-glow',type:'circle',source:'smoke-particles',paint:{'circle-radius':['*',['get','r'],2.1],'circle-color':color,'circle-opacity':['*',['get','o'],0.35],'circle-blur':1}});
+        map.addLayer({id:'smoke-particles-core',type:'circle',source:'smoke-particles',paint:{'circle-radius':['get','r'],'circle-color':'#FFF3E4','circle-opacity':['get','o'],'circle-blur':0.85}});
+        if(!window.matchMedia||!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+          setInterval(()=>{const src=map.getSource('smoke-particles');if(src)src.setData(particlesAt(performance.now()));},50);}
+        })();`;
     const html = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
       <link href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css" rel="stylesheet">
       <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
@@ -290,7 +455,7 @@ export default function InteractiveMap({
         map.addSource('r',{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[pts]}}});
         map.addLayer({id:'rf',type:'fill',source:'r',paint:{'fill-color':'#15803D','fill-opacity':0.10}});
         map.addLayer({id:'rl',type:'line',source:'r',paint:{'line-color':'#15803D','line-width':3,'line-opacity':0.9}});` : ''}
-        ${polygons.map((poly) => `map.addSource('p-${poly.id}',{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[${JSON.stringify(poly.coordinates)}]}}});map.addLayer({id:'pf-${poly.id}',type:'fill',source:'p-${poly.id}',paint:{'fill-color':'${poly.color}','fill-opacity':${poly.opacity ?? 0.16}}});map.addLayer({id:'pl-${poly.id}',type:'line',source:'p-${poly.id}',paint:{'line-color':'${poly.color}','line-width':2${poly.dashed ? ",'line-dasharray':[3,2]" : ''}}});`).join(' ')}
+        ${polygons.map((poly) => poly.id === SMOKE_ID ? smokeNativeJs(poly) : `map.addSource('p-${poly.id}',{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[${JSON.stringify(poly.coordinates)}]}}});map.addLayer({id:'pf-${poly.id}',type:'fill',source:'p-${poly.id}',paint:{'fill-color':'${poly.color}','fill-opacity':${poly.opacity ?? 0.16}}});map.addLayer({id:'pl-${poly.id}',type:'line',source:'p-${poly.id}',paint:{'line-color':'${poly.color}','line-width':2${poly.dashed ? ",'line-dasharray':[3,2]" : ''}}});`).join(' ')}
         ${route && route.length > 1 ? `map.addSource('rt',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:${JSON.stringify(route.map((p) => [p.lon, p.lat]))}}}});
         map.addLayer({id:'rtc',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'${mono ? 'rgba(17,17,17,.55)' : '#fff'}','line-width':${mono ? 8 : 9}}});
         map.addLayer({id:'rtl',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'${mono ? '#8FE63F' : '#064E3B'}','line-width':${mono ? 6 : 5.5}}});` : ''}
