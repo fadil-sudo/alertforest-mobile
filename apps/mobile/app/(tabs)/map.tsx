@@ -64,7 +64,7 @@ export default function MapScreen() {
   // pengguna. Jarak 1/3/6 jam tetap ditulis sebagai angka di panel bawah,
   // tidak digambar penuh: pada zoom lingkungan, 6 jam bisa puluhan km.
   const smokeBearing = wind?.towardDeg ?? 0;
-  const smokeArrowKm = smoke && smoke.wind.speedKmh > 0
+  const smokeArrowKm = smoke && smoke.smokeIndex >= 40 && smoke.wind.speedKmh > 0
     ? Math.min(SMOKE_ARROW_MAX_KM, Math.max(0.45, smoke.wind.speedKmh / 12))
     : 0;
   const smokeTip = smokeArrowKm > 0
