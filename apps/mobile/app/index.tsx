@@ -186,7 +186,7 @@ export default function EntryFlow() {
           onPressIn={() => Animated.spring(press, { toValue: 0.94, speed: 30, bounciness: 4, useNativeDriver: true }).start()}
           onPressOut={() => Animated.spring(press, { toValue: 1, speed: 12, bounciness: 9, useNativeDriver: true }).start()}
           onPress={() => leaveSplash.current()}>
-          <Animated.Image source={require('../assets/logo-2d.png')} resizeMode="contain"
+          <Animated.Image source={require('../assets/logo.png')} resizeMode="contain"
             style={[s.splashLogo, {
               opacity: fade,
               transform: [
