@@ -234,7 +234,7 @@ function SmokeCompass({ bearing, toward }: { bearing: number; toward: string }) 
         <View style={ms.compassHub} />
       </LinearGradient>
       <View style={ms.compassCaption}>
-        <Text style={ms.compassCaptionText} numberOfLines={1}>{toward}</Text>
+        <Text style={ms.compassCaptionText} numberOfLines={1}>Asap ke {toward}</Text>
       </View>
     </View>
   );
