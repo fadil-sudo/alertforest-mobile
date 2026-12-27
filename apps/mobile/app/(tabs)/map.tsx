@@ -52,12 +52,21 @@ export default function MapScreen() {
   }, [place.lat, place.lon, retry]);
 
   const wind = smoke ? { towardDeg: Math.max(0, DIRS.indexOf(smoke.wind.toward)) * 45, speedKmh: smoke.wind.speedKmh } : null;
-  const zones = buildHazardZones(fires, wind);
+  // Mode uji menyuntikkan satu titik api simulasi berlabel MODE UJI supaya
+  // Peta konsisten dengan status Bahaya/Siaga: Bahaya 2,4 km, Siaga 7 km
+  // di arah berlawanan asap. Data asli tetap ditampilkan sesudahnya.
+  const simFire: Hotspot | null = ujiMode ? (() => {
+    const dist = ujiMode === 'bahaya' ? 2.4 : 7;
+    const pt = destinationPoint(place, ((wind?.towardDeg ?? 135) + 180) % 360, dist);
+    return { id: -1, lat: pt.lat, lon: pt.lon, frpMw: ujiMode === 'bahaya' ? 18 : 6, distanceKm: dist, level: ujiMode === 'bahaya' ? 'kritis' : 'tinggi', color: '#E52421', label: `MODE UJI · ${km(dist)} km` } as Hotspot;
+  })() : null;
+  const firesTampil = simFire ? [simFire, ...fires] : fires;
+  const zones = buildHazardZones(firesTampil, wind);
   const polygons = zones.flatMap((z: any, i: number) => [
     { id: `core-${i}`, coordinates: z.core, color: '#C22E24', opacity: 0.18 },
     ...(z.cone ? [{ id: `cone-${i}`, coordinates: z.cone, color: '#E07B24', opacity: 0.12, dashed: false }] : []),
   ]);
-  const nearest = fires[0];
+  const nearest = firesTampil[0];
   // Arah asap digambar sebagai panah pendek + kerucut transparan di sekitar
   // pengguna. Jarak 1/3/6 jam tetap ditulis sebagai angka di panel bawah,
   // tidak digambar penuh: pada zoom lingkungan, 6 jam bisa puluhan km.
@@ -119,12 +128,12 @@ export default function MapScreen() {
     <View style={ms.page}>
       <InteractiveMap key={`${is3d ? '3d' : '2d'}-${recenter}`}
         variant="mono3d" mode={is3d ? '3d-nav' : '2d'}
-        center={{ lat: place.lat, lon: place.lon }} zoom={is3d ? 14.5 : 11}
+        center={{ lat: place.lat, lon: place.lon }} zoom={ujiMode === 'bahaya' ? 12.5 : ujiMode === 'siaga' ? 11 : is3d ? 14.5 : 11}
         userLocation={{ lat: place.lat, lon: place.lon }} polygons={[...smokeWedge, ...polygons]}
         markers={[,
-          ...fires.map((h) => ({ id: String(h.id), lat: h.lat, lon: h.lon, kind: 'fire' as const, label: `${km(h.distanceKm)} km` })),
+          ...firesTampil.map((h) => ({ id: String(h.id), lat: h.lat, lon: h.lon, kind: 'fire' as const, label: h.id === -1 ? `MODE UJI ${km(h.distanceKm)} km` : `${km(h.distanceKm)} km` })),
         ]}
-        onMarkerPress={(id) => setPicked(fires.find((h) => String(h.id) === id) ?? null)}
+        onMarkerPress={(id) => setPicked(firesTampil.find((h) => String(h.id) === id) ?? null)}
         style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
 
       <LinearGradient colors={heroColors as any} locations={[0, 0.62, 1]}
@@ -185,7 +194,7 @@ export default function MapScreen() {
             value={smoke ? `${Math.round(smoke.wind.speedKmh)} km/jam ke ${smoke.wind.toward}` : 'Belum ada data'}
             frac={smoke ? Math.min(1, smoke.wind.speedKmh / 40) : 0} />
           {picked ? (
-            <Text style={ms.note}>Titik api {km(picked.distanceKm)} km · kekuatan {km(picked.frpMw ?? 0)} MW. Jauhi area merahnya.</Text>
+            <Text style={ms.note}>{picked.id === -1 ? 'Titik api simulasi MODE UJI' : 'Titik api'} {km(picked.distanceKm)} km · kekuatan {km(picked.frpMw ?? 0)} MW. Jauhi area merahnya.</Text>
           ) : (
             <Text style={ms.note}>
               {smoke
