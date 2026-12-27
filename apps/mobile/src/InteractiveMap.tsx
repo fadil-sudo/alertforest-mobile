@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { Image, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Image, Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 export type MapMarker = {
   id: string;
@@ -314,6 +314,10 @@ export default function InteractiveMap({
   clickRef.current = onMapClick;
   const pressRef = useRef(onMarkerPress);
   pressRef.current = onMarkerPress;
+  const [mapReady, setMapReady] = useState(false);
+  const [mapError, setMapError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  useEffect(() => { if (Platform.OS === 'web' || mapReady) return; const t = setTimeout(() => setMapError((e) => e ?? 'Peta belum termuat. Periksa koneksi lalu coba lagi.'), 9000); return () => clearTimeout(t); }, [mapReady, reloadKey]);
 
   const drawOverlays = () => {
     const ctx = ctxRef.current;
@@ -726,9 +730,9 @@ export default function InteractiveMap({
     const html = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
       <link href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css" rel="stylesheet">
       <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
-      <style>html,body,#m{margin:0;height:100%;background:#E9E9E6}.maplibregl-canvas{outline:none}</style></head><body><div id="m"></div><script>
+      <style>html,body{margin:0;height:100%;background:#E9E9E6}#m{position:absolute;inset:0}.maplibregl-canvas{outline:none}</style></head><body><div id="m"></div><script>window.onerror=function(m){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({__map_error:String(m)}))};
       const map=new maplibregl.Map({container:'m',style:'${STYLE_URL}',center:[${center.lon},${center.lat}],zoom:${zoom},pitch:${is3d ? 55 : 0},bearing:${mono ? 0 : is3d ? -18 : 0},attributionControl:{compact:true}});
-      map.on('load',()=>{map.resize();setTimeout(()=>map.resize(),300);${mono ? MONO_JS : ''}
+      map.on('error',e=>{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({__map_error:String((e&&e.error&&e.error.message)||'Tile peta gagal dimuat')}))});map.on('load',()=>{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({__map_ready:true}));[0,120,400,900,1800].forEach(ms=>setTimeout(()=>map.resize(),ms));${mono ? MONO_JS : ''}
         ${is3d ? `map.addSource('dem',{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15});map.setTerrain({source:'dem',exaggeration:1.4});try{const vt=Object.keys(map.getStyle().sources||{}).find(k=>map.getStyle().sources[k].type==='vector');if(vt)map.addLayer({id:'b3d',type:'fill-extrusion',source:vt,'source-layer':'building',minzoom:13,paint:{'fill-extrusion-color':'#BCBCB7','fill-extrusion-height':['coalesce',['get','render_height'],12],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':0.95}});}catch(e){}` : ''}
         ${radiusKm ? `const pts=[];for(let i=0;i<=64;i++){const a=i/64*2*Math.PI;pts.push([${center.lon}+(${radiusKm}/(111.32*Math.cos(${center.lat}*Math.PI/180)))*Math.cos(a),${center.lat}+(${radiusKm}/110.57)*Math.sin(a)]);}
         map.addSource('r',{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[pts]}}});
@@ -747,6 +751,7 @@ export default function InteractiveMap({
     return (
       <View style={[styles.wrap, style]}>
         <WebView
+          key={reloadKey}
           source={{ html, baseUrl: 'https://tiles.openfreemap.org' }}
           style={{ flex: 1, backgroundColor: '#E9E9E6' }}
           javaScriptEnabled
@@ -755,12 +760,23 @@ export default function InteractiveMap({
           mixedContentMode="always"
           allowsInlineMediaPlayback
           scrollEnabled={false}
+          onError={() => setMapError('Peta gagal dimuat. Periksa koneksi lalu coba lagi.')}
+          onHttpError={() => setMapError('Tile peta gagal dimuat. Periksa koneksi lalu coba lagi.')}
           onMessage={(e: any) => {
             const data = e.nativeEvent.data;
-            try { const j = JSON.parse(data); if (j.lat) return onMapClick?.(j.lat, j.lon); } catch {}
+            try { const j = JSON.parse(data); if (j.__map_ready) { setMapReady(true); setMapError(null); return; } if (j.__map_error) { setMapError(j.__map_error); return; } if (j.lat) return onMapClick?.(j.lat, j.lon); } catch {}
             onMarkerPress?.(data);
           }}
         />
+        {mapError && !mapReady ? (
+          <View style={styles.mapFallback}>
+            <Text style={styles.mapFallbackTitle}>Peta belum muncul</Text>
+            <Text style={styles.mapFallbackText}>{mapError}</Text>
+            <Pressable style={styles.mapRetry} onPress={() => { setMapError(null); setMapReady(false); setReloadKey((k) => k + 1); }} accessibilityRole="button" accessibilityLabel="Muat ulang peta">
+              <Text style={styles.mapRetryText}>Muat ulang peta</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
     );
   }
@@ -773,5 +789,10 @@ export default function InteractiveMap({
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'relative', overflow: 'hidden', backgroundColor: '#E7F3EC' },
+  wrap: { position: 'relative', overflow: 'hidden', backgroundColor: '#E9E9E6' },
+  mapFallback: { position: 'absolute', left: 16, right: 16, top: '38%', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.96)', borderRadius: 24, paddingHorizontal: 18, paddingVertical: 16, shadowColor: '#052E22', shadowOpacity: 0.16, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  mapFallbackTitle: { fontSize: 16, fontWeight: '800', color: '#17211D' },
+  mapFallbackText: { fontSize: 12.5, lineHeight: 18, color: '#5A6B62', textAlign: 'center' },
+  mapRetry: { marginTop: 4, backgroundColor: '#064E3B', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9 },
+  mapRetryText: { fontSize: 13, fontWeight: '800', color: '#fff' },
 });

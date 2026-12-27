@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Image, PanResponder, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Animated, Image, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -37,6 +37,8 @@ export default function Critical() {
     { lat: place.lat, lon: place.lon }, safe,
   ]);
   const [routeInfo, setRouteInfo] = useState('menghitung rute…');
+  const [routeKm, setRouteKm] = useState<number | null>(null);
+  const [routeMins, setRouteMins] = useState<number | null>(null);
   // Rute mengikuti jalan asli lewat OSRM (gratis, OpenStreetMap).
   useEffect(() => {
     fetch(`https://router.project-osrm.org/route/v1/driving/${place.lon},${place.lat};${safe.lon},${safe.lat}?overview=full&geometries=geojson`)
@@ -45,12 +47,10 @@ export default function Critical() {
         const r0 = j.routes?.[0];
         if (!r0) return;
         setRoute(r0.geometry.coordinates.map(([lon, lat]: number[]) => ({ lat, lon })));
+        setRouteKm(r0.distance / 1000); setRouteMins(Math.max(1, Math.round(r0.duration / 60)));
         setRouteInfo(`${(r0.distance / 1000).toFixed(1).replace('.', ',')} km · sekitar ${Math.max(1, Math.round(r0.duration / 60))} menit`);
       }).catch(() => {});
   }, [place.lat, place.lon]);
-  const share = () => Share.share({
-    message: `Saya bergerak ke titik aman dari ${place.name}, ${place.region}. Lokasi saya: https://maps.google.com/?q=${place.lat},${place.lon}`,
-  }).catch(() => {});
 
   // Zona puff asap hazard di sekitar titik api, digambar InteractiveMap
   // persis seperti Peta Bahaya (gradasi + puff, tanpa garis keras).
@@ -66,6 +66,9 @@ export default function Critical() {
     { id: 'safe', lat: safe.lat, lon: safe.lon, kind: 'safe' as const, label: 'Titik aman contoh' },
     { id: 'fire', lat: fire.lat, lon: fire.lon, kind: 'fire' as const, label: 'Api 2,4 km' },
   ];
+  const kmText = routeKm != null ? `${routeKm.toFixed(1).replace('.', ',')} km` : '— km';
+  const minsText = routeMins != null ? `${routeMins} mnt` : '— mnt';
+  const arriveText = routeMins != null ? new Date(Date.now() + routeMins * 60000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(':', '.') : '--.--';
   const simLabel = siagaUji ? 'MODE UJI SIAGA · SIMULASI' : 'MODE UJI BAHAYA · SIMULASI';
 
   if (stage === 'route') {
@@ -93,35 +96,36 @@ export default function Critical() {
         </FadeIn>
 
         {/* Baris pill di bawah kartu: tidak saling menimpa. */}
-        <View style={st.pillRow}>
-          <Pressable style={st.backChip} onPress={() => setStage('alert')}
-            accessibilityRole="button" accessibilityLabel="Kembali ke panel peringatan">
-            <Feather name="chevron-left" size={18} color={DARK} /><Text style={st.shareText}>Kembali</Text>
-          </Pressable>
-          {sim ? (
+        {sim ? (
+          <View style={st.pillRow}>
             <View style={[st.simChip, siagaUji && st.simChipSiaga]}>
               <Feather name="alert-triangle" size={13} color={siagaUji ? '#7A4A00' : '#B42318'} />
               <Text style={[st.simChipText, siagaUji && st.simChipTextSiaga]} numberOfLines={1}>{simLabel}</Text>
             </View>
-          ) : null}
-        </View>
+          </View>
+        ) : null}
 
         <SmokeCompass bearing={SMOKE_BEARING} toward={SMOKE_TOWARD} top={212} />
 
         <View style={st.routeSheet}>
-          <DraggableDetail><DetailRows routeInfo={routeInfo} /></DraggableDetail>
-          <View style={st.routeActions}>
-            <Pressable style={st.shareBtn} onPress={share}
-              accessibilityRole="button" accessibilityLabel="Bagikan lokasi ke keluarga">
-              <Feather name="share-2" size={18} color={DARK} /><Text style={st.shareText}>Bagikan lokasi</Text>
+          <DraggableDetail><DetailRows siaga={siagaUji} /></DraggableDetail>
+          <View style={st.navBar}>
+            <Pressable style={st.navCircle} onPress={() => setStage('alert')}
+              accessibilityRole="button" accessibilityLabel="Tutup rute, kembali ke panel peringatan">
+              <Feather name="x" size={24} color="#fff" />
             </Pressable>
-            <Pressable style={st.doneBtn} onPress={() => { if (sim) setTestLevel(null); router.push('/(tabs)/home' as any); }}
-              accessibilityRole="button" accessibilityLabel="Saya sudah aman">
-              <Feather name="check" size={18} color="#fff" />
-              <Text style={st.doneText}>Saya sudah aman</Text>
+            <View style={st.navCenter}>
+              <View style={st.navTimeRow}>
+                <Text style={st.navTime}>{minsText}</Text>
+                <MaterialCommunityIcons name="leaf" size={20} color="#8FE63F" />
+              </View>
+              <Text style={st.navSub}>{kmText} · tiba {arriveText}</Text>
+            </View>
+            <Pressable style={st.navCircle} onPress={() => router.push('/(tabs)/prediksi' as any)}
+              accessibilityRole="button" accessibilityLabel="Tanya Rimba">
+              <Image source={require('../assets/rimba.png')} style={st.navRimba} resizeMode="cover" />
             </Pressable>
           </View>
-          <Text style={st.sheetNote}>Titik aman masih contoh. Bila rute tertutup api, berhenti dan hubungi 112.</Text>
         </View>
       </View>
     );
@@ -167,11 +171,11 @@ export default function Critical() {
 
       <FadeIn delay={80}>
         <View style={st.bottom}>
-          <DraggableDetail><DetailRows routeInfo={routeInfo} /></DraggableDetail>
+          <DraggableDetail><DetailRows siaga={siagaUji} /></DraggableDetail>
           <View style={st.infoRow}>
             <View style={st.infoChip}>
               <MaterialCommunityIcons name="shield-check" size={15} color={GREEN} />
-              <Text style={st.infoChipText} numberOfLines={1}>Titik aman · {routeInfo}</Text>
+              <Text style={st.infoChipText} numberOfLines={1}>Titik aman · {kmText}</Text>
             </View>
             <View style={[st.infoChip, st.infoChipDanger]}>
               <MaterialCommunityIcons name="fire" size={15} color="#B42318" />
@@ -183,10 +187,6 @@ export default function Critical() {
               <Feather name="navigation" size={20} color="#fff" />
               <Text style={st.startText}>Mulai rute ke titik aman</Text>
             </LinearGradient>
-          </Pressable>
-          <Pressable style={st.shareRow} onPress={share} accessibilityRole="button" accessibilityLabel="Bagikan lokasi ke keluarga">
-            <Feather name="share-2" size={16} color={DARK} />
-            <Text style={st.shareText}>Bagikan lokasi ke keluarga</Text>
           </Pressable>
         </View>
       </FadeIn>
@@ -233,12 +233,15 @@ function DraggableDetail({ children }: { children: React.ReactNode }) {
   );
 }
 
-function DetailRows({ routeInfo }: { routeInfo: string }) {
+function DetailRows({ siaga }: { siaga: boolean }) {
+  // Detail TIDAK mengulang chip/kartu (jarak/waktu rute): isinya konteks
+  // lain yang membantu keputusan — tangga alert, arah asap, status
+  // verifikasi titik aman, dan darurat.
   const rows: [string, string][] = [
-    ['Api terdekat', '2,4 km dari lokasimu'],
-    ['Titik aman contoh', routeInfo],
-    ['Arah asap', `ke ${SMOKE_TOWARD}, jauhi arah itu`],
-    ['Darurat', 'Hubungi 112 bila rute tertutup api'],
+    ['Tangga alert', siaga ? 'Api 2,4 km · masuk zona waspada' : 'Api 2,4 km · masuk Bahaya (≤3 km)'],
+    ['Arah asap', `ke ${SMOKE_TOWARD} · jauhi arah itu`],
+    ['Status titik aman', 'Contoh · belum terverifikasi tim'],
+    ['Darurat', 'Rute tertutup api? Berhenti, hubungi 112'],
   ];
   return (
     <View style={{ gap: 7 }}>
@@ -313,13 +316,11 @@ const st = StyleSheet.create({
   detailKey: { fontFamily: F, fontSize: 12.5, fontWeight: '800', color: GREEN },
   detailVal: { flex: 1, textAlign: 'right', fontFamily: F, fontSize: 12.5, fontWeight: '600', color: DARK },
   infoRow: { flexDirection: 'row', gap: 8, alignItems: 'stretch' },
-  infoChip: { flex: 1.55, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#fff', borderWidth: 1, borderColor: 'rgba(21,128,61,0.35)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
-  infoChipDanger: { flex: 1, borderColor: 'rgba(220,38,38,0.3)' },
-  infoChipText: { fontFamily: F, fontSize: 12.5, fontWeight: '700', color: DARK },
+  infoChip: { flex: 1, height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#fff', borderWidth: 1, borderColor: 'rgba(21,128,61,0.35)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+  infoChipDanger: { flex: 1, height: 42, borderColor: 'rgba(220,38,38,0.3)' },
+  infoChipText: { fontFamily: F, fontSize: 13, fontWeight: '700', color: DARK },
   startBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: 999, height: 60, shadowColor: '#064E3B', shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
   startText: { fontFamily: F, fontSize: 17, fontWeight: '800', color: '#fff' },
-  shareRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 8 },
-  shareText: { fontFamily: F, fontSize: 14.5, fontWeight: '700', color: DARK },
   // Tahap 2: peta penuh + kartu instruksi + sheet bawah krem.
   full: { flex: 1, backgroundColor: '#E9E9E6' },
   instructCard: { position: 'absolute', top: 52, left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.96)', borderRadius: 28, paddingHorizontal: 16, paddingVertical: 14, shadowColor: '#052E22', shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 7 },
@@ -327,18 +328,22 @@ const st = StyleSheet.create({
   instructTitle: { fontFamily: F, fontSize: 17, fontWeight: '800', color: DARK },
   instructSub: { fontFamily: F, fontSize: 13, lineHeight: 18, fontWeight: '600', color: C.muted },
   instructMascot: { width: 52, height: 58, marginRight: -4 },
-  pillRow: { position: 'absolute', top: 150, left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
-  backChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.96)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9, shadowColor: '#052E22', shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
+  pillRow: { position: 'absolute', top: 150, left: 16, right: 16, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 10 },
   simChip: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FEE4E2', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
   simChipSiaga: { backgroundColor: '#FFF3D6' },
   simChipText: { fontFamily: F, fontSize: 11, fontWeight: '800', letterSpacing: 0.6, color: '#B42318' },
   simChipTextSiaga: { color: '#7A4A00' },
   routeSheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#F4F3ED', borderTopLeftRadius: 36, borderTopRightRadius: 36, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 34, gap: 10, shadowColor: '#052E22', shadowOpacity: 0.14, shadowRadius: 18, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
-  routeActions: { flexDirection: 'row', gap: 12 },
-  shareBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: 'rgba(21,128,61,0.3)', borderRadius: 999, paddingHorizontal: 18, height: 56 },
-  doneBtn: { flex: 1, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: GREEN, borderRadius: 999, height: 56, shadowColor: '#064E3B', shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
-  doneText: { fontFamily: F, fontSize: 16, fontWeight: '800', color: '#fff' },
   sheetNote: { fontFamily: F, fontSize: 12.5, lineHeight: 18, color: C.muted, textAlign: 'center' },
+  // Bottom bar navigasi ala referensi Google Maps, style AlertForest:
+  // X lingkaran kiri, estimasi waktu besar hijau tengah, Rimba kanan.
+  navBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: '#0B2E23', borderRadius: 32, paddingHorizontal: 16, paddingVertical: 14, shadowColor: '#052E22', shadowOpacity: 0.3, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
+  navCircle: { width: 54, height: 54, borderRadius: 27, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.45)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.08)' },
+  navRimba: { width: 54, height: 54 },
+  navCenter: { flex: 1, alignItems: 'center', gap: 1 },
+  navTimeRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  navTime: { fontFamily: F, fontSize: 30, lineHeight: 34, fontWeight: '800', color: '#8FE63F' },
+  navSub: { fontFamily: F, fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.82)' },
   // Kompas asap kecil (acuan Peta, sedikit lebih ramping).
   compassWrap: { position: 'absolute', left: 16, alignItems: 'center', gap: 6 },
   compass: { width: 50, height: 50, borderRadius: 25, borderWidth: 2, borderColor: 'rgba(143,230,63,0.85)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', shadowColor: '#052E22', shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
