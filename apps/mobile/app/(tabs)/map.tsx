@@ -63,8 +63,8 @@ export default function MapScreen() {
   const firesTampil = simFire ? [simFire, ...fires] : fires;
   const zones = buildHazardZones(firesTampil, wind);
   const polygons = zones.flatMap((z: any, i: number) => [
-    { id: `core-${i}`, coordinates: z.core, color: '#C22E24', opacity: 0.18 },
-    ...(z.cone ? [{ id: `cone-${i}`, coordinates: z.cone, color: '#E07B24', opacity: 0.12, dashed: false }] : []),
+    { id: `core-${i}`, coordinates: z.core, color: '#DC2626', opacity: 0.22 },
+    ...(z.cone ? [{ id: `cone-${i}`, coordinates: z.cone, color: '#F97316', opacity: 0.16, dashed: false }] : []),
   ]);
   const nearest = firesTampil[0];
   // Arah asap digambar sebagai panah pendek + kerucut transparan di sekitar

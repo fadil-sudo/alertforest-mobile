@@ -126,6 +126,64 @@ function smokeParticlesAt(coords: number[][], nowMs: number) {
   };
 }
 
+
+// --- Hazard bahaya/siaga: core & cone gradasi lembut tanpa garis keras ---
+// Poligon id 'core-*' (lingkaran inti di sekitar api) dan 'cone-*'
+// (kerucut asap dari titik api) digambar seperti smoke-direction:
+// salinan menyusut ke titik api/centroid bertumpuk opacity kecil +
+// halo line-blur + partikel bergerak. Tidak ada outline tegas.
+const isHazardPoly = (id: string) => id.startsWith('core-') || id.startsWith('cone-');
+const HAZARD_STEPS = 12;
+const HAZARD_PARTICLES = 36;
+
+function hazardAnchor(poly: MapPolygon): number[] {
+  if (poly.id.startsWith('cone-')) return poly.coordinates[0]; // titik api
+  const pts = poly.coordinates.slice(0, -1);
+  return [
+    pts.reduce((a, c) => a + c[0], 0) / pts.length,
+    pts.reduce((a, c) => a + c[1], 0) / pts.length,
+  ];
+}
+function hazardScaled(poly: MapPolygon, t: number) {
+  const [ax, ay] = hazardAnchor(poly);
+  return poly.coordinates.map(([x, y]) => [ax + (x - ax) * t, ay + (y - ay) * t]);
+}
+const HAZARD_SEEDS = Array.from({ length: HAZARD_PARTICLES }, (_, i) => ({
+  phase: (i * 0.6180339887) % 1,
+  angle: (i * 137.508) % 360,
+  lateral: Math.sin(i * 12.9898) * 0.92,
+  speed: 0.7 + ((i * 37) % 10) / 22,
+  size: 0.65 + ((i * 53) % 10) / 16,
+}));
+function hazardParticlesAt(poly: MapPolygon, nowMs: number) {
+  if (poly.id.startsWith('cone-')) return smokeParticlesAt(poly.coordinates, nowMs);
+  // Core: partikel bara menyebar radial dari titik api ke tepi inti.
+  const [cx, cy] = hazardAnchor(poly);
+  const pts = poly.coordinates.slice(0, -1);
+  const radius = Math.max(...pts.map((c) => Math.hypot(c[0] - cx, c[1] - cy)), 1e-9);
+  return {
+    type: 'FeatureCollection',
+    features: HAZARD_SEEDS.map((seed) => {
+      const t = (seed.phase + (nowMs / 4600) * seed.speed) % 1;
+      const a = ((seed.angle + t * 28) * Math.PI) / 180;
+      const fade = Math.sin(Math.PI * Math.min(1, t * 1.1));
+      return {
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [cx + Math.cos(a) * radius * t * 0.94, cy + Math.sin(a) * radius * t * 0.94] },
+        properties: { r: (2.4 + 5.5 * t) * seed.size, o: 0.55 * fade },
+      };
+    }),
+  };
+}
+
+// Pin api elegan: ikon api SVG putih di lingkaran gradasi merah-oranye,
+// cincin putih + shadow lembut + label pill putih teks merah.
+const FIRE_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="#fff"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.05 4.8-4.8 4.8z"/></svg>';
+function fireMarkerHtml(label?: string) {
+  return (label ? `<div style="background:rgba(255,255,255,.96);color:#B42318;font:800 10.5px 'Plus Jakarta Sans',sans-serif;letter-spacing:.02em;padding:4px 10px;border-radius:999px;white-space:nowrap;border:1px solid rgba(220,38,38,.28);box-shadow:0 6px 18px rgba(127,29,29,.28);margin-bottom:5px">${label}</div>` : '')
+    + `<div style="position:relative;width:36px;height:36px"><div style="position:absolute;inset:-7px;border-radius:50%;background:radial-gradient(circle,rgba(249,115,22,.38) 0%,rgba(220,38,38,.14) 55%,rgba(220,38,38,0) 72%)"></div><div style="position:relative;width:36px;height:36px;border-radius:50%;background:linear-gradient(145deg,#FB923C 0%,#F97316 38%,#DC2626 100%);display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 8px 20px rgba(185,28,28,.45),inset 0 1px 2px rgba(255,255,255,.55)">${FIRE_SVG}</div></div><div style="width:2px;height:9px;background:linear-gradient(rgba(220,38,38,.75),rgba(220,38,38,0))"></div>`;
+}
+
 // Peta realtime OpenStreetMap via MapLibre GL (gratis, tanpa token).
 // mode '2d'     : peta datar untuk choose location / fire detection / hotspot detail.
 // mode '3d-nav' : peta miring 3D + terrain, khusus navigasi rute ke safe point.
@@ -149,6 +207,7 @@ export default function InteractiveMap({
   const ctxRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
   const smokeTimerRef = useRef<any>(null);
+  const particleJobsRef = useRef<{ sourceId: string; make: (now: number) => any }[]>([]);
   const clickRef = useRef(onMapClick);
   clickRef.current = onMapClick;
   const pressRef = useRef(onMarkerPress);
@@ -174,7 +233,9 @@ export default function InteractiveMap({
       const glyph = m.kind === 'home' ? '⌂' : m.kind === 'safe' ? '🛡' : m.kind === 'pin' ? '●' : '🔥';
       const el = document.createElement('div');
       el.style.cssText = 'display:flex;flex-direction:column;align-items:center;cursor:pointer';
-      el.innerHTML = m.kind === 'smoke'
+      el.innerHTML = m.kind === 'fire'
+        ? fireMarkerHtml(m.label)
+        : m.kind === 'smoke'
         ? `<div style="background:rgba(255,255,255,.92);color:#064E3B;font:700 11px 'Plus Jakarta Sans',sans-serif;padding:7px 14px;border-radius:999px;white-space:nowrap;border:1px solid rgba(21,128,61,.35);box-shadow:0 8px 24px rgba(6,78,59,.22);backdrop-filter:blur(8px)">${m.label ?? ''}</div>`
         : variant === 'mono3d'
         ? `${m.label ? `<div style="background:#111;color:#fff;font:700 10px 'Plus Jakarta Sans',sans-serif;padding:3px 8px;border-radius:999px;white-space:nowrap;margin-bottom:4px">${m.label}</div>` : ''}<div style="width:26px;height:26px;border-radius:50%;background:${LIME};display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 0 0 7px rgba(143,230,63,.35),0 0 20px rgba(143,230,63,.95)"><div style="width:9px;height:9px;border-radius:50%;background:${m.kind === 'fire' ? '#C22E24' : '#111'}"></div></div><div style="width:2px;height:12px;background:${LIME_CORE}"></div>`
@@ -193,7 +254,47 @@ export default function InteractiveMap({
     // Poligon zona bahaya dari hazard.ts: fill + garis seperti semula.
     // Khusus smoke-direction: gradasi lembut TANPA garis + partikel.
     if (smokeTimerRef.current) { clearInterval(smokeTimerRef.current); smokeTimerRef.current = null; }
+    particleJobsRef.current = [];
+    const reducedMotion = typeof window !== 'undefined'
+      && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     polygons.forEach((poly) => {
+      if (isHazardPoly(poly.id)) {
+        const base = poly.opacity ?? 0.16;
+        const key = poly.id.replace(/[^a-zA-Z0-9-]/g, '-');
+        for (let i = 0; i < HAZARD_STEPS; i++) {
+          if (map.getLayer(`af-hz-${key}-grad-${i}`)) map.removeLayer(`af-hz-${key}-grad-${i}`);
+          if (map.getSource(`af-hz-${key}-grad-${i}`)) map.removeSource(`af-hz-${key}-grad-${i}`);
+        }
+        [`af-hz-${key}-halo`, `af-hz-${key}-p-glow`, `af-hz-${key}-p-core`, `af-poly-${poly.id}-line`, `af-poly-${poly.id}-fill`].forEach((id) => {
+          if (map.getLayer(id)) map.removeLayer(id);
+        });
+        if (map.getSource(`af-hz-${key}-particles`)) map.removeSource(`af-hz-${key}-particles`);
+        setSource(`af-poly-${poly.id}`, {
+          type: 'Feature',
+          geometry: { type: 'Polygon', coordinates: [poly.coordinates] },
+          properties: {},
+        });
+        map.addLayer({ id: `af-hz-${key}-halo`, type: 'line', source: `af-poly-${poly.id}`,
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': poly.color, 'line-width': 30, 'line-blur': 28, 'line-opacity': 0.18 } });
+        for (let i = 0; i < HAZARD_STEPS; i++) {
+          const t = 1 - (i / HAZARD_STEPS) * 0.9;
+          setSource(`af-hz-${key}-grad-${i}`, {
+            type: 'Feature',
+            geometry: { type: 'Polygon', coordinates: [hazardScaled(poly, t)] },
+            properties: {},
+          });
+          map.addLayer({ id: `af-hz-${key}-grad-${i}`, type: 'fill', source: `af-hz-${key}-grad-${i}`,
+            paint: { 'fill-color': poly.color, 'fill-opacity': (base * 1.9) / HAZARD_STEPS } });
+        }
+        setSource(`af-hz-${key}-particles`, hazardParticlesAt(poly, performance.now()));
+        map.addLayer({ id: `af-hz-${key}-p-glow`, type: 'circle', source: `af-hz-${key}-particles`,
+          paint: { 'circle-radius': ['*', ['get', 'r'], 2.1], 'circle-color': poly.color, 'circle-opacity': ['*', ['get', 'o'], 0.35], 'circle-blur': 1 } });
+        map.addLayer({ id: `af-hz-${key}-p-core`, type: 'circle', source: `af-hz-${key}-particles`,
+          paint: { 'circle-radius': ['get', 'r'], 'circle-color': '#FFF3E4', 'circle-opacity': ['get', 'o'], 'circle-blur': 0.85 } });
+        particleJobsRef.current.push({ sourceId: `af-hz-${key}-particles`, make: (now) => hazardParticlesAt(poly, now) });
+        return;
+      }
       if (poly.id === SMOKE_ID) {
         const base = poly.opacity ?? 0.28;
         // Bersihkan layer asap lama (arah angin berubah / redraw).
@@ -246,15 +347,7 @@ export default function InteractiveMap({
             'circle-opacity': ['get', 'o'],
             'circle-blur': 0.85,
           } });
-        const reduced = typeof window !== 'undefined'
-          && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        if (!reduced) {
-          smokeTimerRef.current = setInterval(() => {
-            const src = map.getSource('af-smoke-particles');
-            if (!src) { clearInterval(smokeTimerRef.current); smokeTimerRef.current = null; return; }
-            src.setData(smokeParticlesAt(poly.coordinates, performance.now()));
-          }, 50);
-        }
+        particleJobsRef.current.push({ sourceId: 'af-smoke-particles', make: (now) => smokeParticlesAt(poly.coordinates, now) });
         return;
       }
       setSource(`af-poly-${poly.id}`, {
@@ -270,6 +363,14 @@ export default function InteractiveMap({
           paint: { 'line-color': poly.color, 'line-width': 2,
             ...(poly.dashed ? { 'line-dasharray': [3, 2] } : {}) } });
     });
+    if (!reducedMotion && particleJobsRef.current.length) {
+      smokeTimerRef.current = setInterval(() => {
+        particleJobsRef.current.forEach((job) => {
+          const src = map.getSource(job.sourceId);
+          if (src) src.setData(job.make(performance.now()));
+        });
+      }, 50);
+    }
     if (radiusKm) {
       const pts: [number, number][] = [];
       for (let i = 0; i <= 64; i++) {
@@ -296,7 +397,7 @@ export default function InteractiveMap({
           id: 'af-radius-line',
           type: 'line',
           source: 'af-radius',
-          paint: { 'line-color': '#15803D', 'line-width': 3, 'line-opacity': 0.9 },
+          paint: { 'line-color': '#15803D', 'line-width': 9, 'line-blur': 7, 'line-opacity': 0.38 },
         });
     }
     if (route && route.length > 1) {
@@ -413,7 +514,9 @@ export default function InteractiveMap({
     const { WebView } = require('react-native-webview');
     const is3d = mode === '3d-nav' || variant === 'mono3d';
     const mono = variant === 'mono3d';
-    const monoMarker = (m: MapMarker, c: string, g: string) => m.kind === 'smoke'
+    const monoMarker = (m: MapMarker, c: string, g: string) => m.kind === 'fire'
+      ? fireMarkerHtml(m.label)
+      : m.kind === 'smoke'
       ? '<div style="background:rgba(255,255,255,.92);color:#064E3B;font:700 11px sans-serif;padding:7px 14px;border-radius:999px;white-space:nowrap;border:1px solid rgba(21,128,61,.35);box-shadow:0 8px 24px rgba(6,78,59,.22)">' + (m.label ?? '') + '</div>'
       : mono
       ? (m.label ? '<div style="background:#111;color:#fff;font:700 10px sans-serif;padding:3px 8px;border-radius:999px;margin-bottom:4px">' + m.label + '</div>' : '') + '<div style="width:26px;height:26px;border-radius:50%;background:#B6F09C;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 0 0 7px rgba(143,230,63,.35),0 0 20px rgba(143,230,63,.95)"><div style="width:9px;height:9px;border-radius:50%;background:' + (m.kind === 'fire' ? '#C22E24' : '#111') + '"></div></div><div style="width:2px;height:12px;background:#8FE63F"></div>'
@@ -444,6 +547,41 @@ export default function InteractiveMap({
         if(!window.matchMedia||!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
           setInterval(()=>{const src=map.getSource('smoke-particles');if(src)src.setData(particlesAt(performance.now()));},50);}
         })();`;
+
+    // Native WebView: core/cone hazard sama seperti web — gradasi menyusut
+    // ke titik api/centroid tanpa garis keras + halo blur + partikel.
+    const hazardNativeJs = (poly: MapPolygon) => `
+        (()=>{const coords=${JSON.stringify(poly.coordinates)};const color='${poly.color}';const base=${poly.opacity ?? 0.16};
+        const isCone=${JSON.stringify(poly.id.startsWith('cone-'))};const key='${poly.id.replace(/[^a-zA-Z0-9-]/g, '-')}';
+        const pts=coords.slice(0,-1);
+        const anchor=isCone?coords[0]:[pts.reduce((a,c)=>a+c[0],0)/pts.length,pts.reduce((a,c)=>a+c[1],0)/pts.length];
+        map.addSource('p-'+key,{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[coords]}}});
+        map.addLayer({id:'hz-halo-'+key,type:'line',source:'p-'+key,layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':color,'line-width':30,'line-blur':28,'line-opacity':0.18}});
+        for(let i=0;i<${HAZARD_STEPS};i++){const t=1-(i/${HAZARD_STEPS})*0.9;
+          const scaled=coords.map(c=>[anchor[0]+(c[0]-anchor[0])*t,anchor[1]+(c[1]-anchor[1])*t]);
+          map.addSource('hzg-'+key+'-'+i,{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[scaled]}}});
+          map.addLayer({id:'hzgf-'+key+'-'+i,type:'fill',source:'hzg-'+key+'-'+i,paint:{'fill-color':color,'fill-opacity':(base*1.9)/${HAZARD_STEPS}}});}
+        const arc=coords.slice(1,-1).length?coords.slice(1,-1):coords.slice(1);
+        const tip=[arc.reduce((a,c)=>a+c[0],0)/arc.length,arc.reduce((a,c)=>a+c[1],0)/arc.length];
+        const dir=[tip[0]-anchor[0],tip[1]-anchor[1]];const len=Math.hypot(dir[0],dir[1])||1e-9;
+        const perp=[-dir[1]/len,dir[0]/len];
+        const halfW=Math.max(...arc.map(c=>Math.abs((c[0]-tip[0])*perp[0]+(c[1]-tip[1])*perp[1])),len*0.08);
+        const radius=Math.max(...pts.map(c=>Math.hypot(c[0]-anchor[0],c[1]-anchor[1])),1e-9);
+        const seeds=Array.from({length:${HAZARD_PARTICLES}},(_,i)=>({phase:(i*0.6180339887)%1,angle:(i*137.508)%360,lateral:Math.sin(i*12.9898)*0.92,speed:0.7+((i*37)%10)/22,size:0.65+((i*53)%10)/16}));
+        const particlesAt=(now)=>({type:'FeatureCollection',features:seeds.map(seed=>{
+          if(isCone){const t=(seed.phase+(now/5200)*(0.75+((seed.phase*97)%10)/20))%1;const spread=seed.lateral*halfW*t*0.92;
+            const fade=Math.sin(Math.PI*Math.min(1,t*1.08));
+            return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+dir[0]*t+perp[0]*spread,anchor[1]+dir[1]*t+perp[1]*spread]},properties:{r:(3+9*t)*seed.size,o:0.5*fade}};}
+          const t=(seed.phase+(now/4600)*seed.speed)%1;const a=(seed.angle+t*28)*Math.PI/180;
+          const fade=Math.sin(Math.PI*Math.min(1,t*1.1));
+          return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+Math.cos(a)*radius*t*0.94,anchor[1]+Math.sin(a)*radius*t*0.94]},properties:{r:(2.4+5.5*t)*seed.size,o:0.55*fade}};})});
+        map.addSource('hz-p-'+key,{type:'geojson',data:particlesAt(performance.now())});
+        map.addLayer({id:'hz-pg-'+key,type:'circle',source:'hz-p-'+key,paint:{'circle-radius':['*',['get','r'],2.1],'circle-color':color,'circle-opacity':['*',['get','o'],0.35],'circle-blur':1}});
+        map.addLayer({id:'hz-pc-'+key,type:'circle',source:'hz-p-'+key,paint:{'circle-radius':['get','r'],'circle-color':'#FFF3E4','circle-opacity':['get','o'],'circle-blur':0.85}});
+        if(!window.matchMedia||!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+          setInterval(()=>{const src=map.getSource('hz-p-'+key);if(src)src.setData(particlesAt(performance.now()));},50);}
+        })();`;
+
     const html = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
       <link href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css" rel="stylesheet">
       <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
@@ -454,8 +592,8 @@ export default function InteractiveMap({
         ${radiusKm ? `const pts=[];for(let i=0;i<=64;i++){const a=i/64*2*Math.PI;pts.push([${center.lon}+(${radiusKm}/(111.32*Math.cos(${center.lat}*Math.PI/180)))*Math.cos(a),${center.lat}+(${radiusKm}/110.57)*Math.sin(a)]);}
         map.addSource('r',{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[pts]}}});
         map.addLayer({id:'rf',type:'fill',source:'r',paint:{'fill-color':'#15803D','fill-opacity':0.10}});
-        map.addLayer({id:'rl',type:'line',source:'r',paint:{'line-color':'#15803D','line-width':3,'line-opacity':0.9}});` : ''}
-        ${polygons.map((poly) => poly.id === SMOKE_ID ? smokeNativeJs(poly) : `map.addSource('p-${poly.id}',{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[${JSON.stringify(poly.coordinates)}]}}});map.addLayer({id:'pf-${poly.id}',type:'fill',source:'p-${poly.id}',paint:{'fill-color':'${poly.color}','fill-opacity':${poly.opacity ?? 0.16}}});map.addLayer({id:'pl-${poly.id}',type:'line',source:'p-${poly.id}',paint:{'line-color':'${poly.color}','line-width':2${poly.dashed ? ",'line-dasharray':[3,2]" : ''}}});`).join(' ')}
+        map.addLayer({id:'rl',type:'line',source:'r',paint:{'line-color':'#15803D','line-width':9,'line-blur':7,'line-opacity':0.38}});` : ''}
+        ${polygons.map((poly) => poly.id === SMOKE_ID ? smokeNativeJs(poly) : isHazardPoly(poly.id) ? hazardNativeJs(poly) : `map.addSource('p-${poly.id}',{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[${JSON.stringify(poly.coordinates)}]}}});map.addLayer({id:'pf-${poly.id}',type:'fill',source:'p-${poly.id}',paint:{'fill-color':'${poly.color}','fill-opacity':${poly.opacity ?? 0.16}}});map.addLayer({id:'pl-${poly.id}',type:'line',source:'p-${poly.id}',paint:{'line-color':'${poly.color}','line-width':2${poly.dashed ? ",'line-dasharray':[3,2]" : ''}}});`).join(' ')}
         ${route && route.length > 1 ? `map.addSource('rt',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:${JSON.stringify(route.map((p) => [p.lon, p.lat]))}}}});
         map.addLayer({id:'rtc',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'${mono ? 'rgba(17,17,17,.55)' : '#fff'}','line-width':${mono ? 8 : 9}}});
         map.addLayer({id:'rtl',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'${mono ? '#8FE63F' : '#064E3B'}','line-width':${mono ? 6 : 5.5}}});` : ''}
