@@ -78,7 +78,26 @@ export default function Critical() {
       const Speech = await import('expo-speech');
       Speech.stop();
       setSpeaking(true); setSpeechNote('');
-      Speech.speak(rimbaSummary, { language: 'id-ID', rate: 0.95, onDone: () => setSpeaking(false), onStopped: () => setSpeaking(false), onError: () => { setSpeaking(false); setSpeechNote('Suara belum bisa diputar, baca teksnya ya.'); } });
+      // Suara khas Rimba: pilih suara Indonesia paling lembut yang ada di
+      // perangkat, naikkan pitch agar terdengar muda dan ramah seperti
+      // maskot daun, tempo sedikit pelan, dan ucapkan per kalimat dengan
+      // jeda alami supaya tidak datar seperti robot.
+      let voice: string | undefined;
+      try {
+        const voices = await Speech.getAvailableVoicesAsync();
+        const idVoices = voices.filter((v: any) => (v.language || '').toLowerCase().startsWith('id'));
+        const soft = idVoices.find((v: any) => /female|wanita|perempuan|gadis|sari|dewi|ayu/i.test(v.name || ''));
+        voice = (soft || idVoices[0])?.identifier;
+      } catch {}
+      const sentences = rimbaSummary.split(/(?<=[.!?])\s+/).filter(Boolean);
+      sentences.forEach((sentence, i) => {
+        Speech.speak(sentence, {
+          language: 'id-ID', voice, pitch: 1.35, rate: 0.92,
+          onDone: i === sentences.length - 1 ? () => setSpeaking(false) : undefined,
+          onStopped: () => setSpeaking(false),
+          onError: () => { setSpeaking(false); setSpeechNote('Suara belum bisa diputar, baca teksnya ya.'); },
+        });
+      });
     } catch { setSpeaking(false); setSpeechNote('Paket suara belum terpasang, baca teksnya ya.'); }
   };
   const closeRimba = async () => { try { const Speech = await import('expo-speech'); Speech.stop(); } catch {} setSpeaking(false); setRimbaAudio(false); };
