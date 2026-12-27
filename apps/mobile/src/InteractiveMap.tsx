@@ -271,6 +271,15 @@ function fireMarkerHtml(label?: string) {
     + `<div style="position:relative;width:36px;height:36px"><div style="position:absolute;inset:-7px;border-radius:50%;background:radial-gradient(circle,rgba(249,115,22,.38) 0%,rgba(220,38,38,.14) 55%,rgba(220,38,38,0) 72%)"></div><div style="position:relative;width:36px;height:36px;border-radius:50%;background:linear-gradient(145deg,#FB923C 0%,#F97316 38%,#DC2626 100%);display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 8px 20px rgba(185,28,28,.45),inset 0 1px 2px rgba(255,255,255,.55)">${FIRE_SVG}</div></div><div style="width:2px;height:9px;background:linear-gradient(rgba(220,38,38,.75),rgba(220,38,38,0))"></div>`;
 }
 
+
+// Pin titik aman elegan: perisai SVG putih di lingkaran gradasi hijau
+// hutan, cincin putih + label pill putih teks hijau (bukan emoji).
+const SHIELD_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>';
+function safeMarkerHtml(label?: string) {
+  return (label ? `<div style="background:rgba(255,255,255,.96);color:#064E3B;font:800 10.5px 'Plus Jakarta Sans',sans-serif;letter-spacing:.02em;padding:4px 10px;border-radius:999px;white-space:nowrap;border:1px solid rgba(21,128,61,.35);box-shadow:0 6px 18px rgba(6,78,59,.28);margin-bottom:5px">${label}</div>` : '')
+    + `<div style="position:relative;width:34px;height:34px"><div style="position:absolute;inset:-7px;border-radius:50%;background:radial-gradient(circle,rgba(34,197,94,.36) 0%,rgba(21,128,61,.14) 55%,rgba(21,128,61,0) 72%)"></div><div style="position:relative;width:34px;height:34px;border-radius:50%;background:linear-gradient(145deg,#22C55E 0%,#15803D 45%,#064E3B 100%);display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 8px 20px rgba(6,78,59,.45),inset 0 1px 2px rgba(255,255,255,.55)">${SHIELD_SVG}</div></div><div style="width:2px;height:9px;background:linear-gradient(rgba(21,128,61,.75),rgba(21,128,61,0))"></div>`;
+}
+
 function userMarkerHtml() {
   return '<div style="display:flex;flex-direction:column;align-items:center;pointer-events:none">'
     + '<div style="position:relative;width:24px;height:24px"><div style="position:absolute;inset:-8px;border-radius:50%;background:radial-gradient(circle,rgba(34,197,94,.34) 0%,rgba(21,128,61,.14) 55%,rgba(21,128,61,0) 72%)"></div>'
@@ -322,11 +331,13 @@ export default function InteractiveMap({
     }
     markers.forEach((m) => {
       const color = m.color ?? (m.kind === 'safe' ? '#15803D' : m.kind === 'home' ? '#064E3B' : '#E52421');
-      const glyph = m.kind === 'home' ? '⌂' : m.kind === 'safe' ? '🛡' : m.kind === 'pin' ? '●' : '🔥';
+      const glyph = m.kind === 'home' ? '⌂' : '●';
       const el = document.createElement('div');
       el.style.cssText = 'display:flex;flex-direction:column;align-items:center;cursor:pointer';
       el.innerHTML = m.kind === 'fire'
         ? fireMarkerHtml(m.label)
+        : m.kind === 'safe'
+        ? safeMarkerHtml(m.label)
         : m.kind === 'smoke'
         ? `<div style="background:rgba(255,255,255,.92);color:#064E3B;font:700 11px 'Plus Jakarta Sans',sans-serif;padding:7px 14px;border-radius:999px;white-space:nowrap;border:1px solid rgba(21,128,61,.35);box-shadow:0 8px 24px rgba(6,78,59,.22);backdrop-filter:blur(8px)">${m.label ?? ''}</div>`
         : variant === 'mono3d'
@@ -511,7 +522,7 @@ export default function InteractiveMap({
           type: 'line',
           source: 'af-route',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': variant === 'mono3d' ? 'rgba(17,17,17,.55)' : '#ffffff', 'line-width': variant === 'mono3d' ? 8 : 9,  },
+          paint: { 'line-color': '#ffffff', 'line-width': 10, 'line-opacity': 0.95 },
         });
       if (!map.getLayer('af-route-line'))
         map.addLayer({
@@ -519,7 +530,17 @@ export default function InteractiveMap({
           type: 'line',
           source: 'af-route',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': variant === 'mono3d' ? LIME_CORE : '#064E3B', 'line-width': variant === 'mono3d' ? 6 : 5.5,  },
+          paint: { 'line-color': '#15803D', 'line-width': 5.5 },
+        });
+      // Titik arah lime halus di atas garis: menunjukkan arah gerak
+      // menuju titik aman tanpa panah besar yang ramai.
+      if (!map.getLayer('af-route-dots'))
+        map.addLayer({
+          id: 'af-route-dots',
+          type: 'line',
+          source: 'af-route',
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#B6F09C', 'line-width': 2.2, 'line-dasharray': [0, 2.4] },
         });
     }
   };
@@ -615,6 +636,8 @@ export default function InteractiveMap({
     const mono = variant === 'mono3d';
     const monoMarker = (m: MapMarker, c: string, g: string) => m.kind === 'fire'
       ? fireMarkerHtml(m.label)
+      : m.kind === 'safe'
+      ? safeMarkerHtml(m.label)
       : m.kind === 'smoke'
       ? '<div style="background:rgba(255,255,255,.92);color:#064E3B;font:700 11px sans-serif;padding:7px 14px;border-radius:999px;white-space:nowrap;border:1px solid rgba(21,128,61,.35);box-shadow:0 8px 24px rgba(6,78,59,.22)">' + (m.label ?? '') + '</div>'
       : mono
@@ -713,11 +736,12 @@ export default function InteractiveMap({
         map.addLayer({id:'rl',type:'line',source:'r',paint:{'line-color':'#15803D','line-width':9,'line-blur':7,'line-opacity':0.38}});` : ''}
         ${polygons.map((poly) => poly.id === SMOKE_ID ? smokeNativeJs(poly) : isHazardPoly(poly.id) ? hazardNativeJs(poly) : `map.addSource('p-${poly.id}',{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[${JSON.stringify(poly.coordinates)}]}}});map.addLayer({id:'pf-${poly.id}',type:'fill',source:'p-${poly.id}',paint:{'fill-color':'${poly.color}','fill-opacity':${poly.opacity ?? 0.16}}});map.addLayer({id:'pl-${poly.id}',type:'line',source:'p-${poly.id}',paint:{'line-color':'${poly.color}','line-width':2${poly.dashed ? ",'line-dasharray':[3,2]" : ''}}});`).join(' ')}
         ${route && route.length > 1 ? `map.addSource('rt',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:${JSON.stringify(route.map((p) => [p.lon, p.lat]))}}}});
-        map.addLayer({id:'rtc',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'${mono ? 'rgba(17,17,17,.55)' : '#fff'}','line-width':${mono ? 8 : 9}}});
-        map.addLayer({id:'rtl',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'${mono ? '#8FE63F' : '#064E3B'}','line-width':${mono ? 6 : 5.5}}});` : ''}
+        map.addLayer({id:'rtc',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':10,'line-opacity':0.95}}});
+        map.addLayer({id:'rtl',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#15803D','line-width':5.5}});
+        map.addLayer({id:'rtd',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#B6F09C','line-width':2.2,'line-dasharray':[0,2.4]}});` : ''}
       });
       ${userLocation ? `const u=document.createElement('div');u.innerHTML=${JSON.stringify(userMarkerHtml())};new maplibregl.Marker({element:u,anchor:'bottom'}).setLngLat([${userLocation.lon},${userLocation.lat}]).addTo(map);` : ''}
-      ${markers.map((m) => { const c = m.color ?? (m.kind === 'safe' ? '#15803D' : m.kind === 'home' ? '#064E3B' : '#E52421'); const g = m.kind === 'safe' ? '🛡' : m.kind === 'home' ? '⌂' : m.kind === 'pin' ? '●' : '🔥'; return `(()=>{const el=document.createElement('div');el.style.cssText='display:flex;flex-direction:column;align-items:center';el.innerHTML=${JSON.stringify(monoMarker(m, c, g))};el.onclick=()=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('${m.id}');new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([${m.lon},${m.lat}]).addTo(map);})();`; }).join(' ')}
+      ${markers.map((m) => { const c = m.color ?? (m.kind === 'safe' ? '#15803D' : m.kind === 'home' ? '#064E3B' : '#E52421'); const g = m.kind === 'home' ? '⌂' : '●'; return `(()=>{const el=document.createElement('div');el.style.cssText='display:flex;flex-direction:column;align-items:center';el.innerHTML=${JSON.stringify(monoMarker(m, c, g))};el.onclick=()=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('${m.id}');new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([${m.lon},${m.lat}]).addTo(map);})();`; }).join(' ')}
       map.on('click',e=>{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({lat:e.lngLat.lat,lon:e.lngLat.lng}))});
       </script></body></html>`;
     return (
