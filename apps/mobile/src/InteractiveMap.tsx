@@ -141,8 +141,12 @@ const isHazardPoly = (id: string) => id.startsWith('core-') || id.startsWith('co
 const HAZARD_STEPS = 40;
 const HAZARD_PUFFS = 96;
 // Tekstur asap sungguhan: puff abu hangat besar tumpang tindih tidak rata
-// (bukan wedge polos), tanpa layer bara oranye-merah.
+// (bukan wedge polos), diseimbangkan percikan bara emas hangat sangat
+// kecil dan lembut hanya di dekat titik api — bukan titik oranye-merah
+// tegas, melainkan kilau emas redup yang melayang naik lalu memudar.
 const PUFF_TONES = ['#8A7F72', '#9B8F80', '#7D7268', '#A79A8A', '#94887A'];
+const HAZARD_EMBERS = 26;
+const EMBER_TONES = ['#E8B34B', '#D99A2B', '#F2C66D', '#C98A2D'];
 const hash01 = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 // Presentasi saja: kerucut logika hazard (untuk rute) tidak diubah,
 // tetapi gambar dipendekkan agar tidak seperti sorotan sampai tepi layar.
@@ -175,6 +179,15 @@ const HAZARD_SEEDS = Array.from({ length: HAZARD_PUFFS }, (_, i) => ({
   wobble: hash01(i + 501) * Math.PI * 2,
   tone: PUFF_TONES[i % PUFF_TONES.length],
 }));
+const EMBER_SEEDS = Array.from({ length: HAZARD_EMBERS }, (_, i) => ({
+  phase: hash01(i + 701),
+  lateral: (hash01(i + 801) - 0.5) * 2,
+  speed: 0.6 + hash01(i + 901) * 0.55,
+  size: 0.65 + hash01(i + 1001) * 0.7,
+  alpha: 0.5 + hash01(i + 1101) * 0.6,
+  wobble: hash01(i + 1201) * Math.PI * 2,
+  tone: EMBER_TONES[i % EMBER_TONES.length],
+}));
 function hazardParticlesAt(poly: MapPolygon, nowMs: number) {
   const visual = hazardVisual(poly);
   if (poly.id.startsWith('cone-')) {
@@ -200,7 +213,25 @@ function hazardParticlesAt(poly: MapPolygon, nowMs: number) {
         },
       };
     });
-    return { type: 'FeatureCollection', features: puffs };
+    // Bara emas: hanya 28% awal kerucut dekat titik api, melayang naik
+    // (drift ke utara layar) sambil bergoyang pelan, memudar sebelum jauh.
+    const embers = EMBER_SEEDS.map((seed) => {
+      const raw = (seed.phase + (nowMs / 7000) * seed.speed) % 1;
+      const t = raw * raw * 0.28;
+      const spread = seed.lateral * halfWidth * (0.1 + 0.5 * t)
+        + Math.sin(nowMs / 1900 + seed.wobble) * halfWidth * 0.035;
+      const rise = halfWidth * 0.22 * raw;
+      const fade = Math.sin(Math.PI * Math.min(1, raw * 1.05));
+      return {
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [
+          apex[0] + dir[0] * t + perp[0] * spread,
+          apex[1] + dir[1] * t + perp[1] * spread + rise,
+        ] },
+        properties: { k: 'ember', r: (0.7 + 0.9 * raw) * seed.size, o: 0.42 * seed.alpha * fade, c: seed.tone },
+      };
+    });
+    return { type: 'FeatureCollection', features: [...puffs, ...embers] };
   }
   // Core: puff abu mengelilingi titik api tidak rata,
   // menggantikan kesan cincin konsentris dari gradasi saja.
@@ -218,7 +249,18 @@ function hazardParticlesAt(poly: MapPolygon, nowMs: number) {
       properties: { k: 'puff', r: (10 + 26 * t) * seed.size, o: 0.13 * seed.alpha * fade * (1 - t * 0.6), c: seed.tone },
     };
   });
-  return { type: 'FeatureCollection', features: puffs };
+  const embers = EMBER_SEEDS.map((seed, i) => {
+    const raw = (seed.phase + (nowMs / 8000) * seed.speed) % 1;
+    const a = seed.wobble + raw * 0.9 + i * 0.618;
+    const rr = radius * (0.04 + 0.34 * raw) * (0.7 + seed.alpha * 0.4);
+    const fade = Math.sin(Math.PI * Math.min(1, raw * 1.05));
+    return {
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr + radius * 0.16 * raw] },
+      properties: { k: 'ember', r: (0.7 + 0.9 * raw) * seed.size, o: 0.42 * seed.alpha * fade, c: seed.tone },
+    };
+  });
+  return { type: 'FeatureCollection', features: [...puffs, ...embers] };
 }
 
 // Pin api elegan: ikon api SVG putih di lingkaran gradasi merah-oranye,
@@ -316,7 +358,7 @@ export default function InteractiveMap({
           if (map.getLayer(`af-hz-${key}-grad-${i}`)) map.removeLayer(`af-hz-${key}-grad-${i}`);
           if (map.getSource(`af-hz-${key}-grad-${i}`)) map.removeSource(`af-hz-${key}-grad-${i}`);
         }
-        [`af-hz-${key}-halo`, `af-hz-${key}-p-puff`, `af-poly-${poly.id}-line`, `af-poly-${poly.id}-fill`].forEach((id) => {
+        [`af-hz-${key}-halo`, `af-hz-${key}-p-puff`, `af-hz-${key}-e-glow`, `af-hz-${key}-e-core`, `af-poly-${poly.id}-line`, `af-poly-${poly.id}-fill`].forEach((id) => {
           if (map.getLayer(id)) map.removeLayer(id);
         });
         if (map.getSource(`af-hz-${key}-particles`)) map.removeSource(`af-hz-${key}-particles`);
@@ -342,6 +384,14 @@ export default function InteractiveMap({
         map.addLayer({ id: `af-hz-${key}-p-puff`, type: 'circle', source: `af-hz-${key}-particles`,
           filter: ['==', ['get', 'k'], 'puff'],
           paint: { 'circle-radius': ['get', 'r'], 'circle-color': ['get', 'c'], 'circle-opacity': ['get', 'o'], 'circle-blur': 1 } });
+        // Bara emas lembut: glow sangat tipis + inti mungil blur, tanpa
+        // tepi tegas — kilau hangat, bukan titik oranye-merah.
+        map.addLayer({ id: `af-hz-${key}-e-glow`, type: 'circle', source: `af-hz-${key}-particles`,
+          filter: ['==', ['get', 'k'], 'ember'],
+          paint: { 'circle-radius': ['*', ['get', 'r'], 3], 'circle-color': ['get', 'c'], 'circle-opacity': ['*', ['get', 'o'], 0.16], 'circle-blur': 1.2 } });
+        map.addLayer({ id: `af-hz-${key}-e-core`, type: 'circle', source: `af-hz-${key}-particles`,
+          filter: ['==', ['get', 'k'], 'ember'],
+          paint: { 'circle-radius': ['*', ['get', 'r'], 0.6], 'circle-color': ['get', 'c'], 'circle-opacity': ['*', ['get', 'o'], 0.75], 'circle-blur': 0.9 } });
         particleJobsRef.current.push({ sourceId: `af-hz-${key}-particles`, make: (now) => hazardParticlesAt(poly, now) });
         return;
       }
@@ -619,8 +669,9 @@ export default function InteractiveMap({
         const perp=[-dir[1]/len,dir[0]/len];
         const halfW=Math.max(...arc.map(c=>Math.abs((c[0]-tip[0])*perp[0]+(c[1]-tip[1])*perp[1])),len*0.08);
         const radius=Math.max(...vCoords.slice(0,-1).map(c=>Math.hypot(c[0]-anchor[0],c[1]-anchor[1])),1e-9);
-        const puffTones=${JSON.stringify(PUFF_TONES)};
+        const puffTones=${JSON.stringify(PUFF_TONES)};const emberTones=${JSON.stringify(EMBER_TONES)};
         const hash01=(n)=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);};
+        const emberSeeds=Array.from({length:${HAZARD_EMBERS}},(_,i)=>({phase:hash01(i+701),lateral:(hash01(i+801)-0.5)*2,speed:0.6+hash01(i+901)*0.55,size:0.65+hash01(i+1001)*0.7,alpha:0.5+hash01(i+1101)*0.6,wobble:hash01(i+1201)*Math.PI*2,tone:emberTones[i%emberTones.length]}));
         const puffSeeds=Array.from({length:${HAZARD_PUFFS}},(_,i)=>({phase:hash01(i+1),lateral:(hash01(i+101)-0.5)*2,speed:0.55+hash01(i+201)*0.5,size:0.55+hash01(i+301)*1.05,alpha:0.55+hash01(i+401)*0.75,wobble:hash01(i+501)*Math.PI*2,tone:puffTones[i%puffTones.length]}));
         const particlesAt=(now)=>{
           if(isCone){
@@ -628,14 +679,24 @@ export default function InteractiveMap({
               const spread=seed.lateral*halfW*(0.18+0.95*t)*1.12+Math.sin(now/2600+seed.wobble)*halfW*0.05;
               const fade=Math.sin(Math.PI*Math.min(1,t*1.06));
               return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+dir[0]*t+perp[0]*spread,anchor[1]+dir[1]*t+perp[1]*spread]},properties:{k:'puff',r:(11+36*t)*seed.size,o:0.17*seed.alpha*fade*(1-t*0.72),c:t<0.16?'#B98A68':seed.tone}};});
-            return{type:'FeatureCollection',features:puffs};}
+            const embers=emberSeeds.map(seed=>{const raw=(seed.phase+(now/7000)*seed.speed)%1;const t=raw*raw*0.28;
+              const spread=seed.lateral*halfW*(0.1+0.5*t)+Math.sin(now/1900+seed.wobble)*halfW*0.035;
+              const fade=Math.sin(Math.PI*Math.min(1,raw*1.05));
+              return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+dir[0]*t+perp[0]*spread,anchor[1]+dir[1]*t+perp[1]*spread+halfW*0.22*raw]},properties:{k:'ember',r:(0.7+0.9*raw)*seed.size,o:0.42*seed.alpha*fade,c:seed.tone}};});
+            return{type:'FeatureCollection',features:[...puffs,...embers]};}
           const puffs=puffSeeds.map((seed,i)=>{const t=(seed.phase+(now/11000)*seed.speed)%1;
             const a=seed.wobble+t*0.7+i*0.618;const rr=radius*(0.12+0.82*t)*(0.75+seed.alpha*0.35);
             const fade=Math.sin(Math.PI*Math.min(1,t*1.08));
             return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+Math.cos(a)*rr,anchor[1]+Math.sin(a)*rr]},properties:{k:'puff',r:(10+26*t)*seed.size,o:0.13*seed.alpha*fade*(1-t*0.6),c:seed.tone}};});
-          return{type:'FeatureCollection',features:puffs};};
+          const embers=emberSeeds.map((seed,i)=>{const raw=(seed.phase+(now/8000)*seed.speed)%1;
+            const a=seed.wobble+raw*0.9+i*0.618;const rr=radius*(0.04+0.34*raw)*(0.7+seed.alpha*0.4);
+            const fade=Math.sin(Math.PI*Math.min(1,raw*1.05));
+            return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+Math.cos(a)*rr,anchor[1]+Math.sin(a)*rr+radius*0.16*raw]},properties:{k:'ember',r:(0.7+0.9*raw)*seed.size,o:0.42*seed.alpha*fade,c:seed.tone}};});
+          return{type:'FeatureCollection',features:[...puffs,...embers]};};
         map.addSource('hz-p-'+key,{type:'geojson',data:particlesAt(performance.now())});
         map.addLayer({id:'hz-pp-'+key,type:'circle',source:'hz-p-'+key,filter:['==',['get','k'],'puff'],paint:{'circle-radius':['get','r'],'circle-color':['get','c'],'circle-opacity':['get','o'],'circle-blur':1}});
+        map.addLayer({id:'hz-eg-'+key,type:'circle',source:'hz-p-'+key,filter:['==',['get','k'],'ember'],paint:{'circle-radius':['*',['get','r'],3],'circle-color':['get','c'],'circle-opacity':['*',['get','o'],0.16],'circle-blur':1.2}});
+        map.addLayer({id:'hz-ec-'+key,type:'circle',source:'hz-p-'+key,filter:['==',['get','k'],'ember'],paint:{'circle-radius':['*',['get','r'],0.6],'circle-color':['get','c'],'circle-opacity':['*',['get','o'],0.75],'circle-blur':0.9}});
         if(!window.matchMedia||!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
           setInterval(()=>{const src=map.getSource('hz-p-'+key);if(src)src.setData(particlesAt(performance.now()));},50);}
         })();`;
