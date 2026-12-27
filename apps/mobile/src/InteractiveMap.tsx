@@ -68,6 +68,9 @@ const MONO_JS = "for(const l of map.getStyle().layers||[]){try{if(l.type==='back
 const SMOKE_ID = 'smoke-direction';
 const SMOKE_STEPS = 14;
 const SMOKE_PARTICLES = 42;
+// Partikel bara/asap halus: campuran bara oranye redup dan abu hangat,
+// sangat kecil + blur penuh + opacity rendah agar tidak terbaca gelembung.
+const PARTICLE_TONES = ['#C2611B', '#D97706', '#A89C8C', '#B8AEA0', '#9C8F80', '#C47A2B'];
 
 function smokeGeometry(coords: number[][]) {
   const apex = coords[0];
@@ -97,6 +100,7 @@ const SMOKE_SEEDS = Array.from({ length: SMOKE_PARTICLES }, (_, i) => ({
   lateral: Math.sin(i * 12.9898) * 0.92,
   speed: 0.75 + ((i * 37) % 10) / 20, // 0.75..1.20
   size: 0.7 + ((i * 53) % 10) / 14, // 0.70..1.34
+  tone: PARTICLE_TONES[i % PARTICLE_TONES.length],
 }));
 
 function smokeParticlesAt(coords: number[][], nowMs: number) {
@@ -118,8 +122,9 @@ function smokeParticlesAt(coords: number[][], nowMs: number) {
           ],
         },
         properties: {
-          r: (1.3 + 3.2 * t) * seed.size,
-          o: 0.34 * fade,
+          r: (0.55 + 1.15 * t) * seed.size,
+          o: 0.2 * fade,
+          c: seed.tone,
         },
       };
     }),
@@ -163,6 +168,7 @@ const HAZARD_SEEDS = Array.from({ length: HAZARD_PARTICLES }, (_, i) => ({
   lateral: Math.sin(i * 12.9898) * 0.92,
   speed: 0.7 + ((i * 37) % 10) / 22,
   size: 0.65 + ((i * 53) % 10) / 16,
+  tone: PARTICLE_TONES[(i + 2) % PARTICLE_TONES.length],
 }));
 function hazardParticlesAt(poly: MapPolygon, nowMs: number) {
   const visual = hazardVisual(poly);
@@ -188,7 +194,7 @@ function hazardParticlesAt(poly: MapPolygon, nowMs: number) {
       return {
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [cx + Math.cos(a) * radius * t * 0.94, cy + Math.sin(a) * radius * t * 0.94] },
-        properties: { r: (1.0 + 2.3 * t) * seed.size, o: 0.42 * fade },
+        properties: { r: (0.5 + 1.0 * t) * seed.size, o: 0.24 * fade, c: seed.tone },
       };
     }),
   };
@@ -313,9 +319,9 @@ export default function InteractiveMap({
         }
         setSource(`af-hz-${key}-particles`, hazardParticlesAt(poly, performance.now()));
         map.addLayer({ id: `af-hz-${key}-p-glow`, type: 'circle', source: `af-hz-${key}-particles`,
-          paint: { 'circle-radius': ['*', ['get', 'r'], 1.7], 'circle-color': poly.color, 'circle-opacity': ['*', ['get', 'o'], 0.28], 'circle-blur': 0.9 } });
+          paint: { 'circle-radius': ['*', ['get', 'r'], 2.6], 'circle-color': ['get', 'c'], 'circle-opacity': ['*', ['get', 'o'], 0.16], 'circle-blur': 1.2 } });
         map.addLayer({ id: `af-hz-${key}-p-core`, type: 'circle', source: `af-hz-${key}-particles`,
-          paint: { 'circle-radius': ['get', 'r'], 'circle-color': '#FFE7C2', 'circle-opacity': ['get', 'o'], 'circle-blur': 0.55 } });
+          paint: { 'circle-radius': ['*', ['get', 'r'], 0.55], 'circle-color': ['get', 'c'], 'circle-opacity': ['*', ['get', 'o'], 0.55], 'circle-blur': 1.1 } });
         particleJobsRef.current.push({ sourceId: `af-hz-${key}-particles`, make: (now) => hazardParticlesAt(poly, now) });
         return;
       }
@@ -359,17 +365,17 @@ export default function InteractiveMap({
         setSource('af-smoke-particles', smokeParticlesAt(poly.coordinates, performance.now()));
         map.addLayer({ id: 'af-smoke-particles-glow', type: 'circle', source: 'af-smoke-particles',
           paint: {
-            'circle-radius': ['*', ['get', 'r'], 2.1],
-            'circle-color': poly.color,
-            'circle-opacity': ['*', ['get', 'o'], 0.35],
-            'circle-blur': 1,
+            'circle-radius': ['*', ['get', 'r'], 2.6],
+            'circle-color': ['get', 'c'],
+            'circle-opacity': ['*', ['get', 'o'], 0.16],
+            'circle-blur': 1.2,
           } });
         map.addLayer({ id: 'af-smoke-particles-core', type: 'circle', source: 'af-smoke-particles',
           paint: {
-            'circle-radius': ['get', 'r'],
-            'circle-color': '#FFF3E4',
-            'circle-opacity': ['get', 'o'],
-            'circle-blur': 0.85,
+            'circle-radius': ['*', ['get', 'r'], 0.55],
+            'circle-color': ['get', 'c'],
+            'circle-opacity': ['*', ['get', 'o'], 0.55],
+            'circle-blur': 1.1,
           } });
         particleJobsRef.current.push({ sourceId: 'af-smoke-particles', make: (now) => smokeParticlesAt(poly.coordinates, now) });
         return;
@@ -560,14 +566,14 @@ export default function InteractiveMap({
           const scaled=coords.map(c=>[apex[0]+(c[0]-apex[0])*t,apex[1]+(c[1]-apex[1])*t]);
           map.addSource('sg'+i,{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[scaled]}}});
           map.addLayer({id:'sgf'+i,type:'fill',source:'sg'+i,paint:{'fill-color':color,'fill-opacity':(base*1.5)/${SMOKE_STEPS}}});}
-        const seeds=Array.from({length:${SMOKE_PARTICLES}},(_,i)=>({phase:(i*0.6180339887)%1,lateral:Math.sin(i*12.9898)*0.92,speed:0.75+((i*37)%10)/20,size:0.7+((i*53)%10)/14}));
+        const tones=${JSON.stringify(PARTICLE_TONES)};const seeds=Array.from({length:${SMOKE_PARTICLES}},(_,i)=>({phase:(i*0.6180339887)%1,lateral:Math.sin(i*12.9898)*0.92,speed:0.75+((i*37)%10)/20,size:0.7+((i*53)%10)/14,tone:tones[i%tones.length]}));
         const particlesAt=(now)=>({type:'FeatureCollection',features:seeds.map(seed=>{
           const t=(seed.phase+(now/5200)*seed.speed)%1;const spread=seed.lateral*halfW*t*0.92;
           const fade=Math.sin(Math.PI*Math.min(1,t*1.08));
-          return{type:'Feature',geometry:{type:'Point',coordinates:[apex[0]+dir[0]*t+perp[0]*spread,apex[1]+dir[1]*t+perp[1]*spread]},properties:{r:(1.3+3.2*t)*seed.size,o:0.34*fade}};})});
+          return{type:'Feature',geometry:{type:'Point',coordinates:[apex[0]+dir[0]*t+perp[0]*spread,apex[1]+dir[1]*t+perp[1]*spread]},properties:{r:(0.55+1.15*t)*seed.size,o:0.2*fade,c:seed.tone}};})});
         map.addSource('smoke-particles',{type:'geojson',data:particlesAt(performance.now())});
-        map.addLayer({id:'smoke-particles-glow',type:'circle',source:'smoke-particles',paint:{'circle-radius':['*',['get','r'],2.1],'circle-color':color,'circle-opacity':['*',['get','o'],0.35],'circle-blur':1}});
-        map.addLayer({id:'smoke-particles-core',type:'circle',source:'smoke-particles',paint:{'circle-radius':['get','r'],'circle-color':'#FFF3E4','circle-opacity':['get','o'],'circle-blur':0.85}});
+        map.addLayer({id:'smoke-particles-glow',type:'circle',source:'smoke-particles',paint:{'circle-radius':['*',['get','r'],2.6],'circle-color':['get','c'],'circle-opacity':['*',['get','o'],0.16],'circle-blur':1.2}});
+        map.addLayer({id:'smoke-particles-core',type:'circle',source:'smoke-particles',paint:{'circle-radius':['*',['get','r'],0.55],'circle-color':['get','c'],'circle-opacity':['*',['get','o'],0.55],'circle-blur':1.1}});
         if(!window.matchMedia||!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
           setInterval(()=>{const src=map.getSource('smoke-particles');if(src)src.setData(particlesAt(performance.now()));},50);}
         })();`;
@@ -593,17 +599,17 @@ export default function InteractiveMap({
         const perp=[-dir[1]/len,dir[0]/len];
         const halfW=Math.max(...arc.map(c=>Math.abs((c[0]-tip[0])*perp[0]+(c[1]-tip[1])*perp[1])),len*0.08);
         const radius=Math.max(...vCoords.slice(0,-1).map(c=>Math.hypot(c[0]-anchor[0],c[1]-anchor[1])),1e-9);
-        const seeds=Array.from({length:${HAZARD_PARTICLES}},(_,i)=>({phase:(i*0.6180339887)%1,angle:(i*137.508)%360,lateral:Math.sin(i*12.9898)*0.92,speed:0.7+((i*37)%10)/22,size:0.65+((i*53)%10)/16}));
+        const tones=${JSON.stringify(PARTICLE_TONES)};const seeds=Array.from({length:${HAZARD_PARTICLES}},(_,i)=>({phase:(i*0.6180339887)%1,angle:(i*137.508)%360,lateral:Math.sin(i*12.9898)*0.92,speed:0.7+((i*37)%10)/22,size:0.65+((i*53)%10)/16,tone:tones[(i+2)%tones.length]}));
         const particlesAt=(now)=>({type:'FeatureCollection',features:seeds.map(seed=>{
           if(isCone){const t=(seed.phase+(now/5200)*(0.75+((seed.phase*97)%10)/20))%1;const spread=seed.lateral*halfW*t*0.92;
             const fade=Math.sin(Math.PI*Math.min(1,t*1.08));
-            return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+dir[0]*t+perp[0]*spread,anchor[1]+dir[1]*t+perp[1]*spread]},properties:{r:(1.3+3.2*t)*seed.size,o:0.34*fade}};}
+            return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+dir[0]*t+perp[0]*spread,anchor[1]+dir[1]*t+perp[1]*spread]},properties:{r:(0.55+1.15*t)*seed.size,o:0.2*fade,c:seed.tone}};}
           const t=(seed.phase+(now/4600)*seed.speed)%1;const a=(seed.angle+t*28)*Math.PI/180;
           const fade=Math.sin(Math.PI*Math.min(1,t*1.1));
-          return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+Math.cos(a)*radius*t*0.94,anchor[1]+Math.sin(a)*radius*t*0.94]},properties:{r:(1.0+2.3*t)*seed.size,o:0.42*fade}};})});
+          return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+Math.cos(a)*radius*t*0.94,anchor[1]+Math.sin(a)*radius*t*0.94]},properties:{r:(0.5+1.0*t)*seed.size,o:0.24*fade,c:seed.tone}};})});
         map.addSource('hz-p-'+key,{type:'geojson',data:particlesAt(performance.now())});
-        map.addLayer({id:'hz-pg-'+key,type:'circle',source:'hz-p-'+key,paint:{'circle-radius':['*',['get','r'],1.7],'circle-color':color,'circle-opacity':['*',['get','o'],0.28],'circle-blur':0.9}});
-        map.addLayer({id:'hz-pc-'+key,type:'circle',source:'hz-p-'+key,paint:{'circle-radius':['get','r'],'circle-color':'#FFE7C2','circle-opacity':['get','o'],'circle-blur':0.55}});
+        map.addLayer({id:'hz-pg-'+key,type:'circle',source:'hz-p-'+key,paint:{'circle-radius':['*',['get','r'],2.6],'circle-color':['get','c'],'circle-opacity':['*',['get','o'],0.16],'circle-blur':1.2}});
+        map.addLayer({id:'hz-pc-'+key,type:'circle',source:'hz-p-'+key,paint:{'circle-radius':['*',['get','r'],0.55],'circle-color':['get','c'],'circle-opacity':['*',['get','o'],0.55],'circle-blur':1.1}});
         if(!window.matchMedia||!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
           setInterval(()=>{const src=map.getSource('hz-p-'+key);if(src)src.setData(particlesAt(performance.now()));},50);}
         })();`;
