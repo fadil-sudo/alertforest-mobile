@@ -68,9 +68,9 @@ const MONO_JS = "for(const l of map.getStyle().layers||[]){try{if(l.type==='back
 const SMOKE_ID = 'smoke-direction';
 const SMOKE_STEPS = 14;
 const SMOKE_PARTICLES = 42;
-// Partikel bara/asap halus: campuran bara oranye redup dan abu hangat,
+// Partikel asap halus abu hangat saja (tanpa bara oranye-merah),
 // sangat kecil + blur penuh + opacity rendah agar tidak terbaca gelembung.
-const PARTICLE_TONES = ['#C2611B', '#D97706', '#A89C8C', '#B8AEA0', '#9C8F80', '#C47A2B'];
+const PARTICLE_TONES = ['#A89C8C', '#B8AEA0', '#9C8F80'];
 
 function smokeGeometry(coords: number[][]) {
   const apex = coords[0];
@@ -140,12 +140,9 @@ function smokeParticlesAt(coords: number[][], nowMs: number) {
 const isHazardPoly = (id: string) => id.startsWith('core-') || id.startsWith('cone-');
 const HAZARD_STEPS = 40;
 const HAZARD_PUFFS = 96;
-const HAZARD_EMBERS = 28;
-const HAZARD_PARTICLES = HAZARD_PUFFS + HAZARD_EMBERS;
 // Tekstur asap sungguhan: puff abu hangat besar tumpang tindih tidak rata
-// (bukan wedge polos), bara kecil hanya dekat titik api.
+// (bukan wedge polos), tanpa layer bara oranye-merah.
 const PUFF_TONES = ['#8A7F72', '#9B8F80', '#7D7268', '#A79A8A', '#94887A'];
-const EMBER_TONES = ['#F97316', '#EA580C', '#F59E0B', '#DC2626'];
 const hash01 = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 // Presentasi saja: kerucut logika hazard (untuk rute) tidak diubah,
 // tetapi gambar dipendekkan agar tidak seperti sorotan sampai tepi layar.
@@ -178,13 +175,6 @@ const HAZARD_SEEDS = Array.from({ length: HAZARD_PUFFS }, (_, i) => ({
   wobble: hash01(i + 501) * Math.PI * 2,
   tone: PUFF_TONES[i % PUFF_TONES.length],
 }));
-const EMBER_SEEDS = Array.from({ length: HAZARD_EMBERS }, (_, i) => ({
-  phase: hash01(i + 601),
-  lateral: (hash01(i + 701) - 0.5) * 2,
-  speed: 0.8 + hash01(i + 801) * 0.7,
-  size: 0.7 + hash01(i + 901) * 0.9,
-  tone: EMBER_TONES[i % EMBER_TONES.length],
-}));
 function hazardParticlesAt(poly: MapPolygon, nowMs: number) {
   const visual = hazardVisual(poly);
   if (poly.id.startsWith('cone-')) {
@@ -210,23 +200,9 @@ function hazardParticlesAt(poly: MapPolygon, nowMs: number) {
         },
       };
     });
-    const embers = EMBER_SEEDS.map((seed) => {
-      const raw = (seed.phase + (nowMs / 3400) * seed.speed) % 1;
-      const t = raw * raw * 0.42; // bara terkonsentrasi dekat titik api
-      const spread = seed.lateral * halfWidth * (0.1 + 0.5 * t);
-      const fade = Math.sin(Math.PI * raw);
-      return {
-        type: 'Feature',
-        geometry: { type: 'Point', coordinates: [
-          apex[0] + dir[0] * t + perp[0] * spread,
-          apex[1] + dir[1] * t + perp[1] * spread,
-        ] },
-        properties: { k: 'ember', r: (1.1 + 1.5 * raw) * seed.size, o: 0.8 * fade, c: seed.tone },
-      };
-    });
-    return { type: 'FeatureCollection', features: [...puffs, ...embers] };
+    return { type: 'FeatureCollection', features: puffs };
   }
-  // Core: puff abu mengelilingi titik api tidak rata + bara dekat pusat,
+  // Core: puff abu mengelilingi titik api tidak rata,
   // menggantikan kesan cincin konsentris dari gradasi saja.
   const [cx, cy] = hazardAnchor(visual);
   const pts = visual.coordinates.slice(0, -1);
@@ -242,17 +218,7 @@ function hazardParticlesAt(poly: MapPolygon, nowMs: number) {
       properties: { k: 'puff', r: (10 + 26 * t) * seed.size, o: 0.13 * seed.alpha * fade * (1 - t * 0.6), c: seed.tone },
     };
   });
-  const embers = EMBER_SEEDS.map((seed, i) => {
-    const raw = (seed.phase + (nowMs / 3600) * seed.speed) % 1;
-    const a = i * 2.39996 + raw * 0.9;
-    const rr = radius * raw * raw * 0.5;
-    return {
-      type: 'Feature',
-      geometry: { type: 'Point', coordinates: [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr] },
-      properties: { k: 'ember', r: (1.1 + 1.4 * raw) * seed.size, o: 0.8 * Math.sin(Math.PI * raw), c: seed.tone },
-    };
-  });
-  return { type: 'FeatureCollection', features: [...puffs, ...embers] };
+  return { type: 'FeatureCollection', features: puffs };
 }
 
 // Pin api elegan: ikon api SVG putih di lingkaran gradasi merah-oranye,
@@ -350,7 +316,7 @@ export default function InteractiveMap({
           if (map.getLayer(`af-hz-${key}-grad-${i}`)) map.removeLayer(`af-hz-${key}-grad-${i}`);
           if (map.getSource(`af-hz-${key}-grad-${i}`)) map.removeSource(`af-hz-${key}-grad-${i}`);
         }
-        [`af-hz-${key}-halo`, `af-hz-${key}-p-puff`, `af-hz-${key}-p-glow`, `af-hz-${key}-p-core`, `af-poly-${poly.id}-line`, `af-poly-${poly.id}-fill`].forEach((id) => {
+        [`af-hz-${key}-halo`, `af-hz-${key}-p-puff`, `af-poly-${poly.id}-line`, `af-poly-${poly.id}-fill`].forEach((id) => {
           if (map.getLayer(id)) map.removeLayer(id);
         });
         if (map.getSource(`af-hz-${key}-particles`)) map.removeSource(`af-hz-${key}-particles`);
@@ -376,12 +342,6 @@ export default function InteractiveMap({
         map.addLayer({ id: `af-hz-${key}-p-puff`, type: 'circle', source: `af-hz-${key}-particles`,
           filter: ['==', ['get', 'k'], 'puff'],
           paint: { 'circle-radius': ['get', 'r'], 'circle-color': ['get', 'c'], 'circle-opacity': ['get', 'o'], 'circle-blur': 1 } });
-        map.addLayer({ id: `af-hz-${key}-p-glow`, type: 'circle', source: `af-hz-${key}-particles`,
-          filter: ['==', ['get', 'k'], 'ember'],
-          paint: { 'circle-radius': ['*', ['get', 'r'], 2.8], 'circle-color': ['get', 'c'], 'circle-opacity': ['*', ['get', 'o'], 0.22], 'circle-blur': 1.2 } });
-        map.addLayer({ id: `af-hz-${key}-p-core`, type: 'circle', source: `af-hz-${key}-particles`,
-          filter: ['==', ['get', 'k'], 'ember'],
-          paint: { 'circle-radius': ['get', 'r'], 'circle-color': ['get', 'c'], 'circle-opacity': ['get', 'o'], 'circle-blur': 0.55 } });
         particleJobsRef.current.push({ sourceId: `af-hz-${key}-particles`, make: (now) => hazardParticlesAt(poly, now) });
         return;
       }
@@ -421,7 +381,7 @@ export default function InteractiveMap({
             paint: { 'fill-color': poly.color, 'fill-opacity': (base * 1.5) / SMOKE_STEPS } });
         }
 
-        // Partikel mengalir apex -> ujung, dua lapis glow + inti krem.
+        // Partikel asap abu mengalir apex -> ujung, dua lapis glow + inti.
         setSource('af-smoke-particles', smokeParticlesAt(poly.coordinates, performance.now()));
         map.addLayer({ id: 'af-smoke-particles-glow', type: 'circle', source: 'af-smoke-particles',
           paint: {
@@ -659,32 +619,23 @@ export default function InteractiveMap({
         const perp=[-dir[1]/len,dir[0]/len];
         const halfW=Math.max(...arc.map(c=>Math.abs((c[0]-tip[0])*perp[0]+(c[1]-tip[1])*perp[1])),len*0.08);
         const radius=Math.max(...vCoords.slice(0,-1).map(c=>Math.hypot(c[0]-anchor[0],c[1]-anchor[1])),1e-9);
-        const puffTones=${JSON.stringify(PUFF_TONES)};const emberTones=${JSON.stringify(EMBER_TONES)};
+        const puffTones=${JSON.stringify(PUFF_TONES)};
         const hash01=(n)=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);};
         const puffSeeds=Array.from({length:${HAZARD_PUFFS}},(_,i)=>({phase:hash01(i+1),lateral:(hash01(i+101)-0.5)*2,speed:0.55+hash01(i+201)*0.5,size:0.55+hash01(i+301)*1.05,alpha:0.55+hash01(i+401)*0.75,wobble:hash01(i+501)*Math.PI*2,tone:puffTones[i%puffTones.length]}));
-        const emberSeeds=Array.from({length:${HAZARD_EMBERS}},(_,i)=>({phase:hash01(i+601),lateral:(hash01(i+701)-0.5)*2,speed:0.8+hash01(i+801)*0.7,size:0.7+hash01(i+901)*0.9,tone:emberTones[i%emberTones.length]}));
         const particlesAt=(now)=>{
           if(isCone){
             const puffs=puffSeeds.map(seed=>{const t=(seed.phase+(now/9000)*seed.speed)%1;
               const spread=seed.lateral*halfW*(0.18+0.95*t)*1.12+Math.sin(now/2600+seed.wobble)*halfW*0.05;
               const fade=Math.sin(Math.PI*Math.min(1,t*1.06));
               return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+dir[0]*t+perp[0]*spread,anchor[1]+dir[1]*t+perp[1]*spread]},properties:{k:'puff',r:(11+36*t)*seed.size,o:0.17*seed.alpha*fade*(1-t*0.72),c:t<0.16?'#B98A68':seed.tone}};});
-            const embers=emberSeeds.map(seed=>{const raw=(seed.phase+(now/3400)*seed.speed)%1;const t=raw*raw*0.42;
-              const spread=seed.lateral*halfW*(0.1+0.5*t);
-              return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+dir[0]*t+perp[0]*spread,anchor[1]+dir[1]*t+perp[1]*spread]},properties:{k:'ember',r:(1.1+1.5*raw)*seed.size,o:0.8*Math.sin(Math.PI*raw),c:seed.tone}};});
-            return{type:'FeatureCollection',features:[...puffs,...embers]};}
+            return{type:'FeatureCollection',features:puffs};}
           const puffs=puffSeeds.map((seed,i)=>{const t=(seed.phase+(now/11000)*seed.speed)%1;
             const a=seed.wobble+t*0.7+i*0.618;const rr=radius*(0.12+0.82*t)*(0.75+seed.alpha*0.35);
             const fade=Math.sin(Math.PI*Math.min(1,t*1.08));
             return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+Math.cos(a)*rr,anchor[1]+Math.sin(a)*rr]},properties:{k:'puff',r:(10+26*t)*seed.size,o:0.13*seed.alpha*fade*(1-t*0.6),c:seed.tone}};});
-          const embers=emberSeeds.map((seed,i)=>{const raw=(seed.phase+(now/3600)*seed.speed)%1;
-            const a=i*2.39996+raw*0.9;const rr=radius*raw*raw*0.5;
-            return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+Math.cos(a)*rr,anchor[1]+Math.sin(a)*rr]},properties:{k:'ember',r:(1.1+1.4*raw)*seed.size,o:0.8*Math.sin(Math.PI*raw),c:seed.tone}};});
-          return{type:'FeatureCollection',features:[...puffs,...embers]};};
+          return{type:'FeatureCollection',features:puffs};};
         map.addSource('hz-p-'+key,{type:'geojson',data:particlesAt(performance.now())});
         map.addLayer({id:'hz-pp-'+key,type:'circle',source:'hz-p-'+key,filter:['==',['get','k'],'puff'],paint:{'circle-radius':['get','r'],'circle-color':['get','c'],'circle-opacity':['get','o'],'circle-blur':1}});
-        map.addLayer({id:'hz-pg-'+key,type:'circle',source:'hz-p-'+key,filter:['==',['get','k'],'ember'],paint:{'circle-radius':['*',['get','r'],2.8],'circle-color':['get','c'],'circle-opacity':['*',['get','o'],0.22],'circle-blur':1.2}});
-        map.addLayer({id:'hz-pc-'+key,type:'circle',source:'hz-p-'+key,filter:['==',['get','k'],'ember'],paint:{'circle-radius':['get','r'],'circle-color':['get','c'],'circle-opacity':['get','o'],'circle-blur':0.55}});
         if(!window.matchMedia||!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
           setInterval(()=>{const src=map.getSource('hz-p-'+key);if(src)src.setData(particlesAt(performance.now()));},50);}
         })();`;
