@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 export type MapMarker = {
@@ -317,6 +317,10 @@ export default function InteractiveMap({
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const webViewRef = useRef<any>(null);
+  const nativeReadyRef = useRef(false);
+  const pendingOverlayRef = useRef<string | null>(null);
+  const lastCenterRef = useRef<string>('');
   useEffect(() => { if (Platform.OS === 'web' || mapReady) return; const t = setTimeout(() => setMapError((e) => e ?? 'Peta belum termuat. Periksa koneksi lalu coba lagi.'), 9000); return () => clearTimeout(t); }, [mapReady, reloadKey]);
 
   const drawOverlays = () => {
@@ -633,126 +637,171 @@ export default function InteractiveMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(markers), JSON.stringify(polygons), radiusKm, userLocation?.lat, userLocation?.lon, JSON.stringify(route)]);
 
-  if (Platform.OS !== 'web') {
-    // Native (Expo Go): peta realtime MapLibre di dalam WebView, bukan gambar statis.
-    const { WebView } = require('react-native-webview');
-    const is3d = mode === '3d-nav' || variant === 'mono3d';
+
+  // Native: html WebView STABIL (shell saja). Overlay (route/markers/
+  // polygons/radius/user) TIDAK masuk html; dikirim lewat injectJavaScript
+  // tiap props berubah. Sebelumnya html inline berubah tiap render
+  // (route OSRM setState, array polygons baru) -> WebView reload terus,
+  // map_ready tidak pernah tercapai, peta Critical blank + fallback.
+  const buildNativeOverlayJs = (fly: boolean) => {
     const mono = variant === 'mono3d';
-    const monoMarker = (m: MapMarker, c: string, g: string) => m.kind === 'fire'
-      ? fireMarkerHtml(m.label)
-      : m.kind === 'safe'
-      ? safeMarkerHtml(m.label)
-      : m.kind === 'smoke'
-      ? '<div style="background:rgba(255,255,255,.92);color:#064E3B;font:700 11px sans-serif;padding:7px 14px;border-radius:999px;white-space:nowrap;border:1px solid rgba(21,128,61,.35);box-shadow:0 8px 24px rgba(6,78,59,.22)">' + (m.label ?? '') + '</div>'
-      : mono
-      ? (m.label ? '<div style="background:#111;color:#fff;font:700 10px sans-serif;padding:3px 8px;border-radius:999px;margin-bottom:4px">' + m.label + '</div>' : '') + '<div style="width:26px;height:26px;border-radius:50%;background:#B6F09C;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 0 0 7px rgba(143,230,63,.35),0 0 20px rgba(143,230,63,.95)"><div style="width:9px;height:9px;border-radius:50%;background:' + (m.kind === 'fire' ? '#C22E24' : '#111') + '"></div></div><div style="width:2px;height:12px;background:#8FE63F"></div>'
-      : '<div style="background:#fff;border:1.5px solid ' + c + ';color:' + c + ';font:700 10px sans-serif;padding:2px 7px;border-radius:999px;margin-bottom:3px">' + (m.label ?? '') + '</div><div style="width:32px;height:32px;border-radius:50%;background:' + c + ';display:flex;align-items:center;justify-content:center;border:2.5px solid #fff">' + g + '</div>';
+  const monoMarker = (m: MapMarker, c: string, g: string) => m.kind === 'fire'
+    ? fireMarkerHtml(m.label)
+    : m.kind === 'safe'
+    ? safeMarkerHtml(m.label)
+    : m.kind === 'smoke'
+    ? '<div style="background:rgba(255,255,255,.92);color:#064E3B;font:700 11px sans-serif;padding:7px 14px;border-radius:999px;white-space:nowrap;border:1px solid rgba(21,128,61,.35);box-shadow:0 8px 24px rgba(6,78,59,.22)">' + (m.label ?? '') + '</div>'
+    : mono
+    ? (m.label ? '<div style="background:#111;color:#fff;font:700 10px sans-serif;padding:3px 8px;border-radius:999px;margin-bottom:4px">' + m.label + '</div>' : '') + '<div style="width:26px;height:26px;border-radius:50%;background:#B6F09C;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 0 0 7px rgba(143,230,63,.35),0 0 20px rgba(143,230,63,.95)"><div style="width:9px;height:9px;border-radius:50%;background:' + (m.kind === 'fire' ? '#C22E24' : '#111') + '"></div></div><div style="width:2px;height:12px;background:#8FE63F"></div>'
+    : '<div style="background:#fff;border:1.5px solid ' + c + ';color:' + c + ';font:700 10px sans-serif;padding:2px 7px;border-radius:999px;margin-bottom:3px">' + (m.label ?? '') + '</div><div style="width:32px;height:32px;border-radius:50%;background:' + c + ';display:flex;align-items:center;justify-content:center;border:2.5px solid #fff">' + g + '</div>';
 
-    // Native WebView: asap sama seperti web — gradasi tanpa garis + partikel.
-    const smokeNativeJs = (poly: MapPolygon) => `
-        (()=>{const coords=${JSON.stringify(poly.coordinates)};const color='${poly.color}';const base=${poly.opacity ?? 0.28};
-        const apex=coords[0];const arc=coords.slice(1,-1).length?coords.slice(1,-1):coords.slice(1);
-        const tip=[arc.reduce((a,c)=>a+c[0],0)/arc.length,arc.reduce((a,c)=>a+c[1],0)/arc.length];
-        const dir=[tip[0]-apex[0],tip[1]-apex[1]];const len=Math.hypot(dir[0],dir[1])||1e-9;
-        const perp=[-dir[1]/len,dir[0]/len];
-        const halfW=Math.max(...arc.map(c=>Math.abs((c[0]-tip[0])*perp[0]+(c[1]-tip[1])*perp[1])),len*0.08);
-        map.addSource('p-${SMOKE_ID}',{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[coords]}}});
-        map.addLayer({id:'smoke-halo',type:'line',source:'p-${SMOKE_ID}',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':color,'line-width':26,'line-blur':24,'line-opacity':0.16}});
-        for(let i=0;i<${SMOKE_STEPS};i++){const t=1-(i/${SMOKE_STEPS})*0.88;
-          const scaled=coords.map(c=>[apex[0]+(c[0]-apex[0])*t,apex[1]+(c[1]-apex[1])*t]);
-          map.addSource('sg'+i,{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[scaled]}}});
-          map.addLayer({id:'sgf'+i,type:'fill',source:'sg'+i,paint:{'fill-color':color,'fill-opacity':(base*1.5)/${SMOKE_STEPS}}});}
-        const tones=${JSON.stringify(PARTICLE_TONES)};const seeds=Array.from({length:${SMOKE_PARTICLES}},(_,i)=>({phase:(i*0.6180339887)%1,lateral:Math.sin(i*12.9898)*0.92,speed:0.75+((i*37)%10)/20,size:0.7+((i*53)%10)/14,tone:tones[i%tones.length]}));
-        const particlesAt=(now)=>({type:'FeatureCollection',features:seeds.map(seed=>{
-          const t=(seed.phase+(now/5200)*seed.speed)%1;const spread=seed.lateral*halfW*t*0.92;
-          const fade=Math.sin(Math.PI*Math.min(1,t*1.08));
-          return{type:'Feature',geometry:{type:'Point',coordinates:[apex[0]+dir[0]*t+perp[0]*spread,apex[1]+dir[1]*t+perp[1]*spread]},properties:{r:(0.55+1.15*t)*seed.size,o:0.2*fade,c:seed.tone}};})});
-        map.addSource('smoke-particles',{type:'geojson',data:particlesAt(performance.now())});
-        map.addLayer({id:'smoke-particles-glow',type:'circle',source:'smoke-particles',paint:{'circle-radius':['*',['get','r'],2.6],'circle-color':['get','c'],'circle-opacity':['*',['get','o'],0.16],'circle-blur':1.2}});
-        map.addLayer({id:'smoke-particles-core',type:'circle',source:'smoke-particles',paint:{'circle-radius':['*',['get','r'],0.55],'circle-color':['get','c'],'circle-opacity':['*',['get','o'],0.55],'circle-blur':1.1}});
-        if(!window.matchMedia||!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-          setInterval(()=>{const src=map.getSource('smoke-particles');if(src)src.setData(particlesAt(performance.now()));},50);}
-        })();`;
+  // Native WebView: asap sama seperti web — gradasi tanpa garis + partikel.
+  const smokeNativeJs = (poly: MapPolygon) => `
+      (()=>{const coords=${JSON.stringify(poly.coordinates)};const color='${poly.color}';const base=${poly.opacity ?? 0.28};
+      const apex=coords[0];const arc=coords.slice(1,-1).length?coords.slice(1,-1):coords.slice(1);
+      const tip=[arc.reduce((a,c)=>a+c[0],0)/arc.length,arc.reduce((a,c)=>a+c[1],0)/arc.length];
+      const dir=[tip[0]-apex[0],tip[1]-apex[1]];const len=Math.hypot(dir[0],dir[1])||1e-9;
+      const perp=[-dir[1]/len,dir[0]/len];
+      const halfW=Math.max(...arc.map(c=>Math.abs((c[0]-tip[0])*perp[0]+(c[1]-tip[1])*perp[1])),len*0.08);
+      map.addSource('p-${SMOKE_ID}',{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[coords]}}});
+      map.addLayer({id:'smoke-halo',type:'line',source:'p-${SMOKE_ID}',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':color,'line-width':26,'line-blur':24,'line-opacity':0.16}});
+      for(let i=0;i<${SMOKE_STEPS};i++){const t=1-(i/${SMOKE_STEPS})*0.88;
+        const scaled=coords.map(c=>[apex[0]+(c[0]-apex[0])*t,apex[1]+(c[1]-apex[1])*t]);
+        map.addSource('sg'+i,{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[scaled]}}});
+        map.addLayer({id:'sgf'+i,type:'fill',source:'sg'+i,paint:{'fill-color':color,'fill-opacity':(base*1.5)/${SMOKE_STEPS}}});}
+      const tones=${JSON.stringify(PARTICLE_TONES)};const seeds=Array.from({length:${SMOKE_PARTICLES}},(_,i)=>({phase:(i*0.6180339887)%1,lateral:Math.sin(i*12.9898)*0.92,speed:0.75+((i*37)%10)/20,size:0.7+((i*53)%10)/14,tone:tones[i%tones.length]}));
+      const particlesAt=(now)=>({type:'FeatureCollection',features:seeds.map(seed=>{
+        const t=(seed.phase+(now/5200)*seed.speed)%1;const spread=seed.lateral*halfW*t*0.92;
+        const fade=Math.sin(Math.PI*Math.min(1,t*1.08));
+        return{type:'Feature',geometry:{type:'Point',coordinates:[apex[0]+dir[0]*t+perp[0]*spread,apex[1]+dir[1]*t+perp[1]*spread]},properties:{r:(0.55+1.15*t)*seed.size,o:0.2*fade,c:seed.tone}};})});
+      map.addSource('smoke-particles',{type:'geojson',data:particlesAt(performance.now())});
+      map.addLayer({id:'smoke-particles-glow',type:'circle',source:'smoke-particles',paint:{'circle-radius':['*',['get','r'],2.6],'circle-color':['get','c'],'circle-opacity':['*',['get','o'],0.16],'circle-blur':1.2}});
+      map.addLayer({id:'smoke-particles-core',type:'circle',source:'smoke-particles',paint:{'circle-radius':['*',['get','r'],0.55],'circle-color':['get','c'],'circle-opacity':['*',['get','o'],0.55],'circle-blur':1.1}});
+      if(!window.matchMedia||!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+        window.__afIntervals.push(setInterval(()=>{const src=map.getSource('smoke-particles');if(src)src.setData(particlesAt(performance.now()));},50));}
+      })();`;
 
-    // Native WebView: core/cone hazard sama seperti web — gradasi menyusut
-    // ke titik api/centroid tanpa garis keras + halo blur + partikel.
-    const hazardNativeJs = (poly: MapPolygon) => `
-        (()=>{const coords=${JSON.stringify(poly.coordinates)};const color='${poly.color}';const base=${poly.opacity ?? 0.16};
-        const isCone=${JSON.stringify(poly.id.startsWith('cone-'))};const key='${poly.id.replace(/[^a-zA-Z0-9-]/g, '-')}';
-        const pts=coords.slice(0,-1);
-        const anchor=isCone?coords[0]:[pts.reduce((a,c)=>a+c[0],0)/pts.length,pts.reduce((a,c)=>a+c[1],0)/pts.length];
-        const vScale=isCone?${HAZARD_VISUAL_SCALE.cone}:${HAZARD_VISUAL_SCALE.core};
-        const vCoords=coords.map(c=>[anchor[0]+(c[0]-anchor[0])*vScale,anchor[1]+(c[1]-anchor[1])*vScale]);
-        map.addSource('p-'+key,{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[vCoords]}}});
-        map.addLayer({id:'hz-halo-'+key,type:'line',source:'p-'+key,layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':color,'line-width':34,'line-blur':32,'line-opacity':0.07}});
-        for(let i=0;i<${HAZARD_STEPS};i++){const t=1-(i/${HAZARD_STEPS})*0.9;
-          const scaled=vCoords.map(c=>[anchor[0]+(c[0]-anchor[0])*t,anchor[1]+(c[1]-anchor[1])*t]);
-          map.addSource('hzg-'+key+'-'+i,{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[scaled]}}});
-          map.addLayer({id:'hzgf-'+key+'-'+i,type:'fill',source:'hzg-'+key+'-'+i,paint:{'fill-color':color,'fill-opacity':((base*(isCone?0.7:1.35))/${HAZARD_STEPS})*(0.35+Math.pow(i/${HAZARD_STEPS},1.6)*1.15)}});}
-        const arc=vCoords.slice(1,-1).length?vCoords.slice(1,-1):vCoords.slice(1);
-        const tip=[arc.reduce((a,c)=>a+c[0],0)/arc.length,arc.reduce((a,c)=>a+c[1],0)/arc.length];
-        const dir=[tip[0]-anchor[0],tip[1]-anchor[1]];const len=Math.hypot(dir[0],dir[1])||1e-9;
-        const perp=[-dir[1]/len,dir[0]/len];
-        const halfW=Math.max(...arc.map(c=>Math.abs((c[0]-tip[0])*perp[0]+(c[1]-tip[1])*perp[1])),len*0.08);
-        const radius=Math.max(...vCoords.slice(0,-1).map(c=>Math.hypot(c[0]-anchor[0],c[1]-anchor[1])),1e-9);
-        const puffTones=${JSON.stringify(PUFF_TONES)};const emberTones=${JSON.stringify(EMBER_TONES)};
-        const hash01=(n)=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);};
-        const emberSeeds=Array.from({length:${HAZARD_EMBERS}},(_,i)=>({phase:hash01(i+701),lateral:(hash01(i+801)-0.5)*2,speed:0.6+hash01(i+901)*0.55,size:0.65+hash01(i+1001)*0.7,alpha:0.5+hash01(i+1101)*0.6,wobble:hash01(i+1201)*Math.PI*2,tone:emberTones[i%emberTones.length]}));
-        const puffSeeds=Array.from({length:${HAZARD_PUFFS}},(_,i)=>({phase:hash01(i+1),lateral:(hash01(i+101)-0.5)*2,speed:0.55+hash01(i+201)*0.5,size:0.55+hash01(i+301)*1.05,alpha:0.55+hash01(i+401)*0.75,wobble:hash01(i+501)*Math.PI*2,tone:puffTones[i%puffTones.length]}));
-        const particlesAt=(now)=>{
-          if(isCone){
-            const puffs=puffSeeds.map(seed=>{const t=(seed.phase+(now/9000)*seed.speed)%1;
-              const spread=seed.lateral*halfW*(0.18+0.95*t)*1.12+Math.sin(now/2600+seed.wobble)*halfW*0.05;
-              const fade=Math.sin(Math.PI*Math.min(1,t*1.06));
-              return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+dir[0]*t+perp[0]*spread,anchor[1]+dir[1]*t+perp[1]*spread]},properties:{k:'puff',r:(11+36*t)*seed.size,o:0.17*seed.alpha*fade*(1-t*0.72),c:t<0.16?'#B98A68':seed.tone}};});
-            const embers=emberSeeds.map(seed=>{const raw=(seed.phase+(now/7000)*seed.speed)%1;const t=raw*raw*0.28;
-              const spread=seed.lateral*halfW*(0.1+0.5*t)+Math.sin(now/1900+seed.wobble)*halfW*0.035;
-              const fade=Math.sin(Math.PI*Math.min(1,raw*1.05));
-              return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+dir[0]*t+perp[0]*spread,anchor[1]+dir[1]*t+perp[1]*spread+halfW*0.22*raw]},properties:{k:'ember',r:(0.7+0.9*raw)*seed.size,o:0.42*seed.alpha*fade,c:seed.tone}};});
-            return{type:'FeatureCollection',features:[...puffs,...embers]};}
-          const puffs=puffSeeds.map((seed,i)=>{const t=(seed.phase+(now/11000)*seed.speed)%1;
-            const a=seed.wobble+t*0.7+i*0.618;const rr=radius*(0.12+0.82*t)*(0.75+seed.alpha*0.35);
-            const fade=Math.sin(Math.PI*Math.min(1,t*1.08));
-            return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+Math.cos(a)*rr,anchor[1]+Math.sin(a)*rr]},properties:{k:'puff',r:(10+26*t)*seed.size,o:0.13*seed.alpha*fade*(1-t*0.6),c:seed.tone}};});
-          const embers=emberSeeds.map((seed,i)=>{const raw=(seed.phase+(now/8000)*seed.speed)%1;
-            const a=seed.wobble+raw*0.9+i*0.618;const rr=radius*(0.04+0.34*raw)*(0.7+seed.alpha*0.4);
+  // Native WebView: core/cone hazard sama seperti web — gradasi menyusut
+  // ke titik api/centroid tanpa garis keras + halo blur + partikel.
+  const hazardNativeJs = (poly: MapPolygon) => `
+      (()=>{const coords=${JSON.stringify(poly.coordinates)};const color='${poly.color}';const base=${poly.opacity ?? 0.16};
+      const isCone=${JSON.stringify(poly.id.startsWith('cone-'))};const key='${poly.id.replace(/[^a-zA-Z0-9-]/g, '-')}';
+      const pts=coords.slice(0,-1);
+      const anchor=isCone?coords[0]:[pts.reduce((a,c)=>a+c[0],0)/pts.length,pts.reduce((a,c)=>a+c[1],0)/pts.length];
+      const vScale=isCone?${HAZARD_VISUAL_SCALE.cone}:${HAZARD_VISUAL_SCALE.core};
+      const vCoords=coords.map(c=>[anchor[0]+(c[0]-anchor[0])*vScale,anchor[1]+(c[1]-anchor[1])*vScale]);
+      map.addSource('p-'+key,{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[vCoords]}}});
+      map.addLayer({id:'hz-halo-'+key,type:'line',source:'p-'+key,layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':color,'line-width':34,'line-blur':32,'line-opacity':0.07}});
+      for(let i=0;i<${HAZARD_STEPS};i++){const t=1-(i/${HAZARD_STEPS})*0.9;
+        const scaled=vCoords.map(c=>[anchor[0]+(c[0]-anchor[0])*t,anchor[1]+(c[1]-anchor[1])*t]);
+        map.addSource('hzg-'+key+'-'+i,{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[scaled]}}});
+        map.addLayer({id:'hzgf-'+key+'-'+i,type:'fill',source:'hzg-'+key+'-'+i,paint:{'fill-color':color,'fill-opacity':((base*(isCone?0.7:1.35))/${HAZARD_STEPS})*(0.35+Math.pow(i/${HAZARD_STEPS},1.6)*1.15)}});}
+      const arc=vCoords.slice(1,-1).length?vCoords.slice(1,-1):vCoords.slice(1);
+      const tip=[arc.reduce((a,c)=>a+c[0],0)/arc.length,arc.reduce((a,c)=>a+c[1],0)/arc.length];
+      const dir=[tip[0]-anchor[0],tip[1]-anchor[1]];const len=Math.hypot(dir[0],dir[1])||1e-9;
+      const perp=[-dir[1]/len,dir[0]/len];
+      const halfW=Math.max(...arc.map(c=>Math.abs((c[0]-tip[0])*perp[0]+(c[1]-tip[1])*perp[1])),len*0.08);
+      const radius=Math.max(...vCoords.slice(0,-1).map(c=>Math.hypot(c[0]-anchor[0],c[1]-anchor[1])),1e-9);
+      const puffTones=${JSON.stringify(PUFF_TONES)};const emberTones=${JSON.stringify(EMBER_TONES)};
+      const hash01=(n)=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);};
+      const emberSeeds=Array.from({length:${HAZARD_EMBERS}},(_,i)=>({phase:hash01(i+701),lateral:(hash01(i+801)-0.5)*2,speed:0.6+hash01(i+901)*0.55,size:0.65+hash01(i+1001)*0.7,alpha:0.5+hash01(i+1101)*0.6,wobble:hash01(i+1201)*Math.PI*2,tone:emberTones[i%emberTones.length]}));
+      const puffSeeds=Array.from({length:${HAZARD_PUFFS}},(_,i)=>({phase:hash01(i+1),lateral:(hash01(i+101)-0.5)*2,speed:0.55+hash01(i+201)*0.5,size:0.55+hash01(i+301)*1.05,alpha:0.55+hash01(i+401)*0.75,wobble:hash01(i+501)*Math.PI*2,tone:puffTones[i%puffTones.length]}));
+      const particlesAt=(now)=>{
+        if(isCone){
+          const puffs=puffSeeds.map(seed=>{const t=(seed.phase+(now/9000)*seed.speed)%1;
+            const spread=seed.lateral*halfW*(0.18+0.95*t)*1.12+Math.sin(now/2600+seed.wobble)*halfW*0.05;
+            const fade=Math.sin(Math.PI*Math.min(1,t*1.06));
+            return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+dir[0]*t+perp[0]*spread,anchor[1]+dir[1]*t+perp[1]*spread]},properties:{k:'puff',r:(11+36*t)*seed.size,o:0.17*seed.alpha*fade*(1-t*0.72),c:t<0.16?'#B98A68':seed.tone}};});
+          const embers=emberSeeds.map(seed=>{const raw=(seed.phase+(now/7000)*seed.speed)%1;const t=raw*raw*0.28;
+            const spread=seed.lateral*halfW*(0.1+0.5*t)+Math.sin(now/1900+seed.wobble)*halfW*0.035;
             const fade=Math.sin(Math.PI*Math.min(1,raw*1.05));
-            return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+Math.cos(a)*rr,anchor[1]+Math.sin(a)*rr+radius*0.16*raw]},properties:{k:'ember',r:(0.7+0.9*raw)*seed.size,o:0.42*seed.alpha*fade,c:seed.tone}};});
-          return{type:'FeatureCollection',features:[...puffs,...embers]};};
-        map.addSource('hz-p-'+key,{type:'geojson',data:particlesAt(performance.now())});
-        map.addLayer({id:'hz-pp-'+key,type:'circle',source:'hz-p-'+key,filter:['==',['get','k'],'puff'],paint:{'circle-radius':['get','r'],'circle-color':['get','c'],'circle-opacity':['get','o'],'circle-blur':1}});
-        map.addLayer({id:'hz-eg-'+key,type:'circle',source:'hz-p-'+key,filter:['==',['get','k'],'ember'],paint:{'circle-radius':['*',['get','r'],3],'circle-color':['get','c'],'circle-opacity':['*',['get','o'],0.16],'circle-blur':1.2}});
-        map.addLayer({id:'hz-ec-'+key,type:'circle',source:'hz-p-'+key,filter:['==',['get','k'],'ember'],paint:{'circle-radius':['*',['get','r'],0.6],'circle-color':['get','c'],'circle-opacity':['*',['get','o'],0.75],'circle-blur':0.9}});
-        if(!window.matchMedia||!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-          setInterval(()=>{const src=map.getSource('hz-p-'+key);if(src)src.setData(particlesAt(performance.now()));},50);}
-        })();`;
+            return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+dir[0]*t+perp[0]*spread,anchor[1]+dir[1]*t+perp[1]*spread+halfW*0.22*raw]},properties:{k:'ember',r:(0.7+0.9*raw)*seed.size,o:0.42*seed.alpha*fade,c:seed.tone}};});
+          return{type:'FeatureCollection',features:[...puffs,...embers]};}
+        const puffs=puffSeeds.map((seed,i)=>{const t=(seed.phase+(now/11000)*seed.speed)%1;
+          const a=seed.wobble+t*0.7+i*0.618;const rr=radius*(0.12+0.82*t)*(0.75+seed.alpha*0.35);
+          const fade=Math.sin(Math.PI*Math.min(1,t*1.08));
+          return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+Math.cos(a)*rr,anchor[1]+Math.sin(a)*rr]},properties:{k:'puff',r:(10+26*t)*seed.size,o:0.13*seed.alpha*fade*(1-t*0.6),c:seed.tone}};});
+        const embers=emberSeeds.map((seed,i)=>{const raw=(seed.phase+(now/8000)*seed.speed)%1;
+          const a=seed.wobble+raw*0.9+i*0.618;const rr=radius*(0.04+0.34*raw)*(0.7+seed.alpha*0.4);
+          const fade=Math.sin(Math.PI*Math.min(1,raw*1.05));
+          return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+Math.cos(a)*rr,anchor[1]+Math.sin(a)*rr+radius*0.16*raw]},properties:{k:'ember',r:(0.7+0.9*raw)*seed.size,o:0.42*seed.alpha*fade,c:seed.tone}};});
+        return{type:'FeatureCollection',features:[...puffs,...embers]};};
+      map.addSource('hz-p-'+key,{type:'geojson',data:particlesAt(performance.now())});
+      map.addLayer({id:'hz-pp-'+key,type:'circle',source:'hz-p-'+key,filter:['==',['get','k'],'puff'],paint:{'circle-radius':['get','r'],'circle-color':['get','c'],'circle-opacity':['get','o'],'circle-blur':1}});
+      map.addLayer({id:'hz-eg-'+key,type:'circle',source:'hz-p-'+key,filter:['==',['get','k'],'ember'],paint:{'circle-radius':['*',['get','r'],3],'circle-color':['get','c'],'circle-opacity':['*',['get','o'],0.16],'circle-blur':1.2}});
+      map.addLayer({id:'hz-ec-'+key,type:'circle',source:'hz-p-'+key,filter:['==',['get','k'],'ember'],paint:{'circle-radius':['*',['get','r'],0.6],'circle-color':['get','c'],'circle-opacity':['*',['get','o'],0.75],'circle-blur':0.9}});
+      if(!window.matchMedia||!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+        window.__afIntervals.push(setInterval(()=>{const src=map.getSource('hz-p-'+key);if(src)src.setData(particlesAt(performance.now()));},50));}
+      })();`;
 
-    const html = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-      <link href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css" rel="stylesheet">
-      <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
-      <style>html,body{margin:0;height:100%;background:#E9E9E6}#m{position:absolute;inset:0}.maplibregl-canvas{outline:none}</style></head><body><div id="m"></div><script>window.onerror=function(m){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({__map_error:String(m)}))};
-      const map=new maplibregl.Map({container:'m',style:'${STYLE_URL}',center:[${center.lon},${center.lat}],zoom:${zoom},pitch:${is3d ? 55 : 0},bearing:${mono ? 0 : is3d ? -18 : 0},attributionControl:{compact:true}});
-      map.on('error',e=>{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({__map_error:String((e&&e.error&&e.error.message)||'Tile peta gagal dimuat')}))});map.on('load',()=>{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({__map_ready:true}));[0,120,400,900,1800].forEach(ms=>setTimeout(()=>map.resize(),ms));${mono ? MONO_JS : ''}
-        ${is3d ? `map.addSource('dem',{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15});map.setTerrain({source:'dem',exaggeration:1.4});try{const vt=Object.keys(map.getStyle().sources||{}).find(k=>map.getStyle().sources[k].type==='vector');if(vt)map.addLayer({id:'b3d',type:'fill-extrusion',source:vt,'source-layer':'building',minzoom:13,paint:{'fill-extrusion-color':'#BCBCB7','fill-extrusion-height':['coalesce',['get','render_height'],12],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':0.95}});}catch(e){}` : ''}
-        ${radiusKm ? `const pts=[];for(let i=0;i<=64;i++){const a=i/64*2*Math.PI;pts.push([${center.lon}+(${radiusKm}/(111.32*Math.cos(${center.lat}*Math.PI/180)))*Math.cos(a),${center.lat}+(${radiusKm}/110.57)*Math.sin(a)]);}
+    const clearJs = `(()=>{(window.__afMarkers||[]).forEach(m=>m.remove());window.__afMarkers=[];
+      (window.__afIntervals||[]).forEach(id=>clearInterval(id));window.__afIntervals=[];
+      try{const st=map.getStyle();(st.layers||[]).slice().reverse().forEach(l=>{if(/^(smoke-|sgf|hz-|hzgf-|pf-|pl-|rf$|rl$|rtc$|rtl$|rtd$)/.test(l.id))map.removeLayer(l.id);});
+      Object.keys(st.sources||{}).forEach(id=>{if(/^(p-|sg\d|smoke-particles$|hz-p-|hzg-|rt$|r$)/.test(id))map.removeSource(id);});}catch(e){}})();`;
+    return clearJs + `
+      ${fly ? `map.flyTo({center:[${center.lon},${center.lat}],zoom:${zoom},essential:true});` : ''}
+      ${radiusKm ? `const pts=[];for(let i=0;i<=64;i++){const a=i/64*2*Math.PI;pts.push([${center.lon}+(${radiusKm}/(111.32*Math.cos(${center.lat}*Math.PI/180)))*Math.cos(a),${center.lat}+(${radiusKm}/110.57)*Math.sin(a)]);}
         map.addSource('r',{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[pts]}}});
         map.addLayer({id:'rf',type:'fill',source:'r',paint:{'fill-color':'#15803D','fill-opacity':0.10}});
         map.addLayer({id:'rl',type:'line',source:'r',paint:{'line-color':'#15803D','line-width':9,'line-blur':7,'line-opacity':0.38}});` : ''}
-        ${polygons.map((poly) => poly.id === SMOKE_ID ? smokeNativeJs(poly) : isHazardPoly(poly.id) ? hazardNativeJs(poly) : `map.addSource('p-${poly.id}',{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[${JSON.stringify(poly.coordinates)}]}}});map.addLayer({id:'pf-${poly.id}',type:'fill',source:'p-${poly.id}',paint:{'fill-color':'${poly.color}','fill-opacity':${poly.opacity ?? 0.16}}});map.addLayer({id:'pl-${poly.id}',type:'line',source:'p-${poly.id}',paint:{'line-color':'${poly.color}','line-width':2${poly.dashed ? ",'line-dasharray':[3,2]" : ''}}});`).join(' ')}
-        ${route && route.length > 1 ? `map.addSource('rt',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:${JSON.stringify(route.map((p) => [p.lon, p.lat]))}}}});
-        map.addLayer({id:'rtc',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':10,'line-opacity':0.95}}});
+      ${polygons.map((poly) => poly.id === SMOKE_ID ? smokeNativeJs(poly) : isHazardPoly(poly.id) ? hazardNativeJs(poly) : `map.addSource('p-${poly.id}',{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[${JSON.stringify(poly.coordinates)}]}}});map.addLayer({id:'pf-${poly.id}',type:'fill',source:'p-${poly.id}',paint:{'fill-color':'${poly.color}','fill-opacity':${poly.opacity ?? 0.16}}});map.addLayer({id:'pl-${poly.id}',type:'line',source:'p-${poly.id}',paint:{'line-color':'${poly.color}','line-width':2${poly.dashed ? ",'line-dasharray':[3,2]" : ''}}});`).join(' ')}
+      ${route && route.length > 1 ? `map.addSource('rt',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:${JSON.stringify(route.map((pt) => [pt.lon, pt.lat]))}}}});
+        map.addLayer({id:'rtc',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':10,'line-opacity':0.95}});
         map.addLayer({id:'rtl',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#15803D','line-width':5.5}});
         map.addLayer({id:'rtd',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#B6F09C','line-width':2.2,'line-dasharray':[0,2.4]}});` : ''}
-      });
-      ${userLocation ? `const u=document.createElement('div');u.innerHTML=${JSON.stringify(userMarkerHtml())};new maplibregl.Marker({element:u,anchor:'bottom'}).setLngLat([${userLocation.lon},${userLocation.lat}]).addTo(map);` : ''}
-      ${markers.map((m) => { const c = m.color ?? (m.kind === 'safe' ? '#15803D' : m.kind === 'home' ? '#064E3B' : '#E52421'); const g = m.kind === 'home' ? '⌂' : '●'; return `(()=>{const el=document.createElement('div');el.style.cssText='display:flex;flex-direction:column;align-items:center';el.innerHTML=${JSON.stringify(monoMarker(m, c, g))};el.onclick=()=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('${m.id}');new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([${m.lon},${m.lat}]).addTo(map);})();`; }).join(' ')}
+      ${userLocation ? `const u=document.createElement('div');u.innerHTML=${JSON.stringify(userMarkerHtml())};window.__afMarkers.push(new maplibregl.Marker({element:u,anchor:'bottom'}).setLngLat([${userLocation.lon},${userLocation.lat}]).addTo(map));` : ''}
+      ${markers.map((m) => { const c = m.color ?? (m.kind === 'safe' ? '#15803D' : m.kind === 'home' ? '#064E3B' : '#E52421'); const g = m.kind === 'home' ? '⌂' : '●'; return `(()=>{const el=document.createElement('div');el.style.cssText='display:flex;flex-direction:column;align-items:center';el.innerHTML=${JSON.stringify(monoMarker(m, c, g))};el.onclick=()=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('${m.id}');window.__afMarkers.push(new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([${m.lon},${m.lat}]).addTo(map));})();`; }).join(' ')}
+      true;`;
+  };
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    nativeReadyRef.current = false;
+    pendingOverlayRef.current = buildNativeOverlayJs(false);
+    lastCenterRef.current = `${center.lat},${center.lon},${zoom}`;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, variant, reloadKey]);
+
+  const nativePayloadKey = JSON.stringify({ markers, polygons, route, radiusKm, userLocation, center, zoom });
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const centerKey = `${center.lat},${center.lon},${zoom}`;
+    const fly = lastCenterRef.current !== '' && lastCenterRef.current !== centerKey;
+    lastCenterRef.current = centerKey;
+    const code = buildNativeOverlayJs(fly);
+    if (nativeReadyRef.current && webViewRef.current) webViewRef.current.injectJavaScript(code);
+    else pendingOverlayRef.current = code;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nativePayloadKey]);
+
+  // Shell html stabil: hanya mode/variant + center/zoom awal. Perubahan
+  // center/zoom berikutnya lewat flyTo inject, bukan reload WebView.
+  const nativeHtml = useMemo(() => {
+    const is3d = mode === '3d-nav' || variant === 'mono3d';
+    const mono = variant === 'mono3d';
+    return `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+      <link href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css" rel="stylesheet">
+      <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
+      <style>html,body{margin:0;height:100%;background:#E9E9E6}#m{position:absolute;inset:0}.maplibregl-canvas{outline:none}</style></head><body><div id="m"></div><script>window.__afMarkers=[];window.__afIntervals=[];window.onerror=function(m){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({__map_error:String(m)}))};
+      const map=new maplibregl.Map({container:'m',style:'${STYLE_URL}',center:[${center.lon},${center.lat}],zoom:${zoom},pitch:${is3d ? 55 : 0},bearing:${mono ? 0 : is3d ? -18 : 0},attributionControl:{compact:true}});
+      map.on('error',e=>{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({__map_error:String((e&&e.error&&e.error.message)||'Tile peta gagal dimuat')}))});
       map.on('click',e=>{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({lat:e.lngLat.lat,lon:e.lngLat.lng}))});
+      map.on('load',()=>{[0,120,400,900,1800].forEach(ms=>setTimeout(()=>map.resize(),ms));${mono ? MONO_JS : ''}
+        ${is3d ? `map.addSource('dem',{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15});map.setTerrain({source:'dem',exaggeration:1.4});try{const vt=Object.keys(map.getStyle().sources||{}).find(k=>map.getStyle().sources[k].type==='vector');if(vt)map.addLayer({id:'b3d',type:'fill-extrusion',source:vt,'source-layer':'building',minzoom:13,paint:{'fill-extrusion-color':'#BCBCB7','fill-extrusion-height':['coalesce',['get','render_height'],12],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':0.95}});}catch(e){}` : ''}
+        window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({__map_ready:true}));});
       </script></body></html>`;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, variant]);
+  const nativeSource = useMemo(() => ({ html: nativeHtml, baseUrl: 'https://tiles.openfreemap.org' }), [nativeHtml]);
+
+  if (Platform.OS !== 'web') {
+    const { WebView } = require('react-native-webview');
     return (
       <View style={[styles.wrap, style]}>
         <WebView
-          key={reloadKey}
-          source={{ html, baseUrl: 'https://tiles.openfreemap.org' }}
+          ref={webViewRef}
+          key={`${mode}-${variant}-${reloadKey}`}
+          source={nativeSource}
           style={{ flex: 1, backgroundColor: '#E9E9E6' }}
           javaScriptEnabled
           domStorageEnabled
@@ -764,7 +813,12 @@ export default function InteractiveMap({
           onHttpError={() => setMapError('Tile peta gagal dimuat. Periksa koneksi lalu coba lagi.')}
           onMessage={(e: any) => {
             const data = e.nativeEvent.data;
-            try { const j = JSON.parse(data); if (j.__map_ready) { setMapReady(true); setMapError(null); return; } if (j.__map_error) { setMapError(j.__map_error); return; } if (j.lat) return onMapClick?.(j.lat, j.lon); } catch {}
+            try { const j = JSON.parse(data);
+              if (j.__map_ready) { nativeReadyRef.current = true; setMapReady(true); setMapError(null);
+                if (pendingOverlayRef.current) { webViewRef.current?.injectJavaScript(pendingOverlayRef.current); pendingOverlayRef.current = null; }
+                return; }
+              if (j.__map_error) { if (!nativeReadyRef.current) setMapError(j.__map_error); return; }
+              if (j.lat) return onMapClick?.(j.lat, j.lon); } catch {}
             onMarkerPress?.(data);
           }}
         />
@@ -772,7 +826,7 @@ export default function InteractiveMap({
           <View style={styles.mapFallback}>
             <Text style={styles.mapFallbackTitle}>Peta belum muncul</Text>
             <Text style={styles.mapFallbackText}>{mapError}</Text>
-            <Pressable style={styles.mapRetry} onPress={() => { setMapError(null); setMapReady(false); setReloadKey((k) => k + 1); }} accessibilityRole="button" accessibilityLabel="Muat ulang peta">
+            <Pressable style={styles.mapRetry} onPress={() => { setMapError(null); setMapReady(false); nativeReadyRef.current = false; pendingOverlayRef.current = buildNativeOverlayJs(false); setReloadKey((k) => k + 1); }} accessibilityRole="button" accessibilityLabel="Muat ulang peta">
               <Text style={styles.mapRetryText}>Muat ulang peta</Text>
             </Pressable>
           </View>

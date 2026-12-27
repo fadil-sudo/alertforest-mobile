@@ -105,7 +105,7 @@ export default function Critical() {
           </View>
         ) : null}
 
-        <SmokeCompass bearing={SMOKE_BEARING} toward={SMOKE_TOWARD} top={212} />
+        <SmokeCompass bearing={SMOKE_BEARING} toward={SMOKE_TOWARD} top={196} side="right" />
 
         <View style={st.routeSheet}>
           <DraggableDetail><DetailRows siaga={siagaUji} /></DraggableDetail>
@@ -257,7 +257,7 @@ function DetailRows({ siaga }: { siaga: boolean }) {
 
 // Kompas asap kecil terpisah, sama seperti Peta: jarum oranye menunjuk
 // arah asap, huruf mata angin diam, caption di bawah kompas.
-function SmokeCompass({ bearing, toward, top }: { bearing: number; toward: string; top: number }) {
+function SmokeCompass({ bearing, toward, top, side = 'left' }: { bearing: number; toward: string; top: number; side?: 'left' | 'right' }) {
   const rot = useRef(new Animated.Value(bearing)).current;
   const shown = useRef(bearing);
   useEffect(() => {
@@ -268,7 +268,7 @@ function SmokeCompass({ bearing, toward, top }: { bearing: number; toward: strin
   }, [bearing, rot]);
   const rotate = rot.interpolate({ inputRange: [0, 360], outputRange: ['0deg', '360deg'] });
   return (
-    <View style={[st.compassWrap, { top }]} accessibilityLabel={`Kompas asap, asap bergerak ke ${toward}`}>
+    <View style={[st.compassWrap, { top }, side === 'right' && st.compassWrapRight]} accessibilityLabel={`Kompas asap, asap bergerak ke ${toward}`}>
       <LinearGradient colors={['#064E3B', '#04382A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={st.compass}>
         <View pointerEvents="none" style={st.compassLeaf}>
           <MaterialCommunityIcons name="leaf" size={46} color="#FFFFFF" />
@@ -346,6 +346,9 @@ const st = StyleSheet.create({
   navSub: { fontFamily: F, fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.82)' },
   // Kompas asap kecil (acuan Peta, sedikit lebih ramping).
   compassWrap: { position: 'absolute', left: 16, alignItems: 'center', gap: 6 },
+  // Tahap full map: kompas kanan, di bawah pill MODE UJI, sejajar
+  // kontrol kanan; tidak menimpa kartu instruksi/rute/sheet.
+  compassWrapRight: { left: undefined, right: 16 },
   compass: { width: 50, height: 50, borderRadius: 25, borderWidth: 2, borderColor: 'rgba(143,230,63,0.85)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', shadowColor: '#052E22', shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   compassLeaf: { position: 'absolute', left: -12, top: -12, opacity: 0.10 },
   cardinal: { position: 'absolute', fontFamily: F, fontSize: 9.5, fontWeight: '800', color: 'rgba(255,255,255,0.85)' },
