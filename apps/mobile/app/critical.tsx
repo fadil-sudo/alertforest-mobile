@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Image, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Animated, Image, PanResponder, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -101,15 +101,15 @@ export default function Critical() {
           {sim ? (
             <View style={[st.simChip, siagaUji && st.simChipSiaga]}>
               <Feather name="alert-triangle" size={13} color={siagaUji ? '#7A4A00' : '#B42318'} />
-              <Text style={[st.simChipText, siagaUji && st.simChipTextSiaga]}>{simLabel}</Text>
+              <Text style={[st.simChipText, siagaUji && st.simChipTextSiaga]} numberOfLines={1}>{simLabel}</Text>
             </View>
           ) : null}
         </View>
 
-        <SmokeCompass bearing={SMOKE_BEARING} toward={SMOKE_TOWARD} top={196} />
+        <SmokeCompass bearing={SMOKE_BEARING} toward={SMOKE_TOWARD} top={212} />
 
         <View style={st.routeSheet}>
-          <View style={st.handle} />
+          <DraggableDetail><DetailRows routeInfo={routeInfo} /></DraggableDetail>
           <View style={st.routeActions}>
             <Pressable style={st.shareBtn} onPress={share}
               accessibilityRole="button" accessibilityLabel="Bagikan lokasi ke keluarga">
@@ -167,15 +167,15 @@ export default function Critical() {
 
       <FadeIn delay={80}>
         <View style={st.bottom}>
-          <View style={st.handle} />
+          <DraggableDetail><DetailRows routeInfo={routeInfo} /></DraggableDetail>
           <View style={st.infoRow}>
             <View style={st.infoChip}>
               <MaterialCommunityIcons name="shield-check" size={15} color={GREEN} />
-              <Text style={st.infoChipText}>Titik aman contoh · {routeInfo}</Text>
+              <Text style={st.infoChipText} numberOfLines={1}>Titik aman · {routeInfo}</Text>
             </View>
             <View style={[st.infoChip, st.infoChipDanger]}>
               <MaterialCommunityIcons name="fire" size={15} color="#B42318" />
-              <Text style={[st.infoChipText, { color: '#B42318' }]}>Api 2,4 km</Text>
+              <Text style={[st.infoChipText, { color: '#B42318' }]} numberOfLines={1}>Api 2,4 km</Text>
             </View>
           </View>
           <Pressable onPress={() => setStage('route')} accessibilityRole="button" accessibilityLabel="Mulai rute ke titik aman">
@@ -190,6 +190,64 @@ export default function Critical() {
           </Pressable>
         </View>
       </FadeIn>
+    </View>
+  );
+}
+
+
+// Bottom sheet draggable sungguhan: seret handle ke atas untuk detail
+// secukupnya, ke bawah untuk ringkas. Snap dua posisi, tombol utama
+// selalu terjangkau karena detail membuka di atas tombol.
+function DraggableDetail({ children }: { children: React.ReactNode }) {
+  const h = useRef(new Animated.Value(0)).current;
+  const open = useRef(false);
+  const start = useRef(0);
+  const DETAIL_H = 128;
+  const snap = (toOpen: boolean) => {
+    open.current = toOpen;
+    Animated.spring(h, { toValue: toOpen ? DETAIL_H : 0, useNativeDriver: false, speed: 14, bounciness: 4 }).start();
+  };
+  const pan = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 4,
+    onPanResponderGrant: () => { start.current = open.current ? DETAIL_H : 0; },
+    onPanResponderMove: (_e, g) => {
+      h.setValue(Math.max(0, Math.min(DETAIL_H, start.current - g.dy)));
+    },
+    onPanResponderRelease: (_e, g) => {
+      const cur = start.current - g.dy;
+      snap(g.vy < -0.4 || cur > DETAIL_H / 2);
+    },
+  })).current;
+  return (
+    <View>
+      <View {...pan.panHandlers} style={st.handleZone} accessibilityRole="button"
+        accessibilityLabel="Seret untuk detail" accessibilityHint="Geser ke atas untuk melihat detail, ke bawah untuk ringkas">
+        <View style={st.handle} />
+        <Text style={st.handleHint}>Seret untuk detail</Text>
+      </View>
+      <Animated.View style={{ height: h, overflow: 'hidden' }}>
+        <View style={st.detailBox}>{children}</View>
+      </Animated.View>
+    </View>
+  );
+}
+
+function DetailRows({ routeInfo }: { routeInfo: string }) {
+  const rows: [string, string][] = [
+    ['Api terdekat', '2,4 km dari lokasimu'],
+    ['Titik aman contoh', routeInfo],
+    ['Arah asap', `ke ${SMOKE_TOWARD}, jauhi arah itu`],
+    ['Darurat', 'Hubungi 112 bila rute tertutup api'],
+  ];
+  return (
+    <View style={{ gap: 7 }}>
+      {rows.map(([k, v]) => (
+        <View key={k} style={st.detailRow}>
+          <Text style={st.detailKey}>{k}</Text>
+          <Text style={st.detailVal} numberOfLines={1}>{v}</Text>
+        </View>
+      ))}
     </View>
   );
 }
@@ -245,12 +303,18 @@ const st = StyleSheet.create({
   logo: { width: 26, height: 26 },
   brand: { fontFamily: F, fontSize: 16, fontWeight: '800', color: GREEN },
   critDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#E52421' },
-  map: { flex: 1, backgroundColor: '#E9E9E6' },
+  map: { flex: 1, minHeight: 220, backgroundColor: '#E9E9E6' },
   bottom: { backgroundColor: '#F4F3ED', borderTopLeftRadius: 36, borderTopRightRadius: 36, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32, gap: 10, marginTop: -28, shadowColor: '#052E22', shadowOpacity: 0.14, shadowRadius: 18, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
-  handle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#DDD8C8' },
-  infoRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  infoChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderWidth: 1, borderColor: 'rgba(21,128,61,0.35)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
-  infoChipDanger: { borderColor: 'rgba(220,38,38,0.3)' },
+  handle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#C9C2AE' },
+  handleZone: { alignItems: 'center', gap: 4, paddingTop: 2, paddingBottom: 8 },
+  handleHint: { fontFamily: F, fontSize: 11, fontWeight: '700', color: C.muted },
+  detailBox: { paddingBottom: 10 },
+  detailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
+  detailKey: { fontFamily: F, fontSize: 12.5, fontWeight: '800', color: GREEN },
+  detailVal: { flex: 1, textAlign: 'right', fontFamily: F, fontSize: 12.5, fontWeight: '600', color: DARK },
+  infoRow: { flexDirection: 'row', gap: 8, alignItems: 'stretch' },
+  infoChip: { flex: 1.55, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#fff', borderWidth: 1, borderColor: 'rgba(21,128,61,0.35)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+  infoChipDanger: { flex: 1, borderColor: 'rgba(220,38,38,0.3)' },
   infoChipText: { fontFamily: F, fontSize: 12.5, fontWeight: '700', color: DARK },
   startBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: 999, height: 60, shadowColor: '#064E3B', shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
   startText: { fontFamily: F, fontSize: 17, fontWeight: '800', color: '#fff' },
@@ -263,9 +327,9 @@ const st = StyleSheet.create({
   instructTitle: { fontFamily: F, fontSize: 17, fontWeight: '800', color: DARK },
   instructSub: { fontFamily: F, fontSize: 13, lineHeight: 18, fontWeight: '600', color: C.muted },
   instructMascot: { width: 52, height: 58, marginRight: -4 },
-  pillRow: { position: 'absolute', top: 146, left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+  pillRow: { position: 'absolute', top: 150, left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   backChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.96)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9, shadowColor: '#052E22', shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
-  simChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FEE4E2', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
+  simChip: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FEE4E2', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
   simChipSiaga: { backgroundColor: '#FFF3D6' },
   simChipText: { fontFamily: F, fontSize: 11, fontWeight: '800', letterSpacing: 0.6, color: '#B42318' },
   simChipTextSiaga: { color: '#7A4A00' },

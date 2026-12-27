@@ -726,9 +726,9 @@ export default function InteractiveMap({
     const html = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
       <link href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css" rel="stylesheet">
       <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
-      <style>html,body,#m{margin:0;height:100%}</style></head><body><div id="m"></div><script>
+      <style>html,body,#m{margin:0;height:100%;background:#E9E9E6}.maplibregl-canvas{outline:none}</style></head><body><div id="m"></div><script>
       const map=new maplibregl.Map({container:'m',style:'${STYLE_URL}',center:[${center.lon},${center.lat}],zoom:${zoom},pitch:${is3d ? 55 : 0},bearing:${mono ? 0 : is3d ? -18 : 0},attributionControl:{compact:true}});
-      map.on('load',()=>{${mono ? MONO_JS : ''}
+      map.on('load',()=>{map.resize();setTimeout(()=>map.resize(),300);${mono ? MONO_JS : ''}
         ${is3d ? `map.addSource('dem',{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15});map.setTerrain({source:'dem',exaggeration:1.4});try{const vt=Object.keys(map.getStyle().sources||{}).find(k=>map.getStyle().sources[k].type==='vector');if(vt)map.addLayer({id:'b3d',type:'fill-extrusion',source:vt,'source-layer':'building',minzoom:13,paint:{'fill-extrusion-color':'#BCBCB7','fill-extrusion-height':['coalesce',['get','render_height'],12],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':0.95}});}catch(e){}` : ''}
         ${radiusKm ? `const pts=[];for(let i=0;i<=64;i++){const a=i/64*2*Math.PI;pts.push([${center.lon}+(${radiusKm}/(111.32*Math.cos(${center.lat}*Math.PI/180)))*Math.cos(a),${center.lat}+(${radiusKm}/110.57)*Math.sin(a)]);}
         map.addSource('r',{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[pts]}}});
@@ -747,8 +747,13 @@ export default function InteractiveMap({
     return (
       <View style={[styles.wrap, style]}>
         <WebView
-          source={{ html }}
-          style={{ flex: 1, backgroundColor: 'transparent' }}
+          source={{ html, baseUrl: 'https://tiles.openfreemap.org' }}
+          style={{ flex: 1, backgroundColor: '#E9E9E6' }}
+          javaScriptEnabled
+          domStorageEnabled
+          originWhitelist={['*']}
+          mixedContentMode="always"
+          allowsInlineMediaPlayback
           scrollEnabled={false}
           onMessage={(e: any) => {
             const data = e.nativeEvent.data;
