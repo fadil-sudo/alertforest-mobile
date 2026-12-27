@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Image, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Image, Modal, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -25,6 +25,9 @@ const SMOKE_TOWARD = 'Tenggara';
 
 export default function Critical() {
   const [stage, setStage] = useState<'alert' | 'route'>('alert');
+  const [rimbaAudio, setRimbaAudio] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [speechNote, setSpeechNote] = useState('');
   const [place, setPlace] = useState<UserPlace>(() => loadSavedPlace() ?? FALLBACK_PLACE);
   useEffect(() => { refreshPlaceName(place).then(setPlace); }, []);
   const ujiMode = useTestLevel();
@@ -69,6 +72,17 @@ export default function Critical() {
   const kmText = routeKm != null ? `${routeKm.toFixed(1).replace('.', ',')} km` : '— km';
   const minsText = routeMins != null ? `${routeMins} mnt` : '— mnt';
   const arriveText = routeMins != null ? new Date(Date.now() + routeMins * 60000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(':', '.') : '--.--';
+  const rimbaSummary = `Halo, aku Rimba. ${sim ? 'Ini simulasi mode uji. ' : ''}Api 2,4 kilometer dari lokasimu, asap bergerak ke ${SMOKE_TOWARD}, jauhi arah itu. Ikuti rute ke titik aman contoh, ${routeInfo}. Titik aman masih contoh dan belum terverifikasi tim. Bila rute tertutup api, berhenti dan hubungi 112.`;
+  const speakRimba = async () => {
+    try {
+      const Speech = await import('expo-speech');
+      Speech.stop();
+      setSpeaking(true); setSpeechNote('');
+      Speech.speak(rimbaSummary, { language: 'id-ID', rate: 0.95, onDone: () => setSpeaking(false), onStopped: () => setSpeaking(false), onError: () => { setSpeaking(false); setSpeechNote('Suara belum bisa diputar, baca teksnya ya.'); } });
+    } catch { setSpeaking(false); setSpeechNote('Paket suara belum terpasang, baca teksnya ya.'); }
+  };
+  const closeRimba = async () => { try { const Speech = await import('expo-speech'); Speech.stop(); } catch {} setSpeaking(false); setRimbaAudio(false); };
+  const openRimba = () => { setRimbaAudio(true); setTimeout(speakRimba, 350); };
   const simLabel = siagaUji ? 'MODE UJI SIAGA · SIMULASI' : 'MODE UJI BAHAYA · SIMULASI';
 
   if (stage === 'route') {
@@ -121,12 +135,30 @@ export default function Critical() {
               </View>
               <Text style={st.navSub}>{kmText} · tiba {arriveText}</Text>
             </View>
-            <Pressable style={st.navCircle} onPress={() => router.push('/(tabs)/prediksi' as any)}
-              accessibilityRole="button" accessibilityLabel="Tanya Rimba">
+            <Pressable style={st.navCircle} onPress={openRimba}
+              accessibilityRole="button" accessibilityLabel="Bicara dengan Rimba, dengarkan ringkasan keselamatan">
               <Image source={require('../assets/rimba.png')} style={st.navRimba} resizeMode="cover" />
             </Pressable>
           </View>
         </View>
+        <Modal visible={rimbaAudio} transparent animationType="slide" onRequestClose={closeRimba}>
+          <View style={st.audioBackdrop}>
+            <LinearGradient colors={['#064E3B', '#0B2E23']} start={{x:0,y:0}} end={{x:0.4,y:1}} style={st.audioCard}>
+              <View style={st.audioPill}><Feather name="volume-2" size={13} color="#fff" /><Text style={st.audioPillText}>{sim ? simLabel : 'RIMBA AUDIO NAVIGASI'}</Text></View>
+              <Image source={require('../assets/rimba.png')} style={st.audioRimba} resizeMode="cover" accessibilityLabel="Rimba" />
+              <Text style={st.audioTitle}>{speaking ? 'Rimba sedang bicara…' : 'Halo, aku Rimba'}</Text>
+              <Text style={st.audioBody}>{rimbaSummary}</Text>
+              <Text style={st.audioNote}>Rimba membacakan ringkasan dari data rute, api, dan asap. Pengenalan suara untuk bertanya balik belum aktif.</Text>
+              {speechNote ? <Text style={st.audioWarn}>{speechNote}</Text> : null}
+              <Pressable style={st.audioPrimary} onPress={speakRimba} accessibilityRole="button" accessibilityLabel="Dengarkan ulang ringkasan Rimba">
+                <Feather name="volume-2" size={18} color="#064E3B" /><Text style={st.audioPrimaryText}>Dengarkan ulang</Text>
+              </Pressable>
+              <Pressable onPress={closeRimba} accessibilityRole="button" accessibilityLabel="Tutup Rimba audio">
+                <Text style={st.audioClose}>Tutup, kembali ke rute</Text>
+              </Pressable>
+            </LinearGradient>
+          </View>
+        </Modal>
       </View>
     );
   }
@@ -166,7 +198,6 @@ export default function Critical() {
           userLocation={{ lat: place.lat, lon: place.lon }} route={route}
           polygons={polygons} markers={markers}
           style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-        <SmokeCompass bearing={SMOKE_BEARING} toward={SMOKE_TOWARD} top={14} />
       </View>
 
       <FadeIn delay={80}>
@@ -344,6 +375,18 @@ const st = StyleSheet.create({
   navTimeRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   navTime: { fontFamily: F, fontSize: 30, lineHeight: 34, fontWeight: '800', color: '#8FE63F' },
   navSub: { fontFamily: F, fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.82)' },
+  audioBackdrop: { flex: 1, backgroundColor: 'rgba(4,32,24,0.62)', justifyContent: 'flex-end', padding: 16 },
+  audioCard: { borderRadius: 32, padding: 24, alignItems: 'center', gap: 12 },
+  audioPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.32)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  audioPillText: { color: '#fff', fontFamily: F, fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
+  audioRimba: { width: 104, height: 104, borderRadius: 52, borderWidth: 3, borderColor: 'rgba(143,230,63,0.85)' },
+  audioTitle: { color: '#fff', fontFamily: F, fontSize: 26, fontWeight: '800', textAlign: 'center' },
+  audioBody: { color: 'rgba(255,255,255,0.94)', fontFamily: F, fontSize: 15, lineHeight: 22, textAlign: 'center' },
+  audioNote: { color: 'rgba(255,255,255,0.72)', fontFamily: F, fontSize: 12.5, lineHeight: 18, textAlign: 'center' },
+  audioWarn: { color: '#FFD9A8', fontFamily: F, fontSize: 12.5, fontWeight: '700', textAlign: 'center' },
+  audioPrimary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 999, paddingVertical: 15, alignSelf: 'stretch', marginTop: 4 },
+  audioPrimaryText: { color: '#064E3B', fontFamily: F, fontSize: 16, fontWeight: '800' },
+  audioClose: { color: 'rgba(255,255,255,0.88)', fontFamily: F, fontSize: 13, fontWeight: '700', paddingVertical: 6 },
   // Kompas asap kecil (acuan Peta, sedikit lebih ramping).
   compassWrap: { position: 'absolute', left: 16, alignItems: 'center', gap: 6 },
   // Tahap full map: kompas kanan, di bawah pill MODE UJI, sejajar
