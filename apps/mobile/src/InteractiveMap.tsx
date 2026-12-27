@@ -273,7 +273,6 @@ function fireMarkerHtml(label?: string) {
 
 function userMarkerHtml() {
   return '<div style="display:flex;flex-direction:column;align-items:center;pointer-events:none">'
-    + '<div style="background:rgba(255,255,255,.96);color:#064E3B;font:800 10.5px \'Plus Jakarta Sans\',sans-serif;padding:4px 10px;border-radius:999px;white-space:nowrap;border:1px solid rgba(21,128,61,.35);box-shadow:0 6px 18px rgba(6,78,59,.28);margin-bottom:5px">Lokasimu</div>'
     + '<div style="position:relative;width:24px;height:24px"><div style="position:absolute;inset:-8px;border-radius:50%;background:radial-gradient(circle,rgba(34,197,94,.34) 0%,rgba(21,128,61,.14) 55%,rgba(21,128,61,0) 72%)"></div>'
     + '<div style="position:relative;width:24px;height:24px;border-radius:50%;background:#064E3B;border:3.5px solid #fff;box-shadow:0 6px 16px rgba(6,78,59,.45)"></div></div></div>';
 }
