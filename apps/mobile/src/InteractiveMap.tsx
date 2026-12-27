@@ -118,8 +118,8 @@ function smokeParticlesAt(coords: number[][], nowMs: number) {
           ],
         },
         properties: {
-          r: (3 + 9 * t) * seed.size,
-          o: 0.5 * fade,
+          r: (1.3 + 3.2 * t) * seed.size,
+          o: 0.34 * fade,
         },
       };
     }),
@@ -133,8 +133,11 @@ function smokeParticlesAt(coords: number[][], nowMs: number) {
 // salinan menyusut ke titik api/centroid bertumpuk opacity kecil +
 // halo line-blur + partikel bergerak. Tidak ada outline tegas.
 const isHazardPoly = (id: string) => id.startsWith('core-') || id.startsWith('cone-');
-const HAZARD_STEPS = 12;
-const HAZARD_PARTICLES = 36;
+const HAZARD_STEPS = 16;
+const HAZARD_PARTICLES = 30;
+// Presentasi saja: kerucut logika hazard (untuk rute) tidak diubah,
+// tetapi gambar dipendekkan agar tidak seperti sorotan sampai tepi layar.
+const HAZARD_VISUAL_SCALE = { cone: 0.42, core: 0.55 };
 
 function hazardAnchor(poly: MapPolygon): number[] {
   if (poly.id.startsWith('cone-')) return poly.coordinates[0]; // titik api
@@ -144,9 +147,15 @@ function hazardAnchor(poly: MapPolygon): number[] {
     pts.reduce((a, c) => a + c[1], 0) / pts.length,
   ];
 }
-function hazardScaled(poly: MapPolygon, t: number) {
+function hazardVisual(poly: MapPolygon): MapPolygon {
+  const scale = poly.id.startsWith('cone-') ? HAZARD_VISUAL_SCALE.cone : HAZARD_VISUAL_SCALE.core;
   const [ax, ay] = hazardAnchor(poly);
-  return poly.coordinates.map(([x, y]) => [ax + (x - ax) * t, ay + (y - ay) * t]);
+  return { ...poly, coordinates: poly.coordinates.map(([x, y]) => [ax + (x - ax) * scale, ay + (y - ay) * scale]) };
+}
+function hazardScaled(poly: MapPolygon, t: number) {
+  const visual = hazardVisual(poly);
+  const [ax, ay] = hazardAnchor(visual);
+  return visual.coordinates.map(([x, y]) => [ax + (x - ax) * t, ay + (y - ay) * t]);
 }
 const HAZARD_SEEDS = Array.from({ length: HAZARD_PARTICLES }, (_, i) => ({
   phase: (i * 0.6180339887) % 1,
@@ -156,7 +165,16 @@ const HAZARD_SEEDS = Array.from({ length: HAZARD_PARTICLES }, (_, i) => ({
   size: 0.65 + ((i * 53) % 10) / 16,
 }));
 function hazardParticlesAt(poly: MapPolygon, nowMs: number) {
-  if (poly.id.startsWith('cone-')) return smokeParticlesAt(poly.coordinates, nowMs);
+  const visual = hazardVisual(poly);
+  if (poly.id.startsWith('cone-')) {
+    const fc: any = smokeParticlesAt(visual.coordinates, nowMs);
+    fc.features = fc.features.slice(0, HAZARD_PARTICLES).map((f: any) => ({
+      ...f,
+      properties: { r: Math.max(0.9, f.properties.r * 0.72), o: f.properties.o * 0.9 },
+    }));
+    return fc;
+  }
+  poly = visual;
   // Core: partikel bara menyebar radial dari titik api ke tepi inti.
   const [cx, cy] = hazardAnchor(poly);
   const pts = poly.coordinates.slice(0, -1);
@@ -170,7 +188,7 @@ function hazardParticlesAt(poly: MapPolygon, nowMs: number) {
       return {
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [cx + Math.cos(a) * radius * t * 0.94, cy + Math.sin(a) * radius * t * 0.94] },
-        properties: { r: (2.4 + 5.5 * t) * seed.size, o: 0.55 * fade },
+        properties: { r: (1.0 + 2.3 * t) * seed.size, o: 0.42 * fade },
       };
     }),
   };
@@ -182,6 +200,13 @@ const FIRE_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="#fff"><p
 function fireMarkerHtml(label?: string) {
   return (label ? `<div style="background:rgba(255,255,255,.96);color:#B42318;font:800 10.5px 'Plus Jakarta Sans',sans-serif;letter-spacing:.02em;padding:4px 10px;border-radius:999px;white-space:nowrap;border:1px solid rgba(220,38,38,.28);box-shadow:0 6px 18px rgba(127,29,29,.28);margin-bottom:5px">${label}</div>` : '')
     + `<div style="position:relative;width:36px;height:36px"><div style="position:absolute;inset:-7px;border-radius:50%;background:radial-gradient(circle,rgba(249,115,22,.38) 0%,rgba(220,38,38,.14) 55%,rgba(220,38,38,0) 72%)"></div><div style="position:relative;width:36px;height:36px;border-radius:50%;background:linear-gradient(145deg,#FB923C 0%,#F97316 38%,#DC2626 100%);display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 8px 20px rgba(185,28,28,.45),inset 0 1px 2px rgba(255,255,255,.55)">${FIRE_SVG}</div></div><div style="width:2px;height:9px;background:linear-gradient(rgba(220,38,38,.75),rgba(220,38,38,0))"></div>`;
+}
+
+function userMarkerHtml() {
+  return '<div style="display:flex;flex-direction:column;align-items:center;pointer-events:none">'
+    + '<div style="background:rgba(255,255,255,.96);color:#064E3B;font:800 10.5px \'Plus Jakarta Sans\',sans-serif;padding:4px 10px;border-radius:999px;white-space:nowrap;border:1px solid rgba(21,128,61,.35);box-shadow:0 6px 18px rgba(6,78,59,.28);margin-bottom:5px">Lokasimu</div>'
+    + '<div style="position:relative;width:24px;height:24px"><div style="position:absolute;inset:-8px;border-radius:50%;background:radial-gradient(circle,rgba(34,197,94,.34) 0%,rgba(21,128,61,.14) 55%,rgba(21,128,61,0) 72%)"></div>'
+    + '<div style="position:relative;width:24px;height:24px;border-radius:50%;background:#064E3B;border:3.5px solid #fff;box-shadow:0 6px 16px rgba(6,78,59,.45)"></div></div></div>';
 }
 
 // Peta realtime OpenStreetMap via MapLibre GL (gratis, tanpa token).
@@ -222,10 +247,9 @@ export default function InteractiveMap({
 
     if (userLocation) {
       const el = document.createElement('div');
-      el.style.cssText =
-        variant === 'mono3d' ? 'width:16px;height:16px;border-radius:50%;background:#111;border:4px solid #B6F09C;box-shadow:0 0 0 10px rgba(143,230,63,.35),0 0 18px rgba(143,230,63,.9)' : 'width:18px;height:18px;border-radius:50%;background:#2563EB;border:3px solid #fff;box-shadow:0 0 0 8px rgba(37,99,235,.25),0 3px 8px rgba(0,0,0,.3)';
+      el.innerHTML = userMarkerHtml();
       markersRef.current.push(
-        new maplibregl.Marker({ element: el }).setLngLat([userLocation.lon, userLocation.lat]).addTo(map),
+        new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([userLocation.lon, userLocation.lat]).addTo(map),
       );
     }
     markers.forEach((m) => {
@@ -271,12 +295,12 @@ export default function InteractiveMap({
         if (map.getSource(`af-hz-${key}-particles`)) map.removeSource(`af-hz-${key}-particles`);
         setSource(`af-poly-${poly.id}`, {
           type: 'Feature',
-          geometry: { type: 'Polygon', coordinates: [poly.coordinates] },
+          geometry: { type: 'Polygon', coordinates: [hazardVisual(poly).coordinates] },
           properties: {},
         });
         map.addLayer({ id: `af-hz-${key}-halo`, type: 'line', source: `af-poly-${poly.id}`,
           layout: { 'line-join': 'round', 'line-cap': 'round' },
-          paint: { 'line-color': poly.color, 'line-width': 30, 'line-blur': 28, 'line-opacity': 0.18 } });
+          paint: { 'line-color': poly.color, 'line-width': 18, 'line-blur': 18, 'line-opacity': 0.12 } });
         for (let i = 0; i < HAZARD_STEPS; i++) {
           const t = 1 - (i / HAZARD_STEPS) * 0.9;
           setSource(`af-hz-${key}-grad-${i}`, {
@@ -285,13 +309,13 @@ export default function InteractiveMap({
             properties: {},
           });
           map.addLayer({ id: `af-hz-${key}-grad-${i}`, type: 'fill', source: `af-hz-${key}-grad-${i}`,
-            paint: { 'fill-color': poly.color, 'fill-opacity': (base * 1.9) / HAZARD_STEPS } });
+            paint: { 'fill-color': poly.color, 'fill-opacity': ((base * (poly.id.startsWith('core-') ? 2.7 : 1.7)) / HAZARD_STEPS) * (0.55 + (i / HAZARD_STEPS) * 0.9) } });
         }
         setSource(`af-hz-${key}-particles`, hazardParticlesAt(poly, performance.now()));
         map.addLayer({ id: `af-hz-${key}-p-glow`, type: 'circle', source: `af-hz-${key}-particles`,
-          paint: { 'circle-radius': ['*', ['get', 'r'], 2.1], 'circle-color': poly.color, 'circle-opacity': ['*', ['get', 'o'], 0.35], 'circle-blur': 1 } });
+          paint: { 'circle-radius': ['*', ['get', 'r'], 1.7], 'circle-color': poly.color, 'circle-opacity': ['*', ['get', 'o'], 0.28], 'circle-blur': 0.9 } });
         map.addLayer({ id: `af-hz-${key}-p-core`, type: 'circle', source: `af-hz-${key}-particles`,
-          paint: { 'circle-radius': ['get', 'r'], 'circle-color': '#FFF3E4', 'circle-opacity': ['get', 'o'], 'circle-blur': 0.85 } });
+          paint: { 'circle-radius': ['get', 'r'], 'circle-color': '#FFE7C2', 'circle-opacity': ['get', 'o'], 'circle-blur': 0.55 } });
         particleJobsRef.current.push({ sourceId: `af-hz-${key}-particles`, make: (now) => hazardParticlesAt(poly, now) });
         return;
       }
@@ -540,7 +564,7 @@ export default function InteractiveMap({
         const particlesAt=(now)=>({type:'FeatureCollection',features:seeds.map(seed=>{
           const t=(seed.phase+(now/5200)*seed.speed)%1;const spread=seed.lateral*halfW*t*0.92;
           const fade=Math.sin(Math.PI*Math.min(1,t*1.08));
-          return{type:'Feature',geometry:{type:'Point',coordinates:[apex[0]+dir[0]*t+perp[0]*spread,apex[1]+dir[1]*t+perp[1]*spread]},properties:{r:(3+9*t)*seed.size,o:0.5*fade}};})});
+          return{type:'Feature',geometry:{type:'Point',coordinates:[apex[0]+dir[0]*t+perp[0]*spread,apex[1]+dir[1]*t+perp[1]*spread]},properties:{r:(1.3+3.2*t)*seed.size,o:0.34*fade}};})});
         map.addSource('smoke-particles',{type:'geojson',data:particlesAt(performance.now())});
         map.addLayer({id:'smoke-particles-glow',type:'circle',source:'smoke-particles',paint:{'circle-radius':['*',['get','r'],2.1],'circle-color':color,'circle-opacity':['*',['get','o'],0.35],'circle-blur':1}});
         map.addLayer({id:'smoke-particles-core',type:'circle',source:'smoke-particles',paint:{'circle-radius':['get','r'],'circle-color':'#FFF3E4','circle-opacity':['get','o'],'circle-blur':0.85}});
@@ -555,29 +579,31 @@ export default function InteractiveMap({
         const isCone=${JSON.stringify(poly.id.startsWith('cone-'))};const key='${poly.id.replace(/[^a-zA-Z0-9-]/g, '-')}';
         const pts=coords.slice(0,-1);
         const anchor=isCone?coords[0]:[pts.reduce((a,c)=>a+c[0],0)/pts.length,pts.reduce((a,c)=>a+c[1],0)/pts.length];
-        map.addSource('p-'+key,{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[coords]}}});
-        map.addLayer({id:'hz-halo-'+key,type:'line',source:'p-'+key,layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':color,'line-width':30,'line-blur':28,'line-opacity':0.18}});
+        const vScale=isCone?${HAZARD_VISUAL_SCALE.cone}:${HAZARD_VISUAL_SCALE.core};
+        const vCoords=coords.map(c=>[anchor[0]+(c[0]-anchor[0])*vScale,anchor[1]+(c[1]-anchor[1])*vScale]);
+        map.addSource('p-'+key,{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[vCoords]}}});
+        map.addLayer({id:'hz-halo-'+key,type:'line',source:'p-'+key,layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':color,'line-width':18,'line-blur':18,'line-opacity':0.12}});
         for(let i=0;i<${HAZARD_STEPS};i++){const t=1-(i/${HAZARD_STEPS})*0.9;
-          const scaled=coords.map(c=>[anchor[0]+(c[0]-anchor[0])*t,anchor[1]+(c[1]-anchor[1])*t]);
+          const scaled=vCoords.map(c=>[anchor[0]+(c[0]-anchor[0])*t,anchor[1]+(c[1]-anchor[1])*t]);
           map.addSource('hzg-'+key+'-'+i,{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[scaled]}}});
-          map.addLayer({id:'hzgf-'+key+'-'+i,type:'fill',source:'hzg-'+key+'-'+i,paint:{'fill-color':color,'fill-opacity':(base*1.9)/${HAZARD_STEPS}}});}
-        const arc=coords.slice(1,-1).length?coords.slice(1,-1):coords.slice(1);
+          map.addLayer({id:'hzgf-'+key+'-'+i,type:'fill',source:'hzg-'+key+'-'+i,paint:{'fill-color':color,'fill-opacity':((base*(isCone?1.7:2.7))/${HAZARD_STEPS})*(0.55+(i/${HAZARD_STEPS})*0.9)}});}
+        const arc=vCoords.slice(1,-1).length?vCoords.slice(1,-1):vCoords.slice(1);
         const tip=[arc.reduce((a,c)=>a+c[0],0)/arc.length,arc.reduce((a,c)=>a+c[1],0)/arc.length];
         const dir=[tip[0]-anchor[0],tip[1]-anchor[1]];const len=Math.hypot(dir[0],dir[1])||1e-9;
         const perp=[-dir[1]/len,dir[0]/len];
         const halfW=Math.max(...arc.map(c=>Math.abs((c[0]-tip[0])*perp[0]+(c[1]-tip[1])*perp[1])),len*0.08);
-        const radius=Math.max(...pts.map(c=>Math.hypot(c[0]-anchor[0],c[1]-anchor[1])),1e-9);
+        const radius=Math.max(...vCoords.slice(0,-1).map(c=>Math.hypot(c[0]-anchor[0],c[1]-anchor[1])),1e-9);
         const seeds=Array.from({length:${HAZARD_PARTICLES}},(_,i)=>({phase:(i*0.6180339887)%1,angle:(i*137.508)%360,lateral:Math.sin(i*12.9898)*0.92,speed:0.7+((i*37)%10)/22,size:0.65+((i*53)%10)/16}));
         const particlesAt=(now)=>({type:'FeatureCollection',features:seeds.map(seed=>{
           if(isCone){const t=(seed.phase+(now/5200)*(0.75+((seed.phase*97)%10)/20))%1;const spread=seed.lateral*halfW*t*0.92;
             const fade=Math.sin(Math.PI*Math.min(1,t*1.08));
-            return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+dir[0]*t+perp[0]*spread,anchor[1]+dir[1]*t+perp[1]*spread]},properties:{r:(3+9*t)*seed.size,o:0.5*fade}};}
+            return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+dir[0]*t+perp[0]*spread,anchor[1]+dir[1]*t+perp[1]*spread]},properties:{r:(1.3+3.2*t)*seed.size,o:0.34*fade}};}
           const t=(seed.phase+(now/4600)*seed.speed)%1;const a=(seed.angle+t*28)*Math.PI/180;
           const fade=Math.sin(Math.PI*Math.min(1,t*1.1));
-          return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+Math.cos(a)*radius*t*0.94,anchor[1]+Math.sin(a)*radius*t*0.94]},properties:{r:(2.4+5.5*t)*seed.size,o:0.55*fade}};})});
+          return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+Math.cos(a)*radius*t*0.94,anchor[1]+Math.sin(a)*radius*t*0.94]},properties:{r:(1.0+2.3*t)*seed.size,o:0.42*fade}};})});
         map.addSource('hz-p-'+key,{type:'geojson',data:particlesAt(performance.now())});
-        map.addLayer({id:'hz-pg-'+key,type:'circle',source:'hz-p-'+key,paint:{'circle-radius':['*',['get','r'],2.1],'circle-color':color,'circle-opacity':['*',['get','o'],0.35],'circle-blur':1}});
-        map.addLayer({id:'hz-pc-'+key,type:'circle',source:'hz-p-'+key,paint:{'circle-radius':['get','r'],'circle-color':'#FFF3E4','circle-opacity':['get','o'],'circle-blur':0.85}});
+        map.addLayer({id:'hz-pg-'+key,type:'circle',source:'hz-p-'+key,paint:{'circle-radius':['*',['get','r'],1.7],'circle-color':color,'circle-opacity':['*',['get','o'],0.28],'circle-blur':0.9}});
+        map.addLayer({id:'hz-pc-'+key,type:'circle',source:'hz-p-'+key,paint:{'circle-radius':['get','r'],'circle-color':'#FFE7C2','circle-opacity':['get','o'],'circle-blur':0.55}});
         if(!window.matchMedia||!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
           setInterval(()=>{const src=map.getSource('hz-p-'+key);if(src)src.setData(particlesAt(performance.now()));},50);}
         })();`;
@@ -598,7 +624,7 @@ export default function InteractiveMap({
         map.addLayer({id:'rtc',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'${mono ? 'rgba(17,17,17,.55)' : '#fff'}','line-width':${mono ? 8 : 9}}});
         map.addLayer({id:'rtl',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'${mono ? '#8FE63F' : '#064E3B'}','line-width':${mono ? 6 : 5.5}}});` : ''}
       });
-      ${userLocation ? `const u=document.createElement('div');u.style.cssText='${mono ? 'width:16px;height:16px;border-radius:50%;background:#111;border:4px solid #B6F09C;box-shadow:0 0 0 10px rgba(143,230,63,.35),0 0 18px rgba(143,230,63,.9)' : 'width:18px;height:18px;border-radius:50%;background:#2563EB;border:3px solid #fff;box-shadow:0 0 0 8px rgba(37,99,235,.25)'}';new maplibregl.Marker({element:u}).setLngLat([${userLocation.lon},${userLocation.lat}]).addTo(map);` : ''}
+      ${userLocation ? `const u=document.createElement('div');u.innerHTML=${JSON.stringify(userMarkerHtml())};new maplibregl.Marker({element:u,anchor:'bottom'}).setLngLat([${userLocation.lon},${userLocation.lat}]).addTo(map);` : ''}
       ${markers.map((m) => { const c = m.color ?? (m.kind === 'safe' ? '#15803D' : m.kind === 'home' ? '#064E3B' : '#E52421'); const g = m.kind === 'safe' ? '🛡' : m.kind === 'home' ? '⌂' : m.kind === 'pin' ? '●' : '🔥'; return `(()=>{const el=document.createElement('div');el.style.cssText='display:flex;flex-direction:column;align-items:center';el.innerHTML=${JSON.stringify(monoMarker(m, c, g))};el.onclick=()=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('${m.id}');new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([${m.lon},${m.lat}]).addTo(map);})();`; }).join(' ')}
       map.on('click',e=>{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({lat:e.lngLat.lat,lon:e.lngLat.lng}))});
       </script></body></html>`;

@@ -103,13 +103,13 @@ export default function MapScreen() {
   const levelAsli = state === 'error' ? 'siaga'
     : nearest && nearest.distanceKm <= 5 ? 'bahaya'
     : nearest && nearest.distanceKm <= 10 ? 'siaga' : 'aman';
-  // Mode uji global hanya mengganti presentasi level; pin, zona, jarak,
-  // asap, dan angin di peta tetap data asli.
+  // Mode uji mengganti presentasi level + satu titik api simulasi berlabel;
+  // data api/asap/angin asli tetap ditampilkan.
   const level = ujiMode ?? levelAsli;
   const maskot = level === 'bahaya'
-    ? require('../../assets/rimba-peta.png')
+    ? require('../../assets/rimba-semi3d-bahaya.png')
     : level === 'siaga'
-      ? require('../../assets/rimba-peta.png')
+      ? require('../../assets/rimba-semi3d-siaga.png')
       : require('../../assets/rimba-peta.png');
   const heroColors = level === 'bahaya'
     ? ['#7A1E16', '#C2410C', 'rgba(244,243,237,0.92)']
@@ -310,7 +310,7 @@ const ms = StyleSheet.create({
   headline: { fontFamily: F, fontSize: 30, lineHeight: 35, fontWeight: '800', color: '#fff', letterSpacing: -0.5, textShadowColor: 'rgba(3,43,32,0.45)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
   subPill: { alignSelf: 'flex-start', backgroundColor: 'rgba(3,43,32,0.66)', borderRadius: 16, paddingHorizontal: 13, paddingVertical: 8, marginTop: 9 },
   sub: { fontFamily: F, fontSize: 14, lineHeight: 20, fontWeight: '600', color: '#fff' },
-  maskot: { width: 96, height: 104, marginRight: -8, marginBottom: -14 },
+  maskot: { width: 104, height: 118, marginRight: -6, marginBottom: -12 },
   compassWrap: { position: 'absolute', top: 252, left: 16, alignItems: 'center', gap: 6 },
   compass: { width: 56, height: 56, borderRadius: 28, borderWidth: 2, borderColor: 'rgba(143,230,63,0.85)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', shadowColor: '#052E22', shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   compassLeaf: { position: 'absolute', left: -14, top: -14, opacity: 0.10 },
