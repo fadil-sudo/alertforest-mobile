@@ -138,8 +138,15 @@ function smokeParticlesAt(coords: number[][], nowMs: number) {
 // salinan menyusut ke titik api/centroid bertumpuk opacity kecil +
 // halo line-blur + partikel bergerak. Tidak ada outline tegas.
 const isHazardPoly = (id: string) => id.startsWith('core-') || id.startsWith('cone-');
-const HAZARD_STEPS = 16;
-const HAZARD_PARTICLES = 30;
+const HAZARD_STEPS = 40;
+const HAZARD_PUFFS = 96;
+const HAZARD_EMBERS = 28;
+const HAZARD_PARTICLES = HAZARD_PUFFS + HAZARD_EMBERS;
+// Tekstur asap sungguhan: puff abu hangat besar tumpang tindih tidak rata
+// (bukan wedge polos), bara kecil hanya dekat titik api.
+const PUFF_TONES = ['#8A7F72', '#9B8F80', '#7D7268', '#A79A8A', '#94887A'];
+const EMBER_TONES = ['#F97316', '#EA580C', '#F59E0B', '#DC2626'];
+const hash01 = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 // Presentasi saja: kerucut logika hazard (untuk rute) tidak diubah,
 // tetapi gambar dipendekkan agar tidak seperti sorotan sampai tepi layar.
 const HAZARD_VISUAL_SCALE = { cone: 0.42, core: 0.55 };
@@ -162,42 +169,90 @@ function hazardScaled(poly: MapPolygon, t: number) {
   const [ax, ay] = hazardAnchor(visual);
   return visual.coordinates.map(([x, y]) => [ax + (x - ax) * t, ay + (y - ay) * t]);
 }
-const HAZARD_SEEDS = Array.from({ length: HAZARD_PARTICLES }, (_, i) => ({
-  phase: (i * 0.6180339887) % 1,
-  angle: (i * 137.508) % 360,
-  lateral: Math.sin(i * 12.9898) * 0.92,
-  speed: 0.7 + ((i * 37) % 10) / 22,
-  size: 0.65 + ((i * 53) % 10) / 16,
-  tone: PARTICLE_TONES[(i + 2) % PARTICLE_TONES.length],
+const HAZARD_SEEDS = Array.from({ length: HAZARD_PUFFS }, (_, i) => ({
+  phase: hash01(i + 1),
+  lateral: (hash01(i + 101) - 0.5) * 2,
+  speed: 0.55 + hash01(i + 201) * 0.5,
+  size: 0.55 + hash01(i + 301) * 1.05,
+  alpha: 0.55 + hash01(i + 401) * 0.75,
+  wobble: hash01(i + 501) * Math.PI * 2,
+  tone: PUFF_TONES[i % PUFF_TONES.length],
+}));
+const EMBER_SEEDS = Array.from({ length: HAZARD_EMBERS }, (_, i) => ({
+  phase: hash01(i + 601),
+  lateral: (hash01(i + 701) - 0.5) * 2,
+  speed: 0.8 + hash01(i + 801) * 0.7,
+  size: 0.7 + hash01(i + 901) * 0.9,
+  tone: EMBER_TONES[i % EMBER_TONES.length],
 }));
 function hazardParticlesAt(poly: MapPolygon, nowMs: number) {
   const visual = hazardVisual(poly);
   if (poly.id.startsWith('cone-')) {
-    const fc: any = smokeParticlesAt(visual.coordinates, nowMs);
-    fc.features = fc.features.slice(0, HAZARD_PARTICLES).map((f: any) => ({
-      ...f,
-      properties: { r: Math.max(0.9, f.properties.r * 0.72), o: f.properties.o * 0.9 },
-    }));
-    return fc;
-  }
-  poly = visual;
-  // Core: partikel bara menyebar radial dari titik api ke tepi inti.
-  const [cx, cy] = hazardAnchor(poly);
-  const pts = poly.coordinates.slice(0, -1);
-  const radius = Math.max(...pts.map((c) => Math.hypot(c[0] - cx, c[1] - cy)), 1e-9);
-  return {
-    type: 'FeatureCollection',
-    features: HAZARD_SEEDS.map((seed) => {
-      const t = (seed.phase + (nowMs / 4600) * seed.speed) % 1;
-      const a = ((seed.angle + t * 28) * Math.PI) / 180;
-      const fade = Math.sin(Math.PI * Math.min(1, t * 1.1));
+    const { apex, dir, perp, halfWidth } = smokeGeometry(visual.coordinates);
+    const puffs = HAZARD_SEEDS.map((seed) => {
+      const t = (seed.phase + (nowMs / 9000) * seed.speed) % 1;
+      // Tepi irregular: sebagian puff melewati batas wedge, menyebar
+      // makin lebar ke ujung, bergoyang pelan tegak lurus arah angin.
+      const spread = seed.lateral * halfWidth * (0.18 + 0.95 * t) * 1.12
+        + Math.sin(nowMs / 2600 + seed.wobble) * halfWidth * 0.05;
+      const fade = Math.sin(Math.PI * Math.min(1, t * 1.06));
       return {
         type: 'Feature',
-        geometry: { type: 'Point', coordinates: [cx + Math.cos(a) * radius * t * 0.94, cy + Math.sin(a) * radius * t * 0.94] },
-        properties: { r: (0.5 + 1.0 * t) * seed.size, o: 0.24 * fade, c: seed.tone },
+        geometry: { type: 'Point', coordinates: [
+          apex[0] + dir[0] * t + perp[0] * spread,
+          apex[1] + dir[1] * t + perp[1] * spread,
+        ] },
+        properties: {
+          k: 'puff',
+          r: (11 + 36 * t) * seed.size,
+          o: 0.17 * seed.alpha * fade * (1 - t * 0.72),
+          c: t < 0.16 ? '#B98A68' : seed.tone,
+        },
       };
-    }),
-  };
+    });
+    const embers = EMBER_SEEDS.map((seed) => {
+      const raw = (seed.phase + (nowMs / 3400) * seed.speed) % 1;
+      const t = raw * raw * 0.42; // bara terkonsentrasi dekat titik api
+      const spread = seed.lateral * halfWidth * (0.1 + 0.5 * t);
+      const fade = Math.sin(Math.PI * raw);
+      return {
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [
+          apex[0] + dir[0] * t + perp[0] * spread,
+          apex[1] + dir[1] * t + perp[1] * spread,
+        ] },
+        properties: { k: 'ember', r: (1.1 + 1.5 * raw) * seed.size, o: 0.8 * fade, c: seed.tone },
+      };
+    });
+    return { type: 'FeatureCollection', features: [...puffs, ...embers] };
+  }
+  // Core: puff abu mengelilingi titik api tidak rata + bara dekat pusat,
+  // menggantikan kesan cincin konsentris dari gradasi saja.
+  const [cx, cy] = hazardAnchor(visual);
+  const pts = visual.coordinates.slice(0, -1);
+  const radius = Math.max(...pts.map((c) => Math.hypot(c[0] - cx, c[1] - cy)), 1e-9);
+  const puffs = HAZARD_SEEDS.map((seed, i) => {
+    const t = (seed.phase + (nowMs / 11000) * seed.speed) % 1;
+    const a = seed.wobble + t * 0.7 + i * 0.618;
+    const rr = radius * (0.12 + 0.82 * t) * (0.75 + seed.alpha * 0.35);
+    const fade = Math.sin(Math.PI * Math.min(1, t * 1.08));
+    return {
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr] },
+      properties: { k: 'puff', r: (10 + 26 * t) * seed.size, o: 0.13 * seed.alpha * fade * (1 - t * 0.6), c: seed.tone },
+    };
+  });
+  const embers = EMBER_SEEDS.map((seed, i) => {
+    const raw = (seed.phase + (nowMs / 3600) * seed.speed) % 1;
+    const a = i * 2.39996 + raw * 0.9;
+    const rr = radius * raw * raw * 0.5;
+    return {
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr] },
+      properties: { k: 'ember', r: (1.1 + 1.4 * raw) * seed.size, o: 0.8 * Math.sin(Math.PI * raw), c: seed.tone },
+    };
+  });
+  return { type: 'FeatureCollection', features: [...puffs, ...embers] };
 }
 
 // Pin api elegan: ikon api SVG putih di lingkaran gradasi merah-oranye,
@@ -295,7 +350,7 @@ export default function InteractiveMap({
           if (map.getLayer(`af-hz-${key}-grad-${i}`)) map.removeLayer(`af-hz-${key}-grad-${i}`);
           if (map.getSource(`af-hz-${key}-grad-${i}`)) map.removeSource(`af-hz-${key}-grad-${i}`);
         }
-        [`af-hz-${key}-halo`, `af-hz-${key}-p-glow`, `af-hz-${key}-p-core`, `af-poly-${poly.id}-line`, `af-poly-${poly.id}-fill`].forEach((id) => {
+        [`af-hz-${key}-halo`, `af-hz-${key}-p-puff`, `af-hz-${key}-p-glow`, `af-hz-${key}-p-core`, `af-poly-${poly.id}-line`, `af-poly-${poly.id}-fill`].forEach((id) => {
           if (map.getLayer(id)) map.removeLayer(id);
         });
         if (map.getSource(`af-hz-${key}-particles`)) map.removeSource(`af-hz-${key}-particles`);
@@ -306,7 +361,7 @@ export default function InteractiveMap({
         });
         map.addLayer({ id: `af-hz-${key}-halo`, type: 'line', source: `af-poly-${poly.id}`,
           layout: { 'line-join': 'round', 'line-cap': 'round' },
-          paint: { 'line-color': poly.color, 'line-width': 18, 'line-blur': 18, 'line-opacity': 0.12 } });
+          paint: { 'line-color': poly.color, 'line-width': 34, 'line-blur': 32, 'line-opacity': 0.07 } });
         for (let i = 0; i < HAZARD_STEPS; i++) {
           const t = 1 - (i / HAZARD_STEPS) * 0.9;
           setSource(`af-hz-${key}-grad-${i}`, {
@@ -315,13 +370,18 @@ export default function InteractiveMap({
             properties: {},
           });
           map.addLayer({ id: `af-hz-${key}-grad-${i}`, type: 'fill', source: `af-hz-${key}-grad-${i}`,
-            paint: { 'fill-color': poly.color, 'fill-opacity': ((base * (poly.id.startsWith('core-') ? 2.7 : 1.7)) / HAZARD_STEPS) * (0.55 + (i / HAZARD_STEPS) * 0.9) } });
+            paint: { 'fill-color': poly.color, 'fill-opacity': ((base * (poly.id.startsWith('core-') ? 1.35 : 0.7)) / HAZARD_STEPS) * (0.35 + Math.pow(i / HAZARD_STEPS, 1.6) * 1.15) } });
         }
         setSource(`af-hz-${key}-particles`, hazardParticlesAt(poly, performance.now()));
+        map.addLayer({ id: `af-hz-${key}-p-puff`, type: 'circle', source: `af-hz-${key}-particles`,
+          filter: ['==', ['get', 'k'], 'puff'],
+          paint: { 'circle-radius': ['get', 'r'], 'circle-color': ['get', 'c'], 'circle-opacity': ['get', 'o'], 'circle-blur': 1 } });
         map.addLayer({ id: `af-hz-${key}-p-glow`, type: 'circle', source: `af-hz-${key}-particles`,
-          paint: { 'circle-radius': ['*', ['get', 'r'], 2.6], 'circle-color': ['get', 'c'], 'circle-opacity': ['*', ['get', 'o'], 0.16], 'circle-blur': 1.2 } });
+          filter: ['==', ['get', 'k'], 'ember'],
+          paint: { 'circle-radius': ['*', ['get', 'r'], 2.8], 'circle-color': ['get', 'c'], 'circle-opacity': ['*', ['get', 'o'], 0.22], 'circle-blur': 1.2 } });
         map.addLayer({ id: `af-hz-${key}-p-core`, type: 'circle', source: `af-hz-${key}-particles`,
-          paint: { 'circle-radius': ['*', ['get', 'r'], 0.55], 'circle-color': ['get', 'c'], 'circle-opacity': ['*', ['get', 'o'], 0.55], 'circle-blur': 1.1 } });
+          filter: ['==', ['get', 'k'], 'ember'],
+          paint: { 'circle-radius': ['get', 'r'], 'circle-color': ['get', 'c'], 'circle-opacity': ['get', 'o'], 'circle-blur': 0.55 } });
         particleJobsRef.current.push({ sourceId: `af-hz-${key}-particles`, make: (now) => hazardParticlesAt(poly, now) });
         return;
       }
@@ -588,28 +648,43 @@ export default function InteractiveMap({
         const vScale=isCone?${HAZARD_VISUAL_SCALE.cone}:${HAZARD_VISUAL_SCALE.core};
         const vCoords=coords.map(c=>[anchor[0]+(c[0]-anchor[0])*vScale,anchor[1]+(c[1]-anchor[1])*vScale]);
         map.addSource('p-'+key,{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[vCoords]}}});
-        map.addLayer({id:'hz-halo-'+key,type:'line',source:'p-'+key,layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':color,'line-width':18,'line-blur':18,'line-opacity':0.12}});
+        map.addLayer({id:'hz-halo-'+key,type:'line',source:'p-'+key,layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':color,'line-width':34,'line-blur':32,'line-opacity':0.07}});
         for(let i=0;i<${HAZARD_STEPS};i++){const t=1-(i/${HAZARD_STEPS})*0.9;
           const scaled=vCoords.map(c=>[anchor[0]+(c[0]-anchor[0])*t,anchor[1]+(c[1]-anchor[1])*t]);
           map.addSource('hzg-'+key+'-'+i,{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[scaled]}}});
-          map.addLayer({id:'hzgf-'+key+'-'+i,type:'fill',source:'hzg-'+key+'-'+i,paint:{'fill-color':color,'fill-opacity':((base*(isCone?1.7:2.7))/${HAZARD_STEPS})*(0.55+(i/${HAZARD_STEPS})*0.9)}});}
+          map.addLayer({id:'hzgf-'+key+'-'+i,type:'fill',source:'hzg-'+key+'-'+i,paint:{'fill-color':color,'fill-opacity':((base*(isCone?0.7:1.35))/${HAZARD_STEPS})*(0.35+Math.pow(i/${HAZARD_STEPS},1.6)*1.15)}});}
         const arc=vCoords.slice(1,-1).length?vCoords.slice(1,-1):vCoords.slice(1);
         const tip=[arc.reduce((a,c)=>a+c[0],0)/arc.length,arc.reduce((a,c)=>a+c[1],0)/arc.length];
         const dir=[tip[0]-anchor[0],tip[1]-anchor[1]];const len=Math.hypot(dir[0],dir[1])||1e-9;
         const perp=[-dir[1]/len,dir[0]/len];
         const halfW=Math.max(...arc.map(c=>Math.abs((c[0]-tip[0])*perp[0]+(c[1]-tip[1])*perp[1])),len*0.08);
         const radius=Math.max(...vCoords.slice(0,-1).map(c=>Math.hypot(c[0]-anchor[0],c[1]-anchor[1])),1e-9);
-        const tones=${JSON.stringify(PARTICLE_TONES)};const seeds=Array.from({length:${HAZARD_PARTICLES}},(_,i)=>({phase:(i*0.6180339887)%1,angle:(i*137.508)%360,lateral:Math.sin(i*12.9898)*0.92,speed:0.7+((i*37)%10)/22,size:0.65+((i*53)%10)/16,tone:tones[(i+2)%tones.length]}));
-        const particlesAt=(now)=>({type:'FeatureCollection',features:seeds.map(seed=>{
-          if(isCone){const t=(seed.phase+(now/5200)*(0.75+((seed.phase*97)%10)/20))%1;const spread=seed.lateral*halfW*t*0.92;
+        const puffTones=${JSON.stringify(PUFF_TONES)};const emberTones=${JSON.stringify(EMBER_TONES)};
+        const hash01=(n)=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);};
+        const puffSeeds=Array.from({length:${HAZARD_PUFFS}},(_,i)=>({phase:hash01(i+1),lateral:(hash01(i+101)-0.5)*2,speed:0.55+hash01(i+201)*0.5,size:0.55+hash01(i+301)*1.05,alpha:0.55+hash01(i+401)*0.75,wobble:hash01(i+501)*Math.PI*2,tone:puffTones[i%puffTones.length]}));
+        const emberSeeds=Array.from({length:${HAZARD_EMBERS}},(_,i)=>({phase:hash01(i+601),lateral:(hash01(i+701)-0.5)*2,speed:0.8+hash01(i+801)*0.7,size:0.7+hash01(i+901)*0.9,tone:emberTones[i%emberTones.length]}));
+        const particlesAt=(now)=>{
+          if(isCone){
+            const puffs=puffSeeds.map(seed=>{const t=(seed.phase+(now/9000)*seed.speed)%1;
+              const spread=seed.lateral*halfW*(0.18+0.95*t)*1.12+Math.sin(now/2600+seed.wobble)*halfW*0.05;
+              const fade=Math.sin(Math.PI*Math.min(1,t*1.06));
+              return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+dir[0]*t+perp[0]*spread,anchor[1]+dir[1]*t+perp[1]*spread]},properties:{k:'puff',r:(11+36*t)*seed.size,o:0.17*seed.alpha*fade*(1-t*0.72),c:t<0.16?'#B98A68':seed.tone}};});
+            const embers=emberSeeds.map(seed=>{const raw=(seed.phase+(now/3400)*seed.speed)%1;const t=raw*raw*0.42;
+              const spread=seed.lateral*halfW*(0.1+0.5*t);
+              return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+dir[0]*t+perp[0]*spread,anchor[1]+dir[1]*t+perp[1]*spread]},properties:{k:'ember',r:(1.1+1.5*raw)*seed.size,o:0.8*Math.sin(Math.PI*raw),c:seed.tone}};});
+            return{type:'FeatureCollection',features:[...puffs,...embers]};}
+          const puffs=puffSeeds.map((seed,i)=>{const t=(seed.phase+(now/11000)*seed.speed)%1;
+            const a=seed.wobble+t*0.7+i*0.618;const rr=radius*(0.12+0.82*t)*(0.75+seed.alpha*0.35);
             const fade=Math.sin(Math.PI*Math.min(1,t*1.08));
-            return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+dir[0]*t+perp[0]*spread,anchor[1]+dir[1]*t+perp[1]*spread]},properties:{r:(0.55+1.15*t)*seed.size,o:0.2*fade,c:seed.tone}};}
-          const t=(seed.phase+(now/4600)*seed.speed)%1;const a=(seed.angle+t*28)*Math.PI/180;
-          const fade=Math.sin(Math.PI*Math.min(1,t*1.1));
-          return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+Math.cos(a)*radius*t*0.94,anchor[1]+Math.sin(a)*radius*t*0.94]},properties:{r:(0.5+1.0*t)*seed.size,o:0.24*fade,c:seed.tone}};})});
+            return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+Math.cos(a)*rr,anchor[1]+Math.sin(a)*rr]},properties:{k:'puff',r:(10+26*t)*seed.size,o:0.13*seed.alpha*fade*(1-t*0.6),c:seed.tone}};});
+          const embers=emberSeeds.map((seed,i)=>{const raw=(seed.phase+(now/3600)*seed.speed)%1;
+            const a=i*2.39996+raw*0.9;const rr=radius*raw*raw*0.5;
+            return{type:'Feature',geometry:{type:'Point',coordinates:[anchor[0]+Math.cos(a)*rr,anchor[1]+Math.sin(a)*rr]},properties:{k:'ember',r:(1.1+1.4*raw)*seed.size,o:0.8*Math.sin(Math.PI*raw),c:seed.tone}};});
+          return{type:'FeatureCollection',features:[...puffs,...embers]};};
         map.addSource('hz-p-'+key,{type:'geojson',data:particlesAt(performance.now())});
-        map.addLayer({id:'hz-pg-'+key,type:'circle',source:'hz-p-'+key,paint:{'circle-radius':['*',['get','r'],2.6],'circle-color':['get','c'],'circle-opacity':['*',['get','o'],0.16],'circle-blur':1.2}});
-        map.addLayer({id:'hz-pc-'+key,type:'circle',source:'hz-p-'+key,paint:{'circle-radius':['*',['get','r'],0.55],'circle-color':['get','c'],'circle-opacity':['*',['get','o'],0.55],'circle-blur':1.1}});
+        map.addLayer({id:'hz-pp-'+key,type:'circle',source:'hz-p-'+key,filter:['==',['get','k'],'puff'],paint:{'circle-radius':['get','r'],'circle-color':['get','c'],'circle-opacity':['get','o'],'circle-blur':1}});
+        map.addLayer({id:'hz-pg-'+key,type:'circle',source:'hz-p-'+key,filter:['==',['get','k'],'ember'],paint:{'circle-radius':['*',['get','r'],2.8],'circle-color':['get','c'],'circle-opacity':['*',['get','o'],0.22],'circle-blur':1.2}});
+        map.addLayer({id:'hz-pc-'+key,type:'circle',source:'hz-p-'+key,filter:['==',['get','k'],'ember'],paint:{'circle-radius':['get','r'],'circle-color':['get','c'],'circle-opacity':['get','o'],'circle-blur':0.55}});
         if(!window.matchMedia||!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
           setInterval(()=>{const src=map.getSource('hz-p-'+key);if(src)src.setData(particlesAt(performance.now()));},50);}
         })();`;
