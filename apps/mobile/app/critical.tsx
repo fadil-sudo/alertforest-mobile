@@ -240,12 +240,44 @@ export default function Critical() {
   const ujiMode = useTestLevel();
   const sim = ujiMode != null;
   const siagaUji = ujiMode === 'siaga';
-  // Titik aman contoh relatif lokasimu sampai data asli dari backend.
-  const safe = { lat: place.lat + 0.0074, lon: place.lon + 0.0077 };
+  // Safe point ASLI: titik aman terverifikasi terdekat dari backend
+  // Supabase (tabel safe_points, hanya verified=true yang boleh jadi
+  // tujuan rute; usulan warga belum terverifikasi tidak dipakai).
+  // Bila tidak ada/gagal: mode uji boleh titik contoh berlabel jelas
+  // contoh simulasi; di luar mode uji TIDAK mengarang titik aman.
+  type SafePoint = { id: string; name: string; lat: number; lon: number; facilities?: any; distance_km?: number; verified: true };
+  const [safePoint, setSafePoint] = useState<SafePoint | null>(null);
+  const [safeStatus, setSafeStatus] = useState<'loading' | 'verified' | 'example' | 'none'>('loading');
+  const exampleSafe = { lat: place.lat + 0.0074, lon: place.lon + 0.0077 };
+  const safe = safePoint ? { lat: safePoint.lat, lon: safePoint.lon } : exampleSafe;
+  const safeFacilities = (() => {
+    const f = safePoint?.facilities;
+    if (!f) return '';
+    if (Array.isArray(f)) return f.filter(Boolean).join(', ');
+    if (typeof f === 'string') return f;
+    if (typeof f === 'object') return Object.entries(f).filter(([, v]) => v).map(([k]) => k).join(', ');
+    return '';
+  })();
+  const safeName = safePoint?.name || 'titik aman';
+  useEffect(() => {
+    let cancelled = false;
+    setSafeStatus('loading');
+    fetch(`https://jbreprhampqevtjcnyxg.supabase.co/functions/v1/safe-points?lat=${place.lat}&lon=${place.lon}&radiusKm=25`)
+      .then((r) => r.json())
+      .then((j) => {
+        if (cancelled) return;
+        const sp = j?.safePoint;
+        if (sp && sp.verified === true && Number.isFinite(sp.lat) && Number.isFinite(sp.lon)) {
+          setSafePoint(sp); setSafeStatus('verified');
+        } else {
+          setSafePoint(null); setSafeStatus(sim ? 'example' : 'none');
+        }
+      })
+      .catch(() => { if (!cancelled) { setSafePoint(null); setSafeStatus(sim ? 'example' : 'none'); } });
+    return () => { cancelled = true; };
+  }, [place.lat, place.lon, sim]);
   const fire = { lat: place.lat - 0.015, lon: place.lon + 0.016 };
-  const [route, setRoute] = useState<{ lat: number; lon: number }[]>([
-    { lat: place.lat, lon: place.lon }, safe,
-  ]);
+  const [route, setRoute] = useState<{ lat: number; lon: number }[]>([]);
   const [routeInfo, setRouteInfo] = useState('menghitung rute…');
   const [routeKm, setRouteKm] = useState<number | null>(null);
   const [routeMins, setRouteMins] = useState<number | null>(null);
@@ -276,8 +308,17 @@ export default function Critical() {
   const startedRef = useRef(false);
   const voiceOnRef = useRef(true);
   voiceOnRef.current = voiceOn;
-  // Rute mengikuti jalan asli lewat OSRM (gratis, OpenStreetMap).
+  // Rute mengikuti jalan asli lewat OSRM (gratis, OpenStreetMap),
+  // dihitung SETELAH safe point ditentukan. Tanpa titik aman
+  // terverifikasi (di luar mode uji) tidak ada rute palsu.
   useEffect(() => {
+    if (safeStatus === 'loading') return;
+    if (safeStatus === 'none') {
+      setRoute([]); setSteps(null); setStepsError(false);
+      setRouteKm(null); setRouteMins(null);
+      setRouteInfo('belum ada titik aman terverifikasi di sekitar');
+      return;
+    }
     fetch(`https://router.project-osrm.org/route/v1/driving/${place.lon},${place.lat};${safe.lon},${safe.lat}?overview=full&geometries=geojson&steps=true`)
       .then((r) => r.json())
       .then((j) => {
@@ -290,7 +331,7 @@ export default function Critical() {
         setRouteKm(r0.distance / 1000); setRouteMins(Math.max(1, Math.round(r0.duration / 60)));
         setRouteInfo(`${(r0.distance / 1000).toFixed(1).replace('.', ',')} km · sekitar ${Math.max(1, Math.round(r0.duration / 60))} menit`);
       }).catch(() => setStepsError(true));
-  }, [place.lat, place.lon]);
+  }, [place.lat, place.lon, safeStatus, safe.lat, safe.lon]);
 
   // Masuk tahap rute = mulai navigasi dari awal.
   useEffect(() => {
@@ -370,7 +411,9 @@ export default function Critical() {
     ...(z.cone ? [{ id: `cone-${i}`, coordinates: z.cone, color: '#F97316', opacity: 0.16, dashed: false }] : []),
   ]);
   const markers = [
-    { id: 'safe', lat: safe.lat, lon: safe.lon, kind: 'safe' as const, label: 'Titik aman contoh' },
+    ...(safeStatus === 'verified' || safeStatus === 'example'
+      ? [{ id: 'safe', lat: safe.lat, lon: safe.lon, kind: 'safe' as const, label: safeStatus === 'verified' ? safeName : 'Titik aman contoh simulasi' }]
+      : []),
     { id: 'fire', lat: fire.lat, lon: fire.lon, kind: 'fire' as const, label: 'Api 2,4 km' },
   ];
   const kmText = routeKm != null ? `${routeKm.toFixed(1).replace('.', ',')} km` : '— km';
@@ -518,7 +561,7 @@ export default function Critical() {
         : curStep.distanceM;
   // Teks suara = isi kartu belokan persis, jarak ditulis kata.
   const stepSpeech = curStep
-    ? `${fmtDistWords(distToManeuverM ?? curStep.distanceM)}. ${curStep.instruction}${curStep.roadName ? ` ke ${curStep.roadName}` : ''}.${nextStep ? ` Kemudian ${nextStep.instruction.toLowerCase()}, ${fmtDistWords(nextStep.distanceM)}.` : ' Ke titik aman contoh.'} Jauhi area merah dan arah asap.`
+    ? `${fmtDistWords(distToManeuverM ?? curStep.distanceM)}. ${curStep.instruction}${curStep.roadName ? ` ke ${curStep.roadName}` : ''}.${nextStep ? ` Kemudian ${nextStep.instruction.toLowerCase()}, ${fmtDistWords(nextStep.distanceM)}.` : ` Ke ${safeStatus === 'verified' ? safeName : 'titik aman contoh simulasi'}.`} Jauhi area merah dan arah asap.`
     : '';
   // Ringkasan Rimba bawah REALTIME: dibangun dari keadaan navigasi
   // saat tombol diketuk / Dengarkan ulang ditekan, bukan ringkasan
@@ -536,7 +579,13 @@ export default function Critical() {
     : 'Rute sedang dihitung.';
   const rimbaSummaryLive = (() => {
     const head = `Halo, aku Rimba. ${sim ? 'Ini simulasi mode uji. ' : ''}Api dua koma empat kilometer dari lokasimu, asap bergerak ke ${SMOKE_TOWARD}, jauhi arah itu.`;
-    const tail = 'Titik aman masih contoh dan belum terverifikasi tim. Bila rute tertutup api, berhenti dan hubungi satu satu dua.';
+    const tail = safeStatus === 'verified'
+      ? `Tujuanmu ${safeName}, titik aman terverifikasi tim${safeFacilities ? `, fasilitasnya ${safeFacilities}` : ''}. Bila rute tertutup api, berhenti dan hubungi satu satu dua.`
+      : safeStatus === 'example'
+        ? 'Titik aman ini contoh simulasi mode uji dan belum terverifikasi tim. Bila rute tertutup api, berhenti dan hubungi satu satu dua.'
+        : 'Belum ada titik aman terverifikasi di sekitarmu. Berhenti di tempat terbuka yang aman dan hubungi satu satu dua.';
+    if (safeStatus === 'none') return `${head} ${tail}`;
+    if (safeStatus === 'loading') return `${head} Sedang mencari titik aman terverifikasi terdekat. Tetap jauhi arah asap.`;
     if (rerouteState === 'no-safe') return `${head} Tidak ada rute aman menjauhi api dan asap. Berhenti di tempat terbuka yang aman, dan hubungi satu satu dua. ${tail}`;
     if (rerouteState === 'rerouting') return `${head} Rute sedang dihitung ulang menjauhi asap. Tetap jauhi arah asap. ${remainingWords} ${tail}`;
     if (arrived) return `${head} Kamu sudah sampai di titik aman. ${remainingWords} Tetap waspada. ${tail}`;
@@ -698,7 +747,7 @@ export default function Critical() {
     };
     if (distToManeuverM <= 25) {
       if (curStep.maneuverType === 'arrive') {
-        announce(`${curIdx}:arrive`, 'Kamu sudah sampai di titik aman. Tetap waspada, jauhi arah asap.', ['tibaTitikAman']);
+        announce(`${curIdx}:arrive`, `Kamu sudah sampai di ${safeStatus === 'verified' ? safeName : 'titik aman contoh simulasi'}. Tetap waspada, jauhi arah asap.`, ['tibaTitikAman']);
         setArrived(true);
         return;
       }
@@ -777,13 +826,13 @@ export default function Critical() {
                         <Text style={st.turnNext} numberOfLines={1}>{nextStep.instruction.toLowerCase()} · {fmtDist(nextStep.distanceM)}</Text>
                       </View>
                     ) : (
-                      <Text style={st.turnNext} numberOfLines={1}>Ke titik aman contoh · jauhi arah asap</Text>
+                      <Text style={st.turnNext} numberOfLines={1}>Ke {safeStatus === 'verified' ? safeName : 'titik aman contoh simulasi'} · jauhi arah asap</Text>
                     )}
                   </>
                 ) : (
                   <>
-                    <Text style={st.turnInstr}>{stepsError ? 'Langkah belokan belum tersedia' : 'Menghitung langkah rute…'}</Text>
-                    <Text style={st.turnNext} numberOfLines={2}>{stepsError ? 'Ikuti garis rute hijau ke titik aman, jauhi area merah dan arah asap.' : routeInfo}</Text>
+                    <Text style={st.turnInstr}>{safeStatus === 'none' ? 'Belum ada titik aman terverifikasi' : safeStatus === 'loading' ? 'Mencari titik aman terverifikasi…' : stepsError ? 'Langkah belokan belum tersedia' : 'Menghitung langkah rute…'}</Text>
+                    <Text style={st.turnNext} numberOfLines={2}>{safeStatus === 'none' ? 'Di sekitarmu belum ada titik aman terverifikasi tim. Berhenti di tempat terbuka yang aman, hubungi 112.' : stepsError ? 'Ikuti garis rute hijau ke titik aman, jauhi area merah dan arah asap.' : routeInfo}</Text>
                   </>
                 )}
               </View>
@@ -813,7 +862,7 @@ export default function Critical() {
         <SmokeCompass bearing={SMOKE_BEARING} toward={SMOKE_TOWARD} top={232} side="right" />
 
         <View style={st.routeSheet}>
-          <DraggableDetail><DetailRows siaga={siagaUji} /></DraggableDetail>
+          <DraggableDetail><DetailRows siaga={siagaUji} safeStatus={safeStatus} safeName={safeName} safeFacilities={safeFacilities} /></DraggableDetail>
           <View style={st.navBar}>
             <Pressable style={st.navCircle} onPress={() => setStage('alert')}
               accessibilityRole="button" accessibilityLabel="Tutup rute, kembali ke panel peringatan">
@@ -893,23 +942,30 @@ export default function Critical() {
 
       <FadeIn delay={80}>
         <View style={st.bottom}>
-          <DraggableDetail><DetailRows siaga={siagaUji} /></DraggableDetail>
+          <DraggableDetail><DetailRows siaga={siagaUji} safeStatus={safeStatus} safeName={safeName} safeFacilities={safeFacilities} /></DraggableDetail>
           <View style={st.infoRow}>
             <View style={st.infoChip}>
               <MaterialCommunityIcons name="shield-check" size={15} color={GREEN} />
-              <Text style={st.infoChipText} numberOfLines={1}>Titik aman · {kmText}</Text>
+              <Text style={st.infoChipText} numberOfLines={1}>{safeStatus === 'verified' ? `${safeName} · ${kmText}` : safeStatus === 'example' ? `Titik aman contoh simulasi · ${kmText}` : safeStatus === 'loading' ? 'Mencari titik aman…' : 'Belum ada titik aman terverifikasi'}</Text>
             </View>
             <View style={[st.infoChip, st.infoChipDanger]}>
               <MaterialCommunityIcons name="fire" size={15} color="#B42318" />
               <Text style={[st.infoChipText, { color: '#B42318' }]} numberOfLines={1}>Api 2,4 km</Text>
             </View>
           </View>
-          <Pressable onPress={() => setStage('route')} accessibilityRole="button" accessibilityLabel="Mulai rute ke titik aman">
-            <LinearGradient colors={['#15803D', '#064E3B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={st.startBtn}>
-              <Feather name="navigation" size={20} color="#fff" />
-              <Text style={st.startText}>Mulai rute ke titik aman</Text>
-            </LinearGradient>
-          </Pressable>
+          {safeStatus === 'none' ? (
+            <View style={[st.startBtn, { backgroundColor: '#7A1E16' }]}>
+              <Feather name="phone-call" size={20} color="#fff" />
+              <Text style={st.startText}>Belum ada titik aman terverifikasi · hubungi 112</Text>
+            </View>
+          ) : (
+            <Pressable onPress={() => safeStatus !== 'loading' && setStage('route')} accessibilityRole="button" accessibilityLabel="Mulai rute ke titik aman">
+              <LinearGradient colors={['#15803D', '#064E3B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={st.startBtn}>
+                <Feather name="navigation" size={20} color="#fff" />
+                <Text style={st.startText}>{safeStatus === 'loading' ? 'Mencari titik aman terverifikasi…' : safeStatus === 'verified' ? `Mulai rute ke ${safeName}` : 'Mulai rute ke titik aman contoh simulasi'}</Text>
+              </LinearGradient>
+            </Pressable>
+          )}
         </View>
       </FadeIn>
     </View>
@@ -955,14 +1011,14 @@ function DraggableDetail({ children }: { children: React.ReactNode }) {
   );
 }
 
-function DetailRows({ siaga }: { siaga: boolean }) {
+function DetailRows({ siaga, safeStatus, safeName, safeFacilities }: { siaga: boolean; safeStatus: string; safeName: string; safeFacilities: string }) {
   // Detail TIDAK mengulang chip/kartu (jarak/waktu rute): isinya konteks
   // lain yang membantu keputusan — tangga alert, arah asap, status
   // verifikasi titik aman, dan darurat.
   const rows: [string, string][] = [
     ['Tangga alert', siaga ? 'Api 2,4 km · masuk zona waspada' : 'Api 2,4 km · masuk Bahaya (≤3 km)'],
     ['Arah asap', `ke ${SMOKE_TOWARD} · jauhi arah itu`],
-    ['Status titik aman', 'Contoh · belum terverifikasi tim'],
+    ['Status titik aman', safeStatus === 'verified' ? `${safeName} · terverifikasi tim${safeFacilities ? ` · ${safeFacilities}` : ''}` : safeStatus === 'example' ? 'Contoh simulasi · belum terverifikasi tim' : safeStatus === 'loading' ? 'Mencari titik aman terverifikasi…' : 'Belum ada yang terverifikasi di sekitar'],
     ['Darurat', 'Rute tertutup api? Berhenti, hubungi 112'],
   ];
   return (
