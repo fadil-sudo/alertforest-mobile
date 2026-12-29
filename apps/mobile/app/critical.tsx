@@ -23,6 +23,54 @@ const LIME = '#8FE63F';
 const SMOKE_BEARING = 135;
 const SMOKE_TOWARD = 'Tenggara';
 
+
+// Langkah belokan asli OSRM diterjemahkan ke bahasa awam Indonesia.
+// Tidak ada langkah karangan: kartu hanya menampilkan steps dari rute.
+type RouteStep = { instruction: string; icon: string; distanceM: number; roadName: string };
+function fmtDist(m: number) {
+  if (m < 1000) return `${Math.max(10, Math.round(m / 10) * 10)} m`;
+  return `${(m / 1000).toFixed(1).replace('.', ',')} km`;
+}
+function cardinal(bearing?: number) {
+  if (bearing == null) return '';
+  const dirs = ['utara', 'timur laut', 'timur', 'tenggara', 'selatan', 'barat daya', 'barat', 'barat laut'];
+  return dirs[Math.round(bearing / 45) % 8];
+}
+function translateStep(step: any): RouteStep {
+  const type = step?.maneuver?.type ?? '';
+  const mod = step?.maneuver?.modifier ?? '';
+  const roadName = (step?.name || '').trim();
+  let instruction = 'Ikuti rute hijau';
+  let icon = 'arrow-up';
+  if (type === 'depart') {
+    const dir = cardinal(step?.maneuver?.bearing_after);
+    instruction = dir ? `Berangkat ke arah ${dir}` : 'Berangkat mengikuti rute';
+    icon = 'navigation';
+  } else if (type === 'arrive') {
+    instruction = 'Tiba di titik aman';
+    icon = 'flag';
+  } else if (mod === 'uturn') {
+    instruction = 'Putar balik bila aman';
+    icon = 'rotate-ccw';
+  } else if (type === 'roundabout' || type === 'rotary' || type === 'roundabout turn') {
+    instruction = 'Masuk bundaran, ikuti rute hijau';
+    icon = 'refresh-cw';
+  } else if (type === 'merge') {
+    instruction = mod.includes('left') ? 'Gabung jalan ke kiri' : mod.includes('right') ? 'Gabung jalan ke kanan' : 'Gabung ke jalan utama';
+    icon = 'git-merge';
+  } else if (mod === 'sharp right') { instruction = 'Belok tajam ke kanan'; icon = 'corner-up-right'; }
+  else if (mod === 'sharp left') { instruction = 'Belok tajam ke kiri'; icon = 'corner-up-left'; }
+  else if (mod === 'slight right') { instruction = 'Ambil arah kanan'; icon = 'arrow-up-right'; }
+  else if (mod === 'slight left') { instruction = 'Ambil arah kiri'; icon = 'arrow-up-left'; }
+  else if (mod === 'right') { instruction = 'Belok kanan'; icon = 'corner-up-right'; }
+  else if (mod === 'left') { instruction = 'Belok kiri'; icon = 'corner-up-left'; }
+  else if (mod === 'straight' || type === 'continue' || type === 'new name') { instruction = 'Lurus terus'; icon = 'arrow-up'; }
+  else if (type === 'fork') { instruction = mod.includes('left') ? 'Di percabangan ambil kiri' : 'Di percabangan ambil kanan'; icon = mod.includes('left') ? 'arrow-up-left' : 'arrow-up-right'; }
+  else if (type === 'end of road') { instruction = mod.includes('left') ? 'Di ujung jalan belok kiri' : 'Di ujung jalan belok kanan'; icon = mod.includes('left') ? 'corner-up-left' : 'corner-up-right'; }
+  else if (type === 'ramp') { instruction = mod.includes('left') ? 'Ambil jalan keluar kiri' : 'Ambil jalan keluar kanan'; icon = mod.includes('left') ? 'arrow-up-left' : 'arrow-up-right'; }
+  return { instruction, icon, distanceM: step?.distance ?? 0, roadName };
+}
+
 export default function Critical() {
   const [stage, setStage] = useState<'alert' | 'route'>('alert');
   const [rimbaAudio, setRimbaAudio] = useState(false);
@@ -42,17 +90,23 @@ export default function Critical() {
   const [routeInfo, setRouteInfo] = useState('menghitung rute…');
   const [routeKm, setRouteKm] = useState<number | null>(null);
   const [routeMins, setRouteMins] = useState<number | null>(null);
+  const [steps, setSteps] = useState<RouteStep[] | null>(null);
+  const [stepsError, setStepsError] = useState(false);
+  const [voiceOn, setVoiceOn] = useState(true);
   // Rute mengikuti jalan asli lewat OSRM (gratis, OpenStreetMap).
   useEffect(() => {
-    fetch(`https://router.project-osrm.org/route/v1/driving/${place.lon},${place.lat};${safe.lon},${safe.lat}?overview=full&geometries=geojson`)
+    fetch(`https://router.project-osrm.org/route/v1/driving/${place.lon},${place.lat};${safe.lon},${safe.lat}?overview=full&geometries=geojson&steps=true`)
       .then((r) => r.json())
       .then((j) => {
         const r0 = j.routes?.[0];
-        if (!r0) return;
+        if (!r0) { setStepsError(true); return; }
+        const rawSteps = r0.legs?.[0]?.steps;
+        if (Array.isArray(rawSteps) && rawSteps.length) setSteps(rawSteps.map(translateStep));
+        else setStepsError(true);
         setRoute(r0.geometry.coordinates.map(([lon, lat]: number[]) => ({ lat, lon })));
         setRouteKm(r0.distance / 1000); setRouteMins(Math.max(1, Math.round(r0.duration / 60)));
         setRouteInfo(`${(r0.distance / 1000).toFixed(1).replace('.', ',')} km · sekitar ${Math.max(1, Math.round(r0.duration / 60))} menit`);
-      }).catch(() => {});
+      }).catch(() => setStepsError(true));
   }, [place.lat, place.lon]);
 
   // Zona puff asap hazard di sekitar titik api, digambar InteractiveMap
@@ -73,7 +127,7 @@ export default function Critical() {
   const minsText = routeMins != null ? `${routeMins} mnt` : '— mnt';
   const arriveText = routeMins != null ? new Date(Date.now() + routeMins * 60000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(':', '.') : '--.--';
   const rimbaSummary = `Halo, aku Rimba. ${sim ? 'Ini simulasi mode uji. ' : ''}Api 2,4 kilometer dari lokasimu, asap bergerak ke ${SMOKE_TOWARD}, jauhi arah itu. Ikuti rute ke titik aman contoh, ${routeInfo}. Titik aman masih contoh dan belum terverifikasi tim. Bila rute tertutup api, berhenti dan hubungi 112.`;
-  const speakRimba = async () => {
+  const speakText = async (text: string) => {
     try {
       const Speech = await import('expo-speech');
       Speech.stop();
@@ -89,7 +143,7 @@ export default function Critical() {
         const soft = idVoices.find((v: any) => /male|laki|pria|budi|andi|dimas|rizki/i.test(v.name || ''));
         voice = (soft || idVoices[0])?.identifier;
       } catch {}
-      const sentences = rimbaSummary.split(/(?<=[.!?])\s+/).filter(Boolean);
+      const sentences = text.split(/(?<=[.!?])\s+/).filter(Boolean);
       sentences.forEach((sentence, i) => {
         Speech.speak(sentence, {
           language: 'id-ID', voice, pitch: 1.15, rate: 0.98,
@@ -100,8 +154,18 @@ export default function Critical() {
       });
     } catch { setSpeaking(false); setSpeechNote('Paket suara belum terpasang, baca teksnya ya.'); }
   };
+  const speakRimba = () => speakText(rimbaSummary);
   const closeRimba = async () => { try { const Speech = await import('expo-speech'); Speech.stop(); } catch {} setSpeaking(false); setRimbaAudio(false); };
   const openRimba = () => { setRimbaAudio(true); setTimeout(speakRimba, 350); };
+  const curStep = steps?.[0] ?? null;
+  const nextStep = steps?.[1] ?? null;
+  const stepSpeech = curStep
+    ? `${curStep.instruction}${curStep.roadName ? ` ke ${curStep.roadName}` : ''}. ${fmtDist(curStep.distanceM)}.${nextStep ? ` Lalu ${nextStep.instruction.toLowerCase()}.` : ''} Jauhi area merah dan arah asap.`
+    : '';
+  const toggleVoice = async () => {
+    if (voiceOn) { try { const Speech = await import('expo-speech'); Speech.stop(); } catch {} }
+    setVoiceOn(!voiceOn);
+  };
   const simLabel = siagaUji ? 'MODE UJI SIAGA · SIMULASI' : 'MODE UJI BAHAYA · SIMULASI';
 
   if (stage === 'route') {
@@ -112,20 +176,39 @@ export default function Critical() {
           polygons={polygons} markers={markers}
           style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
 
-        {/* Kartu instruksi ringkas: tujuan, jarak/waktu, satu anjuran. */}
+        {/* Kartu belokan besar di atas peta: langkah asli OSRM indeks 0.
+            Ketuk kartu untuk Rimba membacakan instruksi; tombol kecil
+            suara on/off. GPS pindah langkah otomatis belum tahap ini. */}
         <FadeIn>
-          <View style={st.instructCard}>
-            <View style={st.instructIcon}>
-              <Feather name="navigation" size={20} color="#fff" />
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={st.instructTitle}>Ke titik aman contoh</Text>
-              <Text style={st.instructSub}>{routeInfo} · jauhi area merah dan arah asap</Text>
-            </View>
-            <Image source={siagaUji ? require('../assets/rimba-semi3d-siaga.png') : require('../assets/rimba-semi3d-bahaya.png')}
-              style={st.instructMascot} resizeMode="contain"
-              accessibilityLabel="Rimba melarang mendekati api" />
-          </View>
+          <Pressable onPress={() => { if (voiceOn && stepSpeech) speakText(stepSpeech); }}
+            accessibilityRole="button"
+            accessibilityLabel={curStep ? `Instruksi belokan: ${curStep.instruction}, ${fmtDist(curStep.distanceM)}. Ketuk untuk dengar Rimba` : 'Langkah belokan belum tersedia'}>
+            <LinearGradient colors={['#064E3B', '#0B2E23']} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={st.turnCard}>
+              <View style={st.turnArrow}>
+                <Feather name={(curStep?.icon ?? 'navigation') as any} size={40} color="#064E3B" />
+              </View>
+              <View style={{ flex: 1, gap: 1 }}>
+                {curStep ? (
+                  <>
+                    <Text style={st.turnDist}>{fmtDist(curStep.distanceM)}</Text>
+                    <Text style={st.turnInstr} numberOfLines={2}>{curStep.instruction}{curStep.roadName ? ` · ${curStep.roadName}` : ''}</Text>
+                    <Text style={st.turnNext} numberOfLines={1}>
+                      {nextStep ? `Lalu ${nextStep.instruction.toLowerCase()} · ${fmtDist(nextStep.distanceM)}` : 'Ke titik aman contoh · jauhi arah asap'}
+                    </Text>
+                  </>
+                ) : (
+                  <>
+                    <Text style={st.turnInstr}>{stepsError ? 'Langkah belokan belum tersedia' : 'Menghitung langkah rute…'}</Text>
+                    <Text style={st.turnNext} numberOfLines={2}>{stepsError ? 'Ikuti garis rute hijau ke titik aman, jauhi area merah dan arah asap.' : routeInfo}</Text>
+                  </>
+                )}
+              </View>
+              <Pressable style={st.voiceToggle} onPress={toggleVoice} hitSlop={8}
+                accessibilityRole="button" accessibilityLabel={voiceOn ? 'Matikan suara Rimba' : 'Nyalakan suara Rimba'}>
+                <Feather name={voiceOn ? 'volume-2' : 'volume-x'} size={18} color="#fff" />
+              </Pressable>
+            </LinearGradient>
+          </Pressable>
         </FadeIn>
 
         {/* Baris pill di bawah kartu: tidak saling menimpa. */}
@@ -138,7 +221,7 @@ export default function Critical() {
           </View>
         ) : null}
 
-        <SmokeCompass bearing={SMOKE_BEARING} toward={SMOKE_TOWARD} top={196} side="right" />
+        <SmokeCompass bearing={SMOKE_BEARING} toward={SMOKE_TOWARD} top={232} side="right" />
 
         <View style={st.routeSheet}>
           <DraggableDetail><DetailRows siaga={siagaUji} /></DraggableDetail>
@@ -378,7 +461,13 @@ const st = StyleSheet.create({
   instructTitle: { fontFamily: F, fontSize: 17, fontWeight: '800', color: DARK },
   instructSub: { fontFamily: F, fontSize: 13, lineHeight: 18, fontWeight: '600', color: C.muted },
   instructMascot: { width: 52, height: 58, marginRight: -4 },
-  pillRow: { position: 'absolute', top: 150, left: 16, right: 16, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 10 },
+  turnCard: { position: 'absolute', top: 52, left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 28, paddingHorizontal: 18, paddingVertical: 16, shadowColor: '#052E22', shadowOpacity: 0.3, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
+  turnArrow: { width: 68, height: 68, borderRadius: 24, backgroundColor: '#8FE63F', alignItems: 'center', justifyContent: 'center' },
+  turnDist: { fontFamily: F, fontSize: 30, lineHeight: 34, fontWeight: '800', color: '#8FE63F' },
+  turnInstr: { fontFamily: F, fontSize: 17, lineHeight: 22, fontWeight: '800', color: '#fff' },
+  turnNext: { fontFamily: F, fontSize: 13, lineHeight: 18, fontWeight: '600', color: 'rgba(255,255,255,0.78)' },
+  voiceToggle: { width: 38, height: 38, borderRadius: 19, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.45)', backgroundColor: 'rgba(255,255,255,0.10)', alignItems: 'center', justifyContent: 'center' },
+  pillRow: { position: 'absolute', top: 186, left: 16, right: 16, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 10 },
   simChip: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FEE4E2', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
   simChipSiaga: { backgroundColor: '#FFF3D6' },
   simChipText: { fontFamily: F, fontSize: 11, fontWeight: '800', letterSpacing: 0.6, color: '#B42318' },
