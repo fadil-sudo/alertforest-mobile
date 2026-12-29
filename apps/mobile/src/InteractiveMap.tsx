@@ -292,26 +292,31 @@ function userMarkerHtml() {
 
 // --- SATU panah belokan DI DALAM peta (referensi Google Maps user) ---
 // Koreksi Fadil 29 Des 2026: chevron sepanjang rute dibuang seluruhnya
-// (terlalu banyak panah tidak jelas). Hanya satu panah melengkung besar
-// di titik belokan berikutnya: datang dari bawah lalu membelok mengikuti
-// modifier maneuver, putih tebal outline hijau hutan AlertForest, dan
-// dirotasi bearing masuk hasil hitungan geometri rute sendiri (titik
-// ~40 m sebelum belokan menuju titik belokan), BUKAN bearing_before OSRM
-// yang arahnya berlawanan dengan arah perjalanan masuk sehingga panah
+// (terlalu banyak panah tidak jelas). Hanya satu panah melengkung di titik
+// belokan berikutnya, simple dan ramping seperti panah biru Google Maps
+// pada referensi Fadil (bukan tebal/chunky), tetapi palette AlertForest:
+// batang hijau daun #15803D dengan casing putih tipis agar terbaca di
+// atas peta. Lengkung panah dirancang tepat di tengah ikon (50,50 pada
+// kotak 100x100) sehingga jangkar tengah ikon duduk persis di
+// persimpangan: pangkal sejajar garis rute masuk, kepala menunjuk garis
+// keluar. Rotasinya bearing masuk dari geometri rute sendiri, BUKAN
+// bearing_before OSRM yang berlawanan arah perjalanan masuk sehingga panah
 // terbalik di screenshot Fadil 29 Des 2026.
 // Ikon digambar ke canvas 128px lalu addImage sinkron dari ImageData.
 // map.loadImage dengan SVG data-URI gagal di MapLibre WebView native
 // (callback error, layer tidak pernah ditambah); canvas menghindari itu.
 const TURN_ARROW_PATHS: Record<TurnKind, { road: string; head: string }> = {
-  right: { road: 'M34 90 V46 Q34 32 48 32 H70', head: '66,16 94,32 66,48' },
-  left: { road: 'M66 90 V46 Q66 32 52 32 H30', head: '34,16 6,32 34,48' },
-  sharpRight: { road: 'M32 90 V42 Q32 26 46 32 L70 52', head: '56,38 84,62 52,66' },
-  sharpLeft: { road: 'M68 90 V42 Q68 26 54 32 L30 52', head: '44,38 16,62 48,66' },
-  slightRight: { road: 'M38 90 C40 62 52 42 68 28', head: '52,22 82,16 74,46' },
-  slightLeft: { road: 'M62 90 C60 62 48 42 32 28', head: '48,22 18,16 26,46' },
-  straight: { road: 'M50 90 V28', head: '32,34 50,6 68,34' },
-  uturn: { road: 'M34 90 V44 Q34 24 52 24 Q70 24 70 44 V60', head: '54,56 70,86 86,56' },
-  arrive: { road: 'M50 90 V34', head: '34,40 50,14 66,40' },
+  // Lengkung tepat di (50,50): pangkal dari bawah tengah, kepala keluar
+  // menyamping setinggi tengah, jadi ikon terjangkar di persimpangan.
+  right: { road: 'M50 92 V63 Q50 50 63 50 H76', head: '73,39 94,50 73,61' },
+  left: { road: 'M50 92 V63 Q50 50 37 50 H24', head: '27,39 6,50 27,61' },
+  sharpRight: { road: 'M50 92 V60 Q50 47 59 53 L75 68', head: '66,67 88,77 78,54' },
+  sharpLeft: { road: 'M50 92 V60 Q50 47 41 53 L25 68', head: '34,67 12,77 22,54' },
+  slightRight: { road: 'M50 92 C50 72 57 54 74 37', head: '64,34 85,25 78,47' },
+  slightLeft: { road: 'M50 92 C50 72 43 54 26 37', head: '36,34 15,25 22,47' },
+  straight: { road: 'M50 92 V32', head: '39,37 50,13 61,37' },
+  uturn: { road: 'M41 92 V45 Q41 29 55 29 Q69 29 69 45 V60', head: '58,57 69,80 80,57' },
+  arrive: { road: 'M50 92 V36', head: '40,41 50,18 60,41' },
 };
 const TURN_KINDS = Object.keys(TURN_ARROW_PATHS) as TurnKind[];
 function drawTurnArrowIcon(kind: TurnKind) {
@@ -322,17 +327,18 @@ function drawTurnArrowIcon(kind: TurnKind) {
   x.lineJoin = 'round'; x.lineCap = 'round';
   const { road, head } = TURN_ARROW_PATHS[kind];
   const path = new Path2D(road);
-  // Outline hijau hutan dulu, lalu isi putih tebal di atasnya.
-  x.strokeStyle = '#064E3B'; x.lineWidth = 25; x.stroke(path);
-  x.strokeStyle = '#FFFFFF'; x.lineWidth = 14; x.stroke(path);
+  // Casing putih tipis dulu, lalu batang hijau daun ramping di atasnya:
+  // simple seperti referensi, tidak tebal/chunky.
+  x.strokeStyle = '#FFFFFF'; x.lineWidth = 11; x.stroke(path);
+  x.strokeStyle = '#15803D'; x.lineWidth = 6.5; x.stroke(path);
   const pts = head.split(' ').map((pt) => pt.split(',').map(Number));
   x.beginPath();
   pts.forEach(([px, py], i) => (i === 0 ? x.moveTo(px, py) : x.lineTo(px, py)));
   x.closePath();
-  x.fillStyle = '#FFFFFF'; x.fill();
-  x.strokeStyle = '#064E3B'; x.lineWidth = 5; x.stroke();
+  x.fillStyle = '#15803D'; x.fill();
+  x.strokeStyle = '#FFFFFF'; x.lineWidth = 2.5; x.stroke();
   if (kind === 'arrive') {
-    x.beginPath(); x.arc(50, 88, 7, 0, Math.PI * 2);
+    x.beginPath(); x.arc(50, 88, 6, 0, Math.PI * 2);
     x.fillStyle = '#8FE63F'; x.fill();
     x.strokeStyle = '#FFFFFF'; x.lineWidth = 3; x.stroke();
   }
@@ -350,12 +356,12 @@ const TURN_ARROW_ICONS_JS = `
   const drawTurnArrowIcon=(kind)=>{const c=document.createElement('canvas');c.width=128;c.height=128;
     const x=c.getContext('2d');x.scale(1.28,1.28);x.lineJoin='round';x.lineCap='round';
     const road=TURN_PATHS[kind].road,head=TURN_PATHS[kind].head,path=new Path2D(road);
-    x.strokeStyle='#064E3B';x.lineWidth=25;x.stroke(path);
-    x.strokeStyle='#FFFFFF';x.lineWidth=14;x.stroke(path);
+    x.strokeStyle='#FFFFFF';x.lineWidth=11;x.stroke(path);
+    x.strokeStyle='#15803D';x.lineWidth=6.5;x.stroke(path);
     const pts=head.split(' ').map(pt=>pt.split(',').map(Number));
     x.beginPath();pts.forEach((pt,i)=>i===0?x.moveTo(pt[0],pt[1]):x.lineTo(pt[0],pt[1]));x.closePath();
-    x.fillStyle='#FFFFFF';x.fill();x.strokeStyle='#064E3B';x.lineWidth=5;x.stroke();
-    if(kind==='arrive'){x.beginPath();x.arc(50,88,7,0,Math.PI*2);x.fillStyle='#8FE63F';x.fill();
+    x.fillStyle='#15803D';x.fill();x.strokeStyle='#FFFFFF';x.lineWidth=2.5;x.stroke();
+    if(kind==='arrive'){x.beginPath();x.arc(50,88,6,0,Math.PI*2);x.fillStyle='#8FE63F';x.fill();
       x.strokeStyle='#FFFFFF';x.lineWidth=3;x.stroke();}
     return x.getImageData(0,0,128,128);};
   Object.keys(TURN_PATHS).forEach(kind=>{const id='af-turn-'+kind;
@@ -699,7 +705,7 @@ export default function InteractiveMap({
     ensureTurnArrowImages(map);
     if (!map.getLayer('af-route-turn'))
       map.addLayer({ id: 'af-route-turn', type: 'symbol', source: 'af-route-arrows',
-        layout: { 'icon-image': ['concat', 'af-turn-', ['get', 'kind']], 'icon-size': 1.05,
+        layout: { 'icon-image': ['concat', 'af-turn-', ['get', 'kind']], 'icon-size': 0.95, 'icon-anchor': 'center',
           'icon-rotate': ['get', 'bearing'], 'icon-rotation-alignment': 'map',
           'icon-allow-overlap': true, 'icon-ignore-placement': true } });
     map.moveLayer('af-route-turn');
@@ -904,7 +910,7 @@ export default function InteractiveMap({
       ${turnPoint ? `(()=>{const data=${JSON.stringify(turnPointGeoJson(turnPoint, route))};
         map.addSource('rtarr',{type:'geojson',data});
         ${TURN_ARROW_ICONS_JS}
-        if(!map.getLayer('rtturn'))map.addLayer({id:'rtturn',type:'symbol',source:'rtarr',layout:{'icon-image':['concat','af-turn-',['get','kind']],'icon-size':1.05,'icon-rotate':['get','bearing'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
+        if(!map.getLayer('rtturn'))map.addLayer({id:'rtturn',type:'symbol',source:'rtarr',layout:{'icon-image':['concat','af-turn-',['get','kind']],'icon-size':0.95,'icon-anchor':'center','icon-rotate':['get','bearing'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
         map.moveLayer('rtturn');
         })();` : ''}
       ${userLocation ? `const u=document.createElement('div');u.innerHTML=${JSON.stringify(userMarkerHtml())};window.__afMarkers.push(new maplibregl.Marker({element:u,anchor:'bottom'}).setLngLat([${userLocation.lon},${userLocation.lat}]).addTo(map));` : ''}
