@@ -55,6 +55,21 @@ function monoRecolor(map: any) {
     } catch {}
   }
 }
+// Mode navigasi saja: sembunyikan label kecil (POI, nomor rumah, jalan
+// kecil/setapak, transit) agar peta ringan dan fokus ke rute. Label kota/
+// desa dan jalan utama tetap tampil. Layar lain tidak disentuh.
+const NAV_MINOR_LABEL = /(poi|housenumber|house-number|minor|path|track|service|pedestrian|transit|airport|ferry|aerialway|mountain|peak|waterway-label|park-label|landcover-label)/i;
+function navLightenLabels(map: any) {
+  for (const layer of map.getStyle().layers ?? []) {
+    try {
+      if (layer.type === 'symbol' && NAV_MINOR_LABEL.test(layer.id)) {
+        map.setLayoutProperty(layer.id, 'visibility', 'none');
+      }
+    } catch {}
+  }
+}
+const NAV_LABEL_JS = "for(const l of map.getStyle().layers||[]){try{if(l.type==='symbol'&&/(poi|housenumber|house-number|minor|path|track|service|pedestrian|transit|airport|ferry|aerialway|mountain|peak|waterway-label|park-label|landcover-label)/i.test(l.id))map.setLayoutProperty(l.id,'visibility','none');}catch(e){}}";
+
 const MONO_JS = "for(const l of map.getStyle().layers||[]){try{if(l.type==='background')map.setPaintProperty(l.id,'background-color','#E9E9E6');else if(l.type==='fill')map.setPaintProperty(l.id,'fill-color',/water/i.test(l.id)?'#C7CCC8':'#DBDBD7');else if(l.type==='line')map.setPaintProperty(l.id,'line-color',/water/i.test(l.id)?'#C7CCC8':'#FFFFFF');else if(l.type==='symbol'){map.setPaintProperty(l.id,'text-color','#5A5A57');map.setPaintProperty(l.id,'text-halo-color','#F2F2EF');map.setPaintProperty(l.id,'icon-opacity',0.25);}}catch(e){}}";
 
 
@@ -457,6 +472,7 @@ export default function InteractiveMap({
   const markersRef = useRef<any[]>([]);
   const smokeTimerRef = useRef<any>(null);
   const particleJobsRef = useRef<{ sourceId: string; make: (now: number) => any }[]>([]);
+  const mapMovingRef = useRef(false);
   const clickRef = useRef(onMapClick);
   clickRef.current = onMapClick;
   const pressRef = useRef(onMarkerPress);
@@ -629,12 +645,17 @@ export default function InteractiveMap({
             ...(poly.dashed ? { 'line-dasharray': [3, 2] } : {}) } });
     });
     if (!reducedMotion && particleJobsRef.current.length) {
+      // Navigasi: partikel 4x/detik (250ms) dan jeda saat peta digeser/
+      // zoom, supaya geseran mulus dan baterai hemat. Layar lain tetap
+      // 50ms seperti semula.
+      const nav = mode === '3d-nav';
       smokeTimerRef.current = setInterval(() => {
+        if (nav && mapMovingRef.current) return;
         particleJobsRef.current.forEach((job) => {
           const src = map.getSource(job.sourceId);
           if (src) src.setData(job.make(performance.now()));
         });
-      }, 50);
+      }, nav ? 250 : 50);
     }
     if (radiusKm) {
       const pts: [number, number][] = [];
@@ -698,6 +719,16 @@ export default function InteractiveMap({
           paint: { 'line-color': '#B6F09C', 'line-width': 2.2, 'line-dasharray': [0, 2.4] },
         });
     }
+    // Navigasi: bangunan 3D hanya koridor +-300 m dari garis rute
+    // (ekspresi distance MapLibre). Di luar koridor bangunan tetap
+    // datar dari gaya Liberty. Gagal filter -> minzoom tetap membatasi.
+    if (mode === '3d-nav' && route && route.length > 1 && map.getLayer('af-buildings-3d')) {
+      try {
+        map.setFilter('af-buildings-3d', ['<', ['distance', {
+          type: 'LineString', coordinates: route.map((pt) => [pt.lon, pt.lat]),
+        }], 300]);
+      } catch {}
+    }
     // Satu panah belokan melengkung di titik belokan berikutnya, di
     // atas garis rute dan bangunan: ikon canvas sinkron per kind,
     // layer ditambah terakhir lalu moveLayer ke paling atas.
@@ -738,8 +769,15 @@ export default function InteractiveMap({
         interactive,
       });
       map.on('click', (e: any) => clickRef.current?.(e.lngLat.lat, e.lngLat.lng));
+      if (mode === '3d-nav') {
+        const moving = () => { mapMovingRef.current = true; };
+        const still = () => { mapMovingRef.current = false; };
+        map.on('movestart', moving); map.on('moveend', still);
+        map.on('zoomstart', moving); map.on('zoomend', still);
+      }
       map.on('load', () => {
         if (variant === 'mono3d') monoRecolor(map);
+        if (mode === '3d-nav') navLightenLabels(map);
         if (is3d) {
           map.addSource('af-dem', {
             type: 'raster-dem',
@@ -759,12 +797,16 @@ export default function InteractiveMap({
                 type: 'fill-extrusion',
                 source: vt,
                 'source-layer': 'building',
-                minzoom: 13,
+                // Navigasi: 3D hanya zoom dekat (koridor rute di
+                // drawOverlays), tinggi sedikit direndahkan.
+                minzoom: mode === '3d-nav' ? 14 : 13,
                 paint: {
                   'fill-extrusion-color': variant === 'mono3d' ? '#BCBCB7' : '#CBD8CE',
-                  'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 12],
+                  'fill-extrusion-height': mode === '3d-nav'
+                    ? ['*', 0.75, ['coalesce', ['get', 'render_height'], 12]]
+                    : ['coalesce', ['get', 'render_height'], 12],
                   'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
-                  'fill-extrusion-opacity': 0.92,
+                  'fill-extrusion-opacity': mode === '3d-nav' ? 0.9 : 0.92,
                 },
               });
             } catch {}
@@ -836,7 +878,7 @@ export default function InteractiveMap({
       map.addLayer({id:'smoke-particles-glow',type:'circle',source:'smoke-particles',paint:{'circle-radius':['*',['get','r'],2.6],'circle-color':['get','c'],'circle-opacity':['*',['get','o'],0.16],'circle-blur':1.2}});
       map.addLayer({id:'smoke-particles-core',type:'circle',source:'smoke-particles',paint:{'circle-radius':['*',['get','r'],0.55],'circle-color':['get','c'],'circle-opacity':['*',['get','o'],0.55],'circle-blur':1.1}});
       if(!window.matchMedia||!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-        window.__afIntervals.push(setInterval(()=>{const src=map.getSource('smoke-particles');if(src)src.setData(particlesAt(performance.now()));},50));}
+        window.__afIntervals.push(setInterval(()=>{if(window.__afMoving)return;const src=map.getSource('smoke-particles');if(src)src.setData(particlesAt(performance.now()));},${mode === '3d-nav' ? 250 : 50}));}
       })();`;
 
   // Native WebView: core/cone hazard sama seperti web — gradasi menyusut
@@ -889,7 +931,7 @@ export default function InteractiveMap({
       map.addLayer({id:'hz-eg-'+key,type:'circle',source:'hz-p-'+key,filter:['==',['get','k'],'ember'],paint:{'circle-radius':['*',['get','r'],3],'circle-color':['get','c'],'circle-opacity':['*',['get','o'],0.16],'circle-blur':1.2}});
       map.addLayer({id:'hz-ec-'+key,type:'circle',source:'hz-p-'+key,filter:['==',['get','k'],'ember'],paint:{'circle-radius':['*',['get','r'],0.6],'circle-color':['get','c'],'circle-opacity':['*',['get','o'],0.75],'circle-blur':0.9}});
       if(!window.matchMedia||!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-        window.__afIntervals.push(setInterval(()=>{const src=map.getSource('hz-p-'+key);if(src)src.setData(particlesAt(performance.now()));},50));}
+        window.__afIntervals.push(setInterval(()=>{if(window.__afMoving)return;const src=map.getSource('hz-p-'+key);if(src)src.setData(particlesAt(performance.now()));},${mode === '3d-nav' ? 250 : 50}));}
       })();`;
 
     const clearJs = `(()=>{(window.__afMarkers||[]).forEach(m=>m.remove());window.__afMarkers=[];
@@ -907,6 +949,7 @@ export default function InteractiveMap({
         map.addLayer({id:'rtc',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':10,'line-opacity':0.95}});
         map.addLayer({id:'rtl',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#15803D','line-width':5.5}});
         map.addLayer({id:'rtd',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#B6F09C','line-width':2.2,'line-dasharray':[0,2.4]}});` : ''}
+      ${mode === '3d-nav' && route && route.length > 1 ? `try{if(map.getLayer('b3d'))map.setFilter('b3d',['<',['distance',{type:'LineString',coordinates:${JSON.stringify(route.map((pt) => [pt.lon, pt.lat]))}}],300]);}catch(e){}` : ''}
       ${turnPoint ? `(()=>{const data=${JSON.stringify(turnPointGeoJson(turnPoint, route))};
         map.addSource('rtarr',{type:'geojson',data});
         ${TURN_ARROW_ICONS_JS}
@@ -946,12 +989,13 @@ export default function InteractiveMap({
     return `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
       <link href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css" rel="stylesheet">
       <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
-      <style>html,body{margin:0;height:100%;background:#E9E9E6}#m{position:absolute;inset:0}.maplibregl-canvas{outline:none}</style></head><body><div id="m"></div><script>window.__afMarkers=[];window.__afIntervals=[];window.onerror=function(m){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({__map_error:String(m)}))};
+      <style>html,body{margin:0;height:100%;background:#E9E9E6}#m{position:absolute;inset:0}.maplibregl-canvas{outline:none}</style></head><body><div id="m"></div><script>window.__afMarkers=[];window.__afIntervals=[];window.__afMoving=false;window.onerror=function(m){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({__map_error:String(m)}))};
       const map=new maplibregl.Map({container:'m',style:'${STYLE_URL}',center:[${center.lon},${center.lat}],zoom:${zoom},pitch:${is3d ? 55 : 0},bearing:${mono ? 0 : is3d ? -18 : 0},attributionControl:{compact:true}});
       map.on('error',e=>{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({__map_error:String((e&&e.error&&e.error.message)||'Tile peta gagal dimuat')}))});
       map.on('click',e=>{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({lat:e.lngLat.lat,lon:e.lngLat.lng}))});
-      map.on('load',()=>{[0,120,400,900,1800].forEach(ms=>setTimeout(()=>map.resize(),ms));${mono ? MONO_JS : ''}
-        ${is3d ? `map.addSource('dem',{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15});map.setTerrain({source:'dem',exaggeration:1.4});try{const vt=Object.keys(map.getStyle().sources||{}).find(k=>map.getStyle().sources[k].type==='vector');if(vt)map.addLayer({id:'b3d',type:'fill-extrusion',source:vt,'source-layer':'building',minzoom:13,paint:{'fill-extrusion-color':'#BCBCB7','fill-extrusion-height':['coalesce',['get','render_height'],12],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':0.95}});}catch(e){}` : ''}
+      ${mode === '3d-nav' ? "map.on('movestart',()=>{window.__afMoving=true});map.on('moveend',()=>{window.__afMoving=false});map.on('zoomstart',()=>{window.__afMoving=true});map.on('zoomend',()=>{window.__afMoving=false});" : ''}
+      map.on('load',()=>{[0,120,400,900,1800].forEach(ms=>setTimeout(()=>map.resize(),ms));${mono ? MONO_JS : ''}${mode === '3d-nav' ? NAV_LABEL_JS : ''}
+        ${is3d ? `map.addSource('dem',{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15});map.setTerrain({source:'dem',exaggeration:1.4});try{const vt=Object.keys(map.getStyle().sources||{}).find(k=>map.getStyle().sources[k].type==='vector');if(vt)map.addLayer({id:'b3d',type:'fill-extrusion',source:vt,'source-layer':'building',minzoom:${mode === '3d-nav' ? 14 : 13},paint:{'fill-extrusion-color':'#BCBCB7','fill-extrusion-height':${mode === '3d-nav' ? "['*',0.75,['coalesce',['get','render_height'],12]]" : "['coalesce',['get','render_height'],12]"},'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':${mode === '3d-nav' ? 0.9 : 0.95}}});}catch(e){}` : ''}
         window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({__map_ready:true}));});
       </script></body></html>`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
