@@ -26,6 +26,7 @@ type Props = {
   radiusKm?: number;
   userLocation?: { lat: number; lon: number } | null;
   route?: { lat: number; lon: number }[];
+  turnPoint?: { lat: number; lon: number; bearing: number } | null;
   mode?: '2d' | '3d-nav';
   variant?: 'default' | 'mono3d';
   style?: ViewStyle;
@@ -286,6 +287,61 @@ function userMarkerHtml() {
     + '<div style="position:relative;width:24px;height:24px;border-radius:50%;background:#064E3B;border:3.5px solid #fff;box-shadow:0 6px 16px rgba(6,78,59,.45)"></div></div></div>';
 }
 
+
+// --- Panah arah DI DALAM peta (referensi Google Maps, style AlertForest) ---
+// Chevron putih tebal beroutline hijau hutan di atas garis rute hijau,
+// tiap +-150 m mengikuti bearing segmen; panah belokan lebih besar di
+// titik maneuver berikutnya bila turnPoint diberikan. Rute casing putih
+// + hijau daun yang sudah ada tidak diubah.
+const CHEVRON_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">'
+  + '<path d="M24 5 L43 40 L24 29 L5 40 Z" fill="#FFFFFF" stroke="#064E3B" stroke-width="4" stroke-linejoin="round"/></svg>');
+const TURN_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72">'
+  + '<circle cx="36" cy="36" r="32" fill="#064E3B" stroke="#FFFFFF" stroke-width="5"/>'
+  + '<path d="M36 14 L54 50 L36 39 L18 50 Z" fill="#FFFFFF"/></svg>');
+function bearingDeg(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
+  const y = Math.sin(((b.lon - a.lon) * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180);
+  const x = Math.cos((a.lat * Math.PI) / 180) * Math.sin((b.lat * Math.PI) / 180)
+    - Math.sin((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.cos(((b.lon - a.lon) * Math.PI) / 180);
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}
+function distM(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
+  const R = 6371000;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLon = ((b.lon - a.lon) * Math.PI) / 180;
+  const h = Math.sin(dLat / 2) ** 2
+    + Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function routeArrowsGeoJson(route?: { lat: number; lon: number }[], turnPoint?: { lat: number; lon: number; bearing: number } | null) {
+  const features: any[] = [];
+  if (route && route.length > 1) {
+    let carry = 90; // chevron pertama +-90 m dari awal, lalu tiap 150 m
+    for (let i = 0; i < route.length - 1; i++) {
+      const a = route[i]; const b = route[i + 1];
+      const seg = distM(a, b);
+      if (seg < 1) continue;
+      const brg = bearingDeg(a, b);
+      let d = carry;
+      while (d < seg) {
+        const t = d / seg;
+        features.push({ type: 'Feature',
+          geometry: { type: 'Point', coordinates: [a.lon + (b.lon - a.lon) * t, a.lat + (b.lat - a.lat) * t] },
+          properties: { bearing: brg, kind: 'chevron' } });
+        d += 150;
+      }
+      carry = d - seg;
+    }
+  }
+  if (turnPoint) {
+    features.push({ type: 'Feature',
+      geometry: { type: 'Point', coordinates: [turnPoint.lon, turnPoint.lat] },
+      properties: { bearing: turnPoint.bearing, kind: 'turn' } });
+  }
+  return { type: 'FeatureCollection', features };
+}
+
 // Peta realtime OpenStreetMap via MapLibre GL (gratis, tanpa token).
 // mode '2d'     : peta datar untuk choose location / fire detection / hotspot detail.
 // mode '3d-nav' : peta miring 3D + terrain, khusus navigasi rute ke safe point.
@@ -298,6 +354,7 @@ export default function InteractiveMap({
   radiusKm,
   userLocation,
   route,
+  turnPoint,
   mode = '2d',
   variant = 'default',
   style,
@@ -551,6 +608,25 @@ export default function InteractiveMap({
           paint: { 'line-color': '#B6F09C', 'line-width': 2.2, 'line-dasharray': [0, 2.4] },
         });
     }
+    // Chevron arah + panah belokan di dalam peta, di atas garis rute.
+    setSource('af-route-arrows', routeArrowsGeoJson(route, turnPoint));
+    const addArrowLayers = () => {
+      if (!map.getLayer('af-route-chevrons') && map.hasImage('af-chevron'))
+        map.addLayer({ id: 'af-route-chevrons', type: 'symbol', source: 'af-route-arrows',
+          filter: ['==', ['get', 'kind'], 'chevron'],
+          layout: { 'icon-image': 'af-chevron', 'icon-size': 0.62, 'icon-rotate': ['get', 'bearing'],
+            'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
+      if (!map.getLayer('af-route-turn') && map.hasImage('af-turn'))
+        map.addLayer({ id: 'af-route-turn', type: 'symbol', source: 'af-route-arrows',
+          filter: ['==', ['get', 'kind'], 'turn'],
+          layout: { 'icon-image': 'af-turn', 'icon-size': 0.85, 'icon-rotate': ['get', 'bearing'],
+            'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
+    };
+    if (map.hasImage('af-chevron') && map.hasImage('af-turn')) addArrowLayers();
+    else {
+      if (!map.hasImage('af-chevron')) map.loadImage(CHEVRON_SVG, (e: any, img: any) => { if (!e && img && !map.hasImage('af-chevron')) { map.addImage('af-chevron', img); addArrowLayers(); } });
+      if (!map.hasImage('af-turn')) map.loadImage(TURN_SVG, (e: any, img: any) => { if (!e && img && !map.hasImage('af-turn')) { map.addImage('af-turn', img); addArrowLayers(); } });
+    }
   };
 
   useEffect(() => {
@@ -635,7 +711,7 @@ export default function InteractiveMap({
   useEffect(() => {
     if (ctxRef.current?.map?.loaded()) drawOverlays();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(markers), JSON.stringify(polygons), radiusKm, userLocation?.lat, userLocation?.lon, JSON.stringify(route)]);
+  }, [JSON.stringify(markers), JSON.stringify(polygons), radiusKm, userLocation?.lat, userLocation?.lon, JSON.stringify(route), JSON.stringify(turnPoint)]);
 
 
   // Native: html WebView STABIL (shell saja). Overlay (route/markers/
@@ -736,8 +812,8 @@ export default function InteractiveMap({
 
     const clearJs = `(()=>{(window.__afMarkers||[]).forEach(m=>m.remove());window.__afMarkers=[];
       (window.__afIntervals||[]).forEach(id=>clearInterval(id));window.__afIntervals=[];
-      try{const st=map.getStyle();(st.layers||[]).slice().reverse().forEach(l=>{if(/^(smoke-|sgf|hz-|hzgf-|pf-|pl-|rf$|rl$|rtc$|rtl$|rtd$)/.test(l.id))map.removeLayer(l.id);});
-      Object.keys(st.sources||{}).forEach(id=>{if(/^(p-|sg\d|smoke-particles$|hz-p-|hzg-|rt$|r$)/.test(id))map.removeSource(id);});}catch(e){}})();`;
+      try{const st=map.getStyle();(st.layers||[]).slice().reverse().forEach(l=>{if(/^(smoke-|sgf|hz-|hzgf-|pf-|pl-|rf$|rl$|rtc$|rtl$|rtd$|rtchev$|rtturn$)/.test(l.id))map.removeLayer(l.id);});
+      Object.keys(st.sources||{}).forEach(id=>{if(/^(p-|sg\d|smoke-particles$|hz-p-|hzg-|rt$|r$|rtarr$)/.test(id))map.removeSource(id);});}catch(e){}})();`;
     return clearJs + `
       ${fly ? `map.flyTo({center:[${center.lon},${center.lat}],zoom:${zoom},essential:true});` : ''}
       ${radiusKm ? `const pts=[];for(let i=0;i<=64;i++){const a=i/64*2*Math.PI;pts.push([${center.lon}+(${radiusKm}/(111.32*Math.cos(${center.lat}*Math.PI/180)))*Math.cos(a),${center.lat}+(${radiusKm}/110.57)*Math.sin(a)]);}
@@ -749,6 +825,16 @@ export default function InteractiveMap({
         map.addLayer({id:'rtc',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':10,'line-opacity':0.95}});
         map.addLayer({id:'rtl',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#15803D','line-width':5.5}});
         map.addLayer({id:'rtd',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#B6F09C','line-width':2.2,'line-dasharray':[0,2.4]}});` : ''}
+      ${route && route.length > 1 || turnPoint ? `(()=>{const data=${JSON.stringify(routeArrowsGeoJson(route, turnPoint))};
+        map.addSource('rtarr',{type:'geojson',data});
+        const addArrowLayers=()=>{
+          if(!map.getLayer('rtchev')&&map.hasImage('af-chevron'))map.addLayer({id:'rtchev',type:'symbol',source:'rtarr',filter:['==',['get','kind'],'chevron'],layout:{'icon-image':'af-chevron','icon-size':0.62,'icon-rotate':['get','bearing'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
+          if(!map.getLayer('rtturn')&&map.hasImage('af-turn'))map.addLayer({id:'rtturn',type:'symbol',source:'rtarr',filter:['==',['get','kind'],'turn'],layout:{'icon-image':'af-turn','icon-size':0.85,'icon-rotate':['get','bearing'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});};
+        if(map.hasImage('af-chevron')&&map.hasImage('af-turn'))addArrowLayers();
+        else{
+          if(!map.hasImage('af-chevron'))map.loadImage(${JSON.stringify(CHEVRON_SVG)},(e,img)=>{if(!e&&img&&!map.hasImage('af-chevron')){map.addImage('af-chevron',img);addArrowLayers();}});
+          if(!map.hasImage('af-turn'))map.loadImage(${JSON.stringify(TURN_SVG)},(e,img)=>{if(!e&&img&&!map.hasImage('af-turn')){map.addImage('af-turn',img);addArrowLayers();}});}
+        })();` : ''}
       ${userLocation ? `const u=document.createElement('div');u.innerHTML=${JSON.stringify(userMarkerHtml())};window.__afMarkers.push(new maplibregl.Marker({element:u,anchor:'bottom'}).setLngLat([${userLocation.lon},${userLocation.lat}]).addTo(map));` : ''}
       ${markers.map((m) => { const c = m.color ?? (m.kind === 'safe' ? '#15803D' : m.kind === 'home' ? '#064E3B' : '#E52421'); const g = m.kind === 'home' ? '⌂' : '●'; return `(()=>{const el=document.createElement('div');el.style.cssText='display:flex;flex-direction:column;align-items:center';el.innerHTML=${JSON.stringify(monoMarker(m, c, g))};el.onclick=()=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('${m.id}');window.__afMarkers.push(new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([${m.lon},${m.lat}]).addTo(map));})();`; }).join(' ')}
       true;`;
@@ -762,7 +848,7 @@ export default function InteractiveMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, variant, reloadKey]);
 
-  const nativePayloadKey = JSON.stringify({ markers, polygons, route, radiusKm, userLocation, center, zoom });
+  const nativePayloadKey = JSON.stringify({ markers, polygons, route, turnPoint, radiusKm, userLocation, center, zoom });
   useEffect(() => {
     if (Platform.OS === 'web') return;
     const centerKey = `${center.lat},${center.lon},${zoom}`;

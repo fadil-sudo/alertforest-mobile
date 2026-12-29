@@ -27,7 +27,7 @@ const SMOKE_TOWARD = 'Tenggara';
 
 // Langkah belokan asli OSRM diterjemahkan ke bahasa awam Indonesia.
 // Tidak ada langkah karangan: kartu hanya menampilkan steps dari rute.
-type RouteStep = { instruction: string; icon: string; distanceM: number; roadName: string; maneuverType: string; maneuverMod: string };
+type RouteStep = { instruction: string; icon: string; distanceM: number; roadName: string; maneuverType: string; maneuverMod: string; lat?: number; lon?: number; bearing?: number };
 function fmtDist(m: number) {
   if (m < 1000) return `${Math.max(10, Math.round(m / 10) * 10)} m`;
   return `${(m / 1000).toFixed(1).replace('.', ',')} km`;
@@ -90,7 +90,7 @@ function translateStep(step: any): RouteStep {
   else if (type === 'fork') { instruction = mod.includes('left') ? 'Di percabangan ambil kiri' : 'Di percabangan ambil kanan'; icon = mod.includes('left') ? 'arrow-up-left' : 'arrow-up-right'; }
   else if (type === 'end of road') { instruction = mod.includes('left') ? 'Di ujung jalan belok kiri' : 'Di ujung jalan belok kanan'; icon = mod.includes('left') ? 'corner-up-left' : 'corner-up-right'; }
   else if (type === 'ramp') { instruction = mod.includes('left') ? 'Ambil jalan keluar kiri' : 'Ambil jalan keluar kanan'; icon = mod.includes('left') ? 'arrow-up-left' : 'arrow-up-right'; }
-  return { instruction, icon, distanceM: step?.distance ?? 0, roadName, maneuverType: type, maneuverMod: mod };
+  const loc = step?.maneuver?.location; return { instruction, icon, distanceM: step?.distance ?? 0, roadName, maneuverType: type, maneuverMod: mod, lon: Array.isArray(loc) ? loc[0] : undefined, lat: Array.isArray(loc) ? loc[1] : undefined, bearing: step?.maneuver?.bearing_after };
 }
 
 // Suara Rimba realtime: teks persis yang tampil dikirim ke endpoint
@@ -369,7 +369,7 @@ export default function Critical() {
     return (
       <View style={st.full}>
         <InteractiveMap variant="mono3d" center={{ lat: place.lat + 0.0037, lon: place.lon + 0.0038 }} zoom={14.5} mode="3d-nav"
-          userLocation={{ lat: place.lat, lon: place.lon }} route={route}
+          userLocation={{ lat: place.lat, lon: place.lon }} route={route} turnPoint={nextStep?.lat != null && nextStep?.lon != null ? { lat: nextStep.lat, lon: nextStep.lon, bearing: nextStep.bearing ?? 0 } : null}
           polygons={polygons} markers={markers}
           style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
 
