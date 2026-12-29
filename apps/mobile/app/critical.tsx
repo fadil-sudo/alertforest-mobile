@@ -354,10 +354,7 @@ export default function Critical() {
   const navMins = routeMins != null && totalRouteM > 0 ? Math.max(0, Math.ceil(routeMins * remainingM / totalRouteM)) : routeMins;
   const navMinsText = navMins != null ? `${navMins} mnt` : minsText;
   const navArriveText = navMins != null ? new Date(Date.now() + navMins * 60000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(':', '.') : arriveText;
-  const routeInfoWords = routeKm != null && routeMins != null
-    ? `${decimalWords(routeKm)} kilometer, sekitar ${numWords(routeMins)} menit`
-    : 'menghitung rute';
-  const rimbaSummary = `Halo, aku Rimba. ${sim ? 'Ini simulasi mode uji. ' : ''}Api dua koma empat kilometer dari lokasimu, asap bergerak ke ${SMOKE_TOWARD}, jauhi arah itu. Ikuti rute ke titik aman contoh, ${routeInfoWords}. Titik aman masih contoh dan belum terverifikasi tim. Bila rute tertutup api, berhenti dan hubungi satu satu dua.`;
+  const [rimbaSnapshot, setRimbaSnapshot] = useState('');
   // Player VO Rimba (expo-audio). Satu player aktif; generasi mencegah
   // klip lama lanjut setelah modal ditutup / suara dimatikan.
   const voPlayer = useRef<any>(null);
@@ -468,9 +465,7 @@ export default function Critical() {
       playRimbaVo(fallbackKeys, text, 'Suara realtime server belum terjangkau, memakai rekaman VO Rimba sebagai cadangan.');
     }
   };
-  const speakRimba = () => speakRealtime(rimbaSummary, ['ringkasan']);
   const closeRimba = async () => { await stopRimbaVoice(); setRimbaAudio(false); };
-  const openRimba = () => { setRimbaAudio(true); setTimeout(speakRimba, 350); };
   const curIdx = steps ? Math.min(stepIndex, steps.length - 1) : 0;
   const curStep = steps?.[curIdx] ?? null;
   const nextStep = steps?.[curIdx + 1] ?? null;
@@ -489,6 +484,49 @@ export default function Critical() {
   const stepSpeech = curStep
     ? `${fmtDistWords(distToManeuverM ?? curStep.distanceM)}. ${curStep.instruction}${curStep.roadName ? ` ke ${curStep.roadName}` : ''}.${nextStep ? ` Kemudian ${nextStep.instruction.toLowerCase()}, ${fmtDistWords(nextStep.distanceM)}.` : ' Ke titik aman contoh.'} Jauhi area merah dan arah asap.`
     : '';
+  // Ringkasan Rimba bawah REALTIME: dibangun dari keadaan navigasi
+  // saat tombol diketuk / Dengarkan ulang ditekan, bukan ringkasan
+  // lama. Teks tampil = snapshot yang sama persis dengan yang
+  // dibacakan VO realtime, supaya suara dan teks tidak berbeda saat
+  // simulasi/GPS terus bergerak di belakang modal.
+  const arriveWords = (() => {
+    const [hh, mm] = navArriveText.split('.');
+    const h = Number(hh), m = Number(mm);
+    if (!Number.isFinite(h) || !Number.isFinite(m)) return '';
+    return `, tiba pukul ${numWords(h)}${m ? ` ${numWords(m)}` : ''}`;
+  })();
+  const remainingWords = totalRouteM > 0
+    ? `Sisa rute ${fmtDistWords(remainingM)}${navMins != null ? `, sekitar ${numWords(navMins)} menit` : ''}${arriveWords}.`
+    : 'Rute sedang dihitung.';
+  const rimbaSummaryLive = (() => {
+    const head = `Halo, aku Rimba. ${sim ? 'Ini simulasi mode uji. ' : ''}Api dua koma empat kilometer dari lokasimu, asap bergerak ke ${SMOKE_TOWARD}, jauhi arah itu.`;
+    const tail = 'Titik aman masih contoh dan belum terverifikasi tim. Bila rute tertutup api, berhenti dan hubungi satu satu dua.';
+    if (arrived) return `${head} Kamu sudah sampai di titik aman. ${remainingWords} Tetap waspada. ${tail}`;
+    if (offRoute) return `${head} Kamu menyimpang ${fmtDistWords(offRouteM)} dari garis rute. Kembali ke garis hijau, jauhi arah asap. ${remainingWords} ${tail}`;
+    if (curStep) {
+      const road = curStep.roadName ? ` ke ${curStep.roadName}` : '';
+      const then = nextStep ? ` Kemudian ${nextStep.instruction.toLowerCase()}, ${fmtDistWords(nextStep.distanceM)}.` : '';
+      return `${head} ${fmtDistWords(distToManeuverM ?? curStep.distanceM)} lagi, ${curStep.instruction.toLowerCase()}${road}.${then} ${remainingWords} ${tail}`;
+    }
+    return `${head} ${stepsError ? 'Langkah belokan belum tersedia, ikuti garis rute hijau ke titik aman.' : 'Langkah rute sedang dihitung.'} ${remainingWords} ${tail}`;
+  })();
+  const rimbaFallbackKeys: RimbaVoKey[] = arrived
+    ? ['tibaTitikAman', 'jauhiAsap']
+    : offRoute
+      ? ['menyimpang', 'jauhiAsap']
+      : curStep
+        ? [voKeyForStep(curStep, distToManeuverM ?? curStep.distanceM), 'jauhiAsap']
+        : ['ringkasan'];
+  const speakRimba = () => {
+    const text = rimbaSummaryLive;
+    setRimbaSnapshot(text);
+    speakRealtime(text, rimbaFallbackKeys);
+  };
+  const openRimba = () => {
+    setRimbaSnapshot(rimbaSummaryLive);
+    setRimbaAudio(true);
+    setTimeout(speakRimba, 350);
+  };
   const toggleVoice = async () => {
     if (voiceOn) await stopRimbaVoice();
     setVoiceOn(!voiceOn);
@@ -645,8 +683,8 @@ export default function Critical() {
               <View style={st.audioPill}><Feather name="volume-2" size={13} color="#fff" /><Text style={st.audioPillText}>{sim ? simLabel : 'RIMBA AUDIO NAVIGASI'}</Text></View>
               <Image source={require('../assets/rimba.png')} style={st.audioRimba} resizeMode="cover" accessibilityLabel="Rimba" />
               <Text style={st.audioTitle}>{speaking ? 'Rimba sedang bicara…' : 'Halo, aku Rimba'}</Text>
-              <Text style={st.audioBody}>{rimbaSummary}</Text>
-              <Text style={st.audioNote}>Suara Rimba realtime dari server, membacakan teks di atas persis apa adanya. Bila server belum terjangkau, rekaman VO Rimba jadi cadangan. Pengenalan suara untuk bertanya balik belum aktif.</Text>
+              <Text style={st.audioBody}>{rimbaSnapshot || rimbaSummaryLive}</Text>
+              <Text style={st.audioNote}>Informasi Rimba realtime dari keadaan navigasi saat ini, dibacakan persis seperti teks di atas. Dengarkan ulang membaca data terbaru. Bila server belum terjangkau, rekaman VO Rimba jadi cadangan. Pengenalan suara untuk bertanya balik belum aktif.</Text>
               {speechNote ? <Text style={st.audioWarn}>{speechNote}</Text> : null}
               <Pressable style={st.audioPrimary} onPress={speakRimba} accessibilityRole="button" accessibilityLabel="Dengarkan ulang ringkasan Rimba">
                 <Feather name="volume-2" size={18} color="#064E3B" /><Text style={st.audioPrimaryText}>Dengarkan ulang</Text>
