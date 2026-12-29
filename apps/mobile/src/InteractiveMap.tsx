@@ -18,6 +18,8 @@ export type MapPolygon = {
   dashed?: boolean;
 };
 
+export type TurnKind = 'right' | 'left' | 'sharpRight' | 'sharpLeft' | 'slightRight' | 'slightLeft' | 'straight' | 'uturn' | 'arrive';
+
 type Props = {
   polygons?: MapPolygon[];
   center: { lat: number; lon: number };
@@ -26,7 +28,7 @@ type Props = {
   radiusKm?: number;
   userLocation?: { lat: number; lon: number } | null;
   route?: { lat: number; lon: number }[];
-  turnPoint?: { lat: number; lon: number; bearing: number } | null;
+  turnPoint?: { lat: number; lon: number; bearing: number; kind: TurnKind } | null;
   mode?: '2d' | '3d-nav';
   variant?: 'default' | 'mono3d';
   style?: ViewStyle;
@@ -288,92 +290,78 @@ function userMarkerHtml() {
 }
 
 
-// --- Panah arah DI DALAM peta (referensi Google Maps, style AlertForest) ---
-// Chevron putih tebal beroutline hijau hutan di atas garis rute hijau,
-// tiap +-150 m mengikuti bearing segmen; panah belokan lebih besar di
-// titik maneuver berikutnya bila turnPoint diberikan. Rute casing putih
-// + hijau daun yang sudah ada tidak diubah.
-// Ikon panah digambar ke canvas 96px lalu addImage sinkron dari ImageData.
+// --- SATU panah belokan DI DALAM peta (referensi Google Maps user) ---
+// Koreksi Fadil 29 Des 2026: chevron sepanjang rute dibuang seluruhnya
+// (terlalu banyak panah tidak jelas). Hanya satu panah melengkung besar
+// di titik belokan berikutnya: datang dari bawah lalu membelok mengikuti
+// modifier maneuver, putih tebal outline hijau hutan AlertForest, dan
+// dirotasi bearing_before OSRM supaya sejajar jalan yang dilalui, jadi
+// user paham cara membaca petanya.
+// Ikon digambar ke canvas 128px lalu addImage sinkron dari ImageData.
 // map.loadImage dengan SVG data-URI gagal di MapLibre WebView native
-// (callback error, layer tidak pernah ditambah) sehingga panah tidak muncul
-// di HP walau data chevron-nya ada; canvas menghindari jalur itu sepenuhnya.
-function drawArrowIcon(kind: 'chevron' | 'turn') {
+// (callback error, layer tidak pernah ditambah); canvas menghindari itu.
+const TURN_ARROW_PATHS: Record<TurnKind, { road: string; head: string }> = {
+  right: { road: 'M34 90 V46 Q34 32 48 32 H70', head: '66,16 94,32 66,48' },
+  left: { road: 'M66 90 V46 Q66 32 52 32 H30', head: '34,16 6,32 34,48' },
+  sharpRight: { road: 'M32 90 V42 Q32 26 46 32 L70 52', head: '56,38 84,62 52,66' },
+  sharpLeft: { road: 'M68 90 V42 Q68 26 54 32 L30 52', head: '44,38 16,62 48,66' },
+  slightRight: { road: 'M38 90 C40 62 52 42 68 28', head: '52,22 82,16 74,46' },
+  slightLeft: { road: 'M62 90 C60 62 48 42 32 28', head: '48,22 18,16 26,46' },
+  straight: { road: 'M50 90 V28', head: '32,34 50,6 68,34' },
+  uturn: { road: 'M34 90 V44 Q34 24 52 24 Q70 24 70 44 V60', head: '54,56 70,86 86,56' },
+  arrive: { road: 'M50 90 V34', head: '34,40 50,14 66,40' },
+};
+const TURN_KINDS = Object.keys(TURN_ARROW_PATHS) as TurnKind[];
+function drawTurnArrowIcon(kind: TurnKind) {
   const c = document.createElement('canvas');
-  c.width = 96; c.height = 96;
+  c.width = 128; c.height = 128;
   const x = c.getContext('2d')!;
-  x.lineJoin = 'round';
-  if (kind === 'turn') {
-    x.beginPath(); x.arc(48, 48, 41, 0, Math.PI * 2);
-    x.fillStyle = '#064E3B'; x.fill();
-    x.lineWidth = 8; x.strokeStyle = '#FFFFFF'; x.stroke();
-    x.beginPath();
-    x.moveTo(48, 20); x.lineTo(73, 71); x.lineTo(48, 56); x.lineTo(23, 71); x.closePath();
-    x.fillStyle = '#FFFFFF'; x.fill();
-  } else {
-    x.beginPath();
-    x.moveTo(48, 9); x.lineTo(87, 81); x.lineTo(48, 58); x.lineTo(9, 81); x.closePath();
-    x.fillStyle = '#FFFFFF'; x.fill();
-    x.lineWidth = 8; x.strokeStyle = '#064E3B'; x.stroke();
+  x.scale(1.28, 1.28); // path dirancang di kotak 100x100
+  x.lineJoin = 'round'; x.lineCap = 'round';
+  const { road, head } = TURN_ARROW_PATHS[kind];
+  const path = new Path2D(road);
+  // Outline hijau hutan dulu, lalu isi putih tebal di atasnya.
+  x.strokeStyle = '#064E3B'; x.lineWidth = 25; x.stroke(path);
+  x.strokeStyle = '#FFFFFF'; x.lineWidth = 14; x.stroke(path);
+  const pts = head.split(' ').map((pt) => pt.split(',').map(Number));
+  x.beginPath();
+  pts.forEach(([px, py], i) => (i === 0 ? x.moveTo(px, py) : x.lineTo(px, py)));
+  x.closePath();
+  x.fillStyle = '#FFFFFF'; x.fill();
+  x.strokeStyle = '#064E3B'; x.lineWidth = 5; x.stroke();
+  if (kind === 'arrive') {
+    x.beginPath(); x.arc(50, 88, 7, 0, Math.PI * 2);
+    x.fillStyle = '#8FE63F'; x.fill();
+    x.strokeStyle = '#FFFFFF'; x.lineWidth = 3; x.stroke();
   }
-  return x.getImageData(0, 0, 96, 96);
+  return x.getImageData(0, 0, 128, 128);
 }
-function ensureArrowImages(map: any) {
-  if (!map.hasImage('af-chevron')) map.addImage('af-chevron', drawArrowIcon('chevron'), { pixelRatio: 2 });
-  if (!map.hasImage('af-turn')) map.addImage('af-turn', drawArrowIcon('turn'), { pixelRatio: 96 / 72 });
+function ensureTurnArrowImages(map: any) {
+  for (const kind of TURN_KINDS) {
+    const id = `af-turn-${kind}`;
+    if (!map.hasImage(id)) map.addImage(id, drawTurnArrowIcon(kind), { pixelRatio: 2 });
+  }
 }
 // Versi JS yang sama untuk inject WebView native.
-const ARROW_ICONS_JS = `
-  const drawArrowIcon=(kind)=>{const c=document.createElement('canvas');c.width=96;c.height=96;
-    const x=c.getContext('2d');x.lineJoin='round';
-    if(kind==='turn'){x.beginPath();x.arc(48,48,41,0,Math.PI*2);x.fillStyle='#064E3B';x.fill();
-      x.lineWidth=8;x.strokeStyle='#FFFFFF';x.stroke();x.beginPath();
-      x.moveTo(48,20);x.lineTo(73,71);x.lineTo(48,56);x.lineTo(23,71);x.closePath();
-      x.fillStyle='#FFFFFF';x.fill();}
-    else{x.beginPath();x.moveTo(48,9);x.lineTo(87,81);x.lineTo(48,58);x.lineTo(9,81);x.closePath();
-      x.fillStyle='#FFFFFF';x.fill();x.lineWidth=8;x.strokeStyle='#064E3B';x.stroke();}
-    return x.getImageData(0,0,96,96);};
-  if(!map.hasImage('af-chevron'))map.addImage('af-chevron',drawArrowIcon('chevron'),{pixelRatio:2});
-  if(!map.hasImage('af-turn'))map.addImage('af-turn',drawArrowIcon('turn'),{pixelRatio:96/72});`;
-function bearingDeg(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
-  const y = Math.sin(((b.lon - a.lon) * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180);
-  const x = Math.cos((a.lat * Math.PI) / 180) * Math.sin((b.lat * Math.PI) / 180)
-    - Math.sin((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.cos(((b.lon - a.lon) * Math.PI) / 180);
-  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
-}
-function distM(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
-  const R = 6371000;
-  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
-  const dLon = ((b.lon - a.lon) * Math.PI) / 180;
-  const h = Math.sin(dLat / 2) ** 2
-    + Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
-function routeArrowsGeoJson(route?: { lat: number; lon: number }[], turnPoint?: { lat: number; lon: number; bearing: number } | null) {
-  const features: any[] = [];
-  if (route && route.length > 1) {
-    let carry = 90; // chevron pertama +-90 m dari awal, lalu tiap 150 m
-    for (let i = 0; i < route.length - 1; i++) {
-      const a = route[i]; const b = route[i + 1];
-      const seg = distM(a, b);
-      if (seg < 1) continue;
-      const brg = bearingDeg(a, b);
-      let d = carry;
-      while (d < seg) {
-        const t = d / seg;
-        features.push({ type: 'Feature',
-          geometry: { type: 'Point', coordinates: [a.lon + (b.lon - a.lon) * t, a.lat + (b.lat - a.lat) * t] },
-          properties: { bearing: brg, kind: 'chevron' } });
-        d += 150;
-      }
-      carry = d - seg;
-    }
-  }
-  if (turnPoint) {
-    features.push({ type: 'Feature',
-      geometry: { type: 'Point', coordinates: [turnPoint.lon, turnPoint.lat] },
-      properties: { bearing: turnPoint.bearing, kind: 'turn' } });
-  }
-  return { type: 'FeatureCollection', features };
+const TURN_ARROW_ICONS_JS = `
+  const TURN_PATHS=${JSON.stringify(TURN_ARROW_PATHS)};
+  const drawTurnArrowIcon=(kind)=>{const c=document.createElement('canvas');c.width=128;c.height=128;
+    const x=c.getContext('2d');x.scale(1.28,1.28);x.lineJoin='round';x.lineCap='round';
+    const road=TURN_PATHS[kind].road,head=TURN_PATHS[kind].head,path=new Path2D(road);
+    x.strokeStyle='#064E3B';x.lineWidth=25;x.stroke(path);
+    x.strokeStyle='#FFFFFF';x.lineWidth=14;x.stroke(path);
+    const pts=head.split(' ').map(pt=>pt.split(',').map(Number));
+    x.beginPath();pts.forEach((pt,i)=>i===0?x.moveTo(pt[0],pt[1]):x.lineTo(pt[0],pt[1]));x.closePath();
+    x.fillStyle='#FFFFFF';x.fill();x.strokeStyle='#064E3B';x.lineWidth=5;x.stroke();
+    if(kind==='arrive'){x.beginPath();x.arc(50,88,7,0,Math.PI*2);x.fillStyle='#8FE63F';x.fill();
+      x.strokeStyle='#FFFFFF';x.lineWidth=3;x.stroke();}
+    return x.getImageData(0,0,128,128);};
+  Object.keys(TURN_PATHS).forEach(kind=>{const id='af-turn-'+kind;
+    if(!map.hasImage(id))map.addImage(id,drawTurnArrowIcon(kind),{pixelRatio:2});});`;
+function turnPointGeoJson(turnPoint?: { lat: number; lon: number; bearing: number; kind: TurnKind } | null) {
+  return { type: 'FeatureCollection', features: turnPoint ? [{ type: 'Feature',
+    geometry: { type: 'Point', coordinates: [turnPoint.lon, turnPoint.lat] },
+    properties: { bearing: turnPoint.bearing, kind: turnPoint.kind } }] : [] };
 }
 
 // Peta realtime OpenStreetMap via MapLibre GL (gratis, tanpa token).
@@ -642,22 +630,16 @@ export default function InteractiveMap({
           paint: { 'line-color': '#B6F09C', 'line-width': 2.2, 'line-dasharray': [0, 2.4] },
         });
     }
-    // Chevron arah + panah belokan di dalam peta, di atas garis rute
-    // dan bangunan: ikon canvas sinkron, layer ditambah terakhir lalu
-    // moveLayer ke paling atas tiap redraw.
-    setSource('af-route-arrows', routeArrowsGeoJson(route, turnPoint));
-    ensureArrowImages(map);
-    if (!map.getLayer('af-route-chevrons'))
-      map.addLayer({ id: 'af-route-chevrons', type: 'symbol', source: 'af-route-arrows',
-        filter: ['==', ['get', 'kind'], 'chevron'],
-        layout: { 'icon-image': 'af-chevron', 'icon-size': 0.62, 'icon-rotate': ['get', 'bearing'],
-          'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
+    // Satu panah belokan melengkung di titik belokan berikutnya, di
+    // atas garis rute dan bangunan: ikon canvas sinkron per kind,
+    // layer ditambah terakhir lalu moveLayer ke paling atas.
+    setSource('af-route-arrows', turnPointGeoJson(turnPoint));
+    ensureTurnArrowImages(map);
     if (!map.getLayer('af-route-turn'))
       map.addLayer({ id: 'af-route-turn', type: 'symbol', source: 'af-route-arrows',
-        filter: ['==', ['get', 'kind'], 'turn'],
-        layout: { 'icon-image': 'af-turn', 'icon-size': 0.85, 'icon-rotate': ['get', 'bearing'],
-          'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
-    map.moveLayer('af-route-chevrons');
+        layout: { 'icon-image': ['concat', 'af-turn-', ['get', 'kind']], 'icon-size': 1.05,
+          'icon-rotate': ['get', 'bearing'], 'icon-rotation-alignment': 'map',
+          'icon-allow-overlap': true, 'icon-ignore-placement': true } });
     map.moveLayer('af-route-turn');
   };
 
@@ -844,7 +826,7 @@ export default function InteractiveMap({
 
     const clearJs = `(()=>{(window.__afMarkers||[]).forEach(m=>m.remove());window.__afMarkers=[];
       (window.__afIntervals||[]).forEach(id=>clearInterval(id));window.__afIntervals=[];
-      try{const st=map.getStyle();(st.layers||[]).slice().reverse().forEach(l=>{if(/^(smoke-|sgf|hz-|hzgf-|pf-|pl-|rf$|rl$|rtc$|rtl$|rtd$|rtchev$|rtturn$)/.test(l.id))map.removeLayer(l.id);});
+      try{const st=map.getStyle();(st.layers||[]).slice().reverse().forEach(l=>{if(/^(smoke-|sgf|hz-|hzgf-|pf-|pl-|rf$|rl$|rtc$|rtl$|rtd$|rtturn$)/.test(l.id))map.removeLayer(l.id);});
       Object.keys(st.sources||{}).forEach(id=>{if(/^(p-|sg\d|smoke-particles$|hz-p-|hzg-|rt$|r$|rtarr$)/.test(id))map.removeSource(id);});}catch(e){}})();`;
     return clearJs + `
       ${fly ? `map.flyTo({center:[${center.lon},${center.lat}],zoom:${zoom},essential:true});` : ''}
@@ -857,12 +839,11 @@ export default function InteractiveMap({
         map.addLayer({id:'rtc',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':10,'line-opacity':0.95}});
         map.addLayer({id:'rtl',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#15803D','line-width':5.5}});
         map.addLayer({id:'rtd',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#B6F09C','line-width':2.2,'line-dasharray':[0,2.4]}});` : ''}
-      ${route && route.length > 1 || turnPoint ? `(()=>{const data=${JSON.stringify(routeArrowsGeoJson(route, turnPoint))};
+      ${turnPoint ? `(()=>{const data=${JSON.stringify(turnPointGeoJson(turnPoint))};
         map.addSource('rtarr',{type:'geojson',data});
-        ${ARROW_ICONS_JS}
-        if(!map.getLayer('rtchev'))map.addLayer({id:'rtchev',type:'symbol',source:'rtarr',filter:['==',['get','kind'],'chevron'],layout:{'icon-image':'af-chevron','icon-size':0.62,'icon-rotate':['get','bearing'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
-        if(!map.getLayer('rtturn'))map.addLayer({id:'rtturn',type:'symbol',source:'rtarr',filter:['==',['get','kind'],'turn'],layout:{'icon-image':'af-turn','icon-size':0.85,'icon-rotate':['get','bearing'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
-        map.moveLayer('rtchev');map.moveLayer('rtturn');
+        ${TURN_ARROW_ICONS_JS}
+        if(!map.getLayer('rtturn'))map.addLayer({id:'rtturn',type:'symbol',source:'rtarr',layout:{'icon-image':['concat','af-turn-',['get','kind']],'icon-size':1.05,'icon-rotate':['get','bearing'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
+        map.moveLayer('rtturn');
         })();` : ''}
       ${userLocation ? `const u=document.createElement('div');u.innerHTML=${JSON.stringify(userMarkerHtml())};window.__afMarkers.push(new maplibregl.Marker({element:u,anchor:'bottom'}).setLngLat([${userLocation.lon},${userLocation.lat}]).addTo(map));` : ''}
       ${markers.map((m) => { const c = m.color ?? (m.kind === 'safe' ? '#15803D' : m.kind === 'home' ? '#064E3B' : '#E52421'); const g = m.kind === 'home' ? '⌂' : '●'; return `(()=>{const el=document.createElement('div');el.style.cssText='display:flex;flex-direction:column;align-items:center';el.innerHTML=${JSON.stringify(monoMarker(m, c, g))};el.onclick=()=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('${m.id}');window.__afMarkers.push(new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([${m.lon},${m.lat}]).addTo(map));})();`; }).join(' ')}
