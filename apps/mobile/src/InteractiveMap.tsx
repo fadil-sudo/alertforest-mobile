@@ -295,8 +295,10 @@ function userMarkerHtml() {
 // (terlalu banyak panah tidak jelas). Hanya satu panah melengkung besar
 // di titik belokan berikutnya: datang dari bawah lalu membelok mengikuti
 // modifier maneuver, putih tebal outline hijau hutan AlertForest, dan
-// dirotasi bearing_before OSRM supaya sejajar jalan yang dilalui, jadi
-// user paham cara membaca petanya.
+// dirotasi bearing masuk hasil hitungan geometri rute sendiri (titik
+// ~40 m sebelum belokan menuju titik belokan), BUKAN bearing_before OSRM
+// yang arahnya berlawanan dengan arah perjalanan masuk sehingga panah
+// terbalik di screenshot Fadil 29 Des 2026.
 // Ikon digambar ke canvas 128px lalu addImage sinkron dari ImageData.
 // map.loadImage dengan SVG data-URI gagal di MapLibre WebView native
 // (callback error, layer tidak pernah ditambah); canvas menghindari itu.
@@ -358,10 +360,70 @@ const TURN_ARROW_ICONS_JS = `
     return x.getImageData(0,0,128,128);};
   Object.keys(TURN_PATHS).forEach(kind=>{const id='af-turn-'+kind;
     if(!map.hasImage(id))map.addImage(id,drawTurnArrowIcon(kind),{pixelRatio:2});});`;
-function turnPointGeoJson(turnPoint?: { lat: number; lon: number; bearing: number; kind: TurnKind } | null) {
-  return { type: 'FeatureCollection', features: turnPoint ? [{ type: 'Feature',
+type LatLon = { lat: number; lon: number };
+function distM(a: LatLon, b: LatLon) {
+  const R = 6371000, rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function bearingDeg(a: LatLon, b: LatLon) {
+  const rad = Math.PI / 180;
+  const y = Math.sin((b.lon - a.lon) * rad) * Math.cos(b.lat * rad);
+  const x = Math.cos(a.lat * rad) * Math.sin(b.lat * rad)
+    - Math.sin(a.lat * rad) * Math.cos(b.lat * rad) * Math.cos((b.lon - a.lon) * rad);
+  return (Math.atan2(y, x) / rad + 360) % 360;
+}
+// Titik pada garis rute sejauh `meters` dari indeks `from` ke arah `dir`
+// (-1 mundur sebelum belokan, +1 maju sesudahnya), interpolasi segmen.
+function pointAlong(route: LatLon[], from: number, dir: 1 | -1, meters: number): LatLon {
+  let remain = meters, i = from;
+  while (i + dir >= 0 && i + dir < route.length) {
+    const seg = distM(route[i], route[i + dir]);
+    if (seg >= remain) {
+      const t = seg === 0 ? 0 : remain / seg;
+      return { lat: route[i].lat + (route[i + dir].lat - route[i].lat) * t,
+               lon: route[i].lon + (route[i + dir].lon - route[i].lon) * t };
+    }
+    remain -= seg; i += dir;
+  }
+  return route[i];
+}
+function kindFromDelta(delta: number): TurnKind {
+  const a = Math.abs(delta);
+  if (a >= 150) return 'uturn';
+  if (a < 25) return 'straight';
+  if (a < 60) return delta > 0 ? 'slightRight' : 'slightLeft';
+  if (a < 120) return delta > 0 ? 'right' : 'left';
+  return delta > 0 ? 'sharpRight' : 'sharpLeft';
+}
+// Rotasi dan lengkung panah dihitung dari geometri rute sendiri supaya
+// selalu sesuai garis yang digambar: bearing masuk = titik ~40 m sebelum
+// belokan menuju titik belokan; bearing keluar = titik belokan menuju
+// titik ~40 m sesudahnya; selisihnya menentukan lengkung. Fallback ke
+// bearing/kind prop bila rute tidak cukup.
+function turnPointGeoJson(
+  turnPoint?: { lat: number; lon: number; bearing: number; kind: TurnKind } | null,
+  route?: LatLon[],
+) {
+  if (!turnPoint) return { type: 'FeatureCollection', features: [] };
+  let bearing = turnPoint.bearing, kind = turnPoint.kind;
+  if (route && route.length > 1) {
+    let idx = 0, best = Infinity;
+    route.forEach((pt, i) => { const d = distM(pt, turnPoint); if (d < best) { best = d; idx = i; } });
+    const before = pointAlong(route, idx, -1, 40);
+    const after = pointAlong(route, idx, 1, 40);
+    if (distM(before, turnPoint) > 5 && distM(turnPoint, after) > 5) {
+      const bearingIn = bearingDeg(before, turnPoint);
+      const bearingOut = bearingDeg(turnPoint, after);
+      const delta = ((bearingOut - bearingIn + 540) % 360) - 180;
+      bearing = bearingIn;
+      if (kind !== 'arrive') kind = kindFromDelta(delta);
+    }
+  }
+  return { type: 'FeatureCollection', features: [{ type: 'Feature',
     geometry: { type: 'Point', coordinates: [turnPoint.lon, turnPoint.lat] },
-    properties: { bearing: turnPoint.bearing, kind: turnPoint.kind } }] : [] };
+    properties: { bearing, kind } }] };
 }
 
 // Peta realtime OpenStreetMap via MapLibre GL (gratis, tanpa token).
@@ -633,7 +695,7 @@ export default function InteractiveMap({
     // Satu panah belokan melengkung di titik belokan berikutnya, di
     // atas garis rute dan bangunan: ikon canvas sinkron per kind,
     // layer ditambah terakhir lalu moveLayer ke paling atas.
-    setSource('af-route-arrows', turnPointGeoJson(turnPoint));
+    setSource('af-route-arrows', turnPointGeoJson(turnPoint, route));
     ensureTurnArrowImages(map);
     if (!map.getLayer('af-route-turn'))
       map.addLayer({ id: 'af-route-turn', type: 'symbol', source: 'af-route-arrows',
@@ -839,7 +901,7 @@ export default function InteractiveMap({
         map.addLayer({id:'rtc',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':10,'line-opacity':0.95}});
         map.addLayer({id:'rtl',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#15803D','line-width':5.5}});
         map.addLayer({id:'rtd',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#B6F09C','line-width':2.2,'line-dasharray':[0,2.4]}});` : ''}
-      ${turnPoint ? `(()=>{const data=${JSON.stringify(turnPointGeoJson(turnPoint))};
+      ${turnPoint ? `(()=>{const data=${JSON.stringify(turnPointGeoJson(turnPoint, route))};
         map.addSource('rtarr',{type:'geojson',data});
         ${TURN_ARROW_ICONS_JS}
         if(!map.getLayer('rtturn'))map.addLayer({id:'rtturn',type:'symbol',source:'rtarr',layout:{'icon-image':['concat','af-turn-',['get','kind']],'icon-size':1.05,'icon-rotate':['get','bearing'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
