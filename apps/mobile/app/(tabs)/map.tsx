@@ -1,152 +1,328 @@
-import { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+// Peta mono3d lime referensi user, dibingkai pola ui-elegan: hero gradasi
+// hutan daun tekstur kiri + pill lokasi kanan, Rimba semi-3D sesuai jarak
+// api, panel bawah kartu krem radius besar. Data asli FIRMS + smoke,
+// logika data tidak diubah.
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { GREEN, DARK, MUTED } from '../../src/ui';
 import InteractiveMap from '../../src/InteractiveMap';
-import { detectGpsPlace, loadSavedPlace, FALLBACK_PLACE, type UserPlace } from '../../src/location';
-import { computeRisk, type RiskResult } from '../../src/risk';
+import { loadSavedPlace, FALLBACK_PLACE, type UserPlace } from '../../src/location';
+import { fetchHotspots, type Hotspot } from '../../src/hotspots';
+import { fetchSmokeSpread, type SmokeResult } from '../../src/smoke';
+import { buildHazardZones, destinationPoint } from '../../src/hazard';
+import { C, F, FadeIn } from '../../src/elegan';
 
-const FILTERS = [['all', '18', GREEN], ['Crictical', '3', '#E52421'], ['Tall', '5', '#FF6B00'], ['Currently', '6', '#FFB800']];
-// Pin simulasi relatif terhadap lokasimu (nanti diganti hotspot FIRMS asli).
-const pinOffsets = [
-  { id: 'hs-042', dLat: 0.0219, dLon: -0.0248, mw: '142 MW', color: '#E52421', level: 'Crictical', label: '142 MW · KUBAH GAMBUT' },
-  { id: 'hs-043', dLat: -0.0181, dLon: 0.0232, mw: '118 MW', color: '#E52421', level: 'Crictical', label: '118 MW' },
-  { id: 'hs-044', dLat: -0.0351, dLon: -0.0428, mw: '78 MW', color: '#FF6B00', level: 'Tall', label: '78 MW' },
-];
+const FN = 'https://jbreprhampqevtjcnyxg.supabase.co/functions/v1';
+const DIRS = ['Utara', 'Timur Laut', 'Timur', 'Tenggara', 'Selatan', 'Barat Daya', 'Barat', 'Barat Laut'];
+// Panah asap hanya penunjuk arah di sekitar pengguna, bukan garis jarak
+// sebenarnya. Tanpa batas ini, sebaran 6 jam pada angin 10 km/jam menjadi
+// garis 60 km yang keluar layar dan terbaca seperti rute perjalanan.
+const SMOKE_ARROW_MAX_KM = 0.9;
+const LIME = '#8FE63F';
+const km = (n: number) => n.toFixed(1).replace('.', ',');
+
 export default function MapScreen() {
-  const [filter, setFilter] = useState('all');
-  const [zoom, setZoom] = useState(1);
-  const [legendOn, setLegendOn] = useState(true);
-  const [place, setPlace] = useState<UserPlace>(() => loadSavedPlace() ?? FALLBACK_PLACE);
-  useEffect(() => { (loadSavedPlace()?.source === 'manual' ? Promise.resolve(null) : detectGpsPlace()).then((p) => { if (p) setPlace(p); }); }, []);
-  const [risk, setRisk] = useState<RiskResult | null>(null);
-  useEffect(() => { computeRisk(place).then(setRisk).catch(() => {}); }, [place.lat, place.lon]);
-  const CENTER = { lat: place.lat, lon: place.lon };
-  const PINS = pinOffsets.map((o) => ({ ...o, lat: place.lat + o.dLat, lon: place.lon + o.dLon }));
+  const [place] = useState<UserPlace>(() => loadSavedPlace() ?? FALLBACK_PLACE);
+  const [fires, setFires] = useState<Hotspot[]>([]);
+  const [smoke, setSmoke] = useState<SmokeResult | null>(null);
+  const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
+  const [picked, setPicked] = useState<Hotspot | null>(null);
+  const [retry, setRetry] = useState(0);
+  const [is3d, setIs3d] = useState(true);
+  const [recenter, setRecenter] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    setState('loading');
+    (async () => {
+      const probe = await fetch(`${FN}/alert-check`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lat: place.lat, lon: place.lon }),
+      }).catch(() => null);
+      if (!live) return;
+      if (!probe?.ok) { setState('error'); return; }
+      const [hs, sm] = await Promise.all([fetchHotspots(place, 50), fetchSmokeSpread(place)]);
+      if (!live) return;
+      setFires(hs); setSmoke(sm); setState('ok');
+    })();
+    return () => { live = false; };
+  }, [place.lat, place.lon, retry]);
+
+  const wind = smoke ? { towardDeg: Math.max(0, DIRS.indexOf(smoke.wind.toward)) * 45, speedKmh: smoke.wind.speedKmh } : null;
+  const zones = buildHazardZones(fires, wind);
+  const polygons = zones.flatMap((z: any, i: number) => [
+    { id: `core-${i}`, coordinates: z.core, color: '#DC2626', opacity: 0.22 },
+    ...(z.cone ? [{ id: `cone-${i}`, coordinates: z.cone, color: '#F97316', opacity: 0.16, dashed: false }] : []),
+  ]);
+  const nearest = fires[0];
+  // Arah asap digambar sebagai panah pendek + kerucut transparan di sekitar
+  // pengguna. Jarak 1/3/6 jam tetap ditulis sebagai angka di panel bawah,
+  // tidak digambar penuh: pada zoom lingkungan, 6 jam bisa puluhan km.
+  const smokeBearing = wind?.towardDeg ?? 0;
+  const smokeArrowKm = smoke && smoke.smokeIndex >= 40 && smoke.wind.speedKmh > 0
+    ? Math.min(SMOKE_ARROW_MAX_KM, Math.max(0.45, smoke.wind.speedKmh / 12))
+    : 0;
+  const smokeTip = smokeArrowKm > 0
+    ? destinationPoint(place, smokeBearing, smokeArrowKm)
+    : null;
+  const smokeWedge = smokeTip ? [{
+    id: 'smoke-direction',
+    coordinates: [
+      [place.lon, place.lat],
+      ...[-12, -6, 0, 6, 12].map((offset) => {
+        const p = destinationPoint(place, smokeBearing + offset, smokeArrowKm);
+        return [p.lon, p.lat];
+      }),
+      [place.lon, place.lat],
+    ],
+    color: '#F97316',
+    opacity: 0.28,
+    dashed: false,
+  }] : [];
+  const smokeLabel = smoke
+    ? `Asap ke ${smoke.wind.toward}`
+    : null;
+  const status = state === 'loading' ? 'Mencari titik api…'
+    : state === 'error' ? 'Data belum bisa dimuat.'
+    : nearest ? `Api terdekat ${km(nearest.distanceKm)} km.`
+    : 'Tidak ada api di sekitarmu.';
+  // Rimba + gradasi mengikuti tangga jarak yang sama dengan alert:
+  // <=5 km bahaya, <=10 km siaga, selebihnya aman.
+  const level = state === 'error' ? 'siaga'
+    : nearest && nearest.distanceKm <= 5 ? 'bahaya'
+    : nearest && nearest.distanceKm <= 10 ? 'siaga' : 'aman';
+  const maskot = level === 'bahaya'
+    ? require('../../assets/rimba-semi3d-bahaya.png')
+    : level === 'siaga'
+      ? require('../../assets/rimba-semi3d-siaga.png')
+      : require('../../assets/rimba-peta.png');
+  const heroColors = level === 'bahaya'
+    ? ['#7A1E16', '#C2410C', 'rgba(244,243,237,0.92)']
+    : level === 'siaga'
+      ? ['#064E3B', '#B7791F', 'rgba(244,243,237,0.92)']
+      : ['#064E3B', '#15803D', 'rgba(191,227,205,0.92)'];
+  const headline = state === 'loading' ? 'Memeriksa\nsekitarmu…'
+    : state === 'error' ? 'Peta belum\ntermuat.'
+    : level === 'bahaya' ? 'Api dekat.\nJauhi area merah.'
+    : level === 'siaga' ? 'Api dalam\njarak waspada.'
+    : 'Sekitarmu\naman.';
+
   return (
-    <ScrollView style={st.page} contentContainerStyle={st.content}>
-      <View style={st.header}>
-        <Image source={require('../../assets/logo.png')} style={st.logo} resizeMode="contain" />
-        <View style={{ flex: 1 }}>
-          <Text style={st.brand}>AlertForest</Text>
-          <Text style={st.area}>Area settings: {place.label}</Text>
+    <View style={ms.page}>
+      <InteractiveMap key={`${is3d ? '3d' : '2d'}-${recenter}`}
+        variant="mono3d" mode={is3d ? '3d-nav' : '2d'}
+        center={{ lat: place.lat, lon: place.lon }} zoom={is3d ? 14.5 : 11}
+        userLocation={{ lat: place.lat, lon: place.lon }} polygons={[...smokeWedge, ...polygons]}
+        markers={[,
+          ...fires.map((h) => ({ id: String(h.id), lat: h.lat, lon: h.lon, kind: 'fire' as const, label: `${km(h.distanceKm)} km` })),
+        ]}
+        onMarkerPress={(id) => setPicked(fires.find((h) => String(h.id) === id) ?? null)}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+
+      <LinearGradient colors={heroColors as any} locations={[0, 0.62, 1]}
+        start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 1 }} style={ms.hero}>
+        <View pointerEvents="none" style={ms.leafTexture}>
+          <MaterialCommunityIcons name="leaf" size={150} color="#FFFFFF" />
         </View>
-        <Feather name="chevron-down" size={18} color={DARK} />
-        <View style={{ marginLeft: 14 }}><Feather name="bell" size={23} color={DARK} /><View style={st.dot} /></View>
-      </View>
-      <View style={st.mapWrap}>
-        <InteractiveMap
-          center={CENTER}
-          zoom={12}
-          mode="2d"
-          userLocation={CENTER}
-          radiusKm={5}
-          markers={PINS.filter(p => filter === 'all' || p.level === filter).map(p => ({ id: p.id, lat: p.lat, lon: p.lon, label: p.label, color: p.color, kind: 'fire' as const }))}
-          onMarkerPress={() => router.push('/hotspot' as any)}
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
-        />
-        <View style={st.search}>
-          <Feather name="search" size={18} color={DARK} />
-          <TextInput placeholder="Search for a forest, village, or coordinates..." placeholderTextColor="#8A978E" style={st.searchInput} />
-          <Feather name="mic" size={18} color={DARK} />
-        </View>
-        <View style={st.filters}>
-          {FILTERS.map(([label, count, color]) => (
-            <Pressable key={label} onPress={() => setFilter(label)} style={[st.filter, filter === label && { backgroundColor: GREEN }]}>
-              {label !== 'all' ? <View style={[st.fDot, { backgroundColor: color }]} /> : null}
-              <Text style={[st.filterText, filter === label && { color: '#fff' }]}>{label}</Text>
-              <View style={st.count}><Text style={st.countText}>{count}</Text></View>
-            </Pressable>
-          ))}
-        </View>
-        <View style={st.controls}>
-          <Pressable style={st.ctl} onPress={() => setLegendOn(!legendOn)}><Feather name="layers" size={19} color={legendOn ? GREEN : DARK} /></Pressable>
-          <View style={[st.ctl, { height: 92, justifyContent: 'space-around' }]}>
-            <Pressable onPress={() => setZoom(z => Math.min(1.8, +(z + 0.2).toFixed(2)))}><Feather name="plus" size={20} color={DARK} /></Pressable>
-            <View style={st.ctlLine} />
-            <Pressable onPress={() => setZoom(z => Math.max(1, +(z - 0.2).toFixed(2)))}><Feather name="minus" size={20} color={DARK} /></Pressable>
+        <View style={ms.heroTop}>
+          <View style={ms.levelPill}>
+            <View style={[ms.placeDot, { backgroundColor: level === 'aman' ? LIME : level === 'siaga' ? '#FFB800' : '#FF6B00' }]} />
+            <Text style={ms.levelText}>{level === 'aman' ? 'Aman' : level === 'siaga' ? 'Waspada' : 'Bahaya'}</Text>
           </View>
-          <Pressable style={st.ctl} onPress={() => { setZoom(1); setFilter('all'); }}><Feather name="crosshair" size={19} color={DARK} /></Pressable>
+          <View style={ms.placePill}>
+            <Feather name="map-pin" size={14} color={C.green} />
+            <Text style={ms.placeText} numberOfLines={1}>{place.label.split(',')[0]}</Text>
+          </View>
         </View>
-        {legendOn ? <View style={st.legend}>
-          <Text style={st.legendTitle}>TINGKAT RISIKO ⓘ</Text>
-          {[['Kritis', '#E52421'], ['Tinggi', '#FF6B00'], ['Sedang', '#FFB800'], ['Rendah', '#15803D']].map(([l, c]) => (
-            <View key={l} style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-              <View style={[st.fDot, { backgroundColor: c }]} /><Text style={st.legendText}>{l}</Text>
+        <View style={ms.heroRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={ms.headline}>{headline}</Text>
+            <View style={ms.subPill}><Text style={ms.sub}>{status}</Text></View>
+          </View>
+          <Image source={maskot} style={ms.maskot} resizeMode="contain"
+            accessibilityLabel={level === 'aman' ? 'Rimba memberi jempol, daerah aman' : level === 'siaga' ? 'Rimba memegang papan peringatan' : 'Rimba melarang mendekati api'} />
+        </View>
+      </LinearGradient>
+
+      {smoke && (smokeTip || (nearest && nearest.distanceKm <= 10)) ? (
+        <SmokeCompass bearing={smokeBearing} toward={smoke.wind.toward} />
+      ) : null}
+
+      <View style={ms.sideBtns}>
+        <CircleBtn icon="crosshair" label="Kembali ke lokasiku" onPress={() => setRecenter((x) => x + 1)} />
+        <CircleBtn icon={is3d ? 'box' : 'square'} label={is3d ? 'Peta datar' : 'Peta 3D'} active={is3d} onPress={() => setIs3d((v) => !v)} />
+        <CircleBtn icon="refresh-cw" label="Muat ulang data" onPress={() => setRetry((x) => x + 1)} />
+      </View>
+
+      <FadeIn>
+        <View style={ms.sheet}>
+          <View style={ms.handle} />
+          <View style={ms.sheetTop}>
+            <Text style={ms.title}>Pantau sekitar</Text>
+            <View style={ms.legend}>
+              <Legend color="#C22E24" label="Area api" />
+              <Legend color="#E07B24" label="Arah asap" />
+              <Legend color={LIME} label="Lokasimu" />
             </View>
-          ))}
-          <Text style={st.legendText}>Pin simulasi relatif lokasimu · hotspot satelit FIRMS menyusul</Text>
-        </View> : null}
-      </View>
-      <Pressable style={st.sheet} onPress={() => router.push('/hotspot' as any)}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <Text style={st.sheetId}>{place.name.toUpperCase()}</Text>
-          <View style={st.critBadge}><Text style={st.critText}>{risk ? `${risk.level.toUpperCase()} · SKOR ${risk.score}/100` : 'MENGHITUNG…'}</Text></View>
-        </View>
-        <Text style={st.small}>{Math.abs(place.lat).toFixed(4)}° {place.lat < 0 ? 'S' : 'N'}, {place.lon.toFixed(4)}° E • {place.region}</Text>
-        <Text style={st.sheetTitle}>Kondisi api & cuaca di sekitar {place.name}</Text>
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <View style={st.metric}>
-            <Text style={st.metricLabel}>Skor Risiko Area</Text>
-            <Text style={st.metricVal}><Text style={{ color: '#C2410C' }}>{risk?.score ?? '—'}</Text> <Text style={st.metricUnit}>/100</Text></Text>
-            <View style={st.bar}><View style={[st.barFill, { width: `${risk?.score ?? 0}%`, backgroundColor: '#FF6B00' }]} /></View>
           </View>
-          <View style={st.metric}>
-            <Text style={st.metricLabel}>Suhu / Kelembapan</Text>
-            <Text style={st.metricVal}><Text style={{ color: '#E52421' }}>{risk ? Math.round(risk.tempC) : '—'}°C</Text> <Text style={st.metricUnit}>{risk ? `${Math.round(risk.humidity)}%` : ''}</Text></Text>
-            <View style={st.bar}><View style={[st.barFill, { width: `${risk?.humidity ?? 0}%`, backgroundColor: '#E52421' }]} /></View>
-          </View>
+          <Row label="Api terdekat"
+            value={state === 'ok' ? (nearest ? `${km(nearest.distanceKm)} km` : 'Tidak ada') : '…'}
+            frac={nearest ? Math.max(0.06, 1 - nearest.distanceKm / 50) : 0}
+            danger={!!nearest && nearest.distanceKm <= 10} />
+          <Row label="Asap di udara"
+            value={smoke ? `${smoke.smokeIndex}/100` : 'Belum ada data'}
+            frac={smoke ? smoke.smokeIndex / 100 : 0} />
+          <Row label="Angin"
+            value={smoke ? `${Math.round(smoke.wind.speedKmh)} km/jam ke ${smoke.wind.toward}` : 'Belum ada data'}
+            frac={smoke ? Math.min(1, smoke.wind.speedKmh / 40) : 0} />
+          {picked ? (
+            <Text style={ms.note}>Titik api {km(picked.distanceKm)} km · kekuatan {km(picked.frpMw ?? 0)} MW. Jauhi area merahnya.</Text>
+          ) : (
+            <Text style={ms.note}>
+              {smoke
+                ? 'Kompas dan gradasi oranye = arah asap tertiup angin, bukan rute jalan.'
+                : 'Titik api dari satelit NASA, bisa terlambat 3 jam.'}
+            </Text>
+          )}
+          {state === 'error' ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Coba lagi" onPress={() => setRetry((x) => x + 1)} style={ms.retry}>
+              <Text style={ms.retryText}>Coba lagi</Text>
+            </Pressable>
+          ) : null}
         </View>
-        <View style={st.greenBtn}><Text style={st.greenBtnText}>View Hotspot Details</Text></View>
-      </Pressable>
-    </ScrollView>
+      </FadeIn>
+    </View>
   );
 }
-const st = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#F4F3ED' },
-  content: { paddingTop: 52, paddingBottom: 0, gap: 0, backgroundColor: '#fff' },
-  header: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#E5E7EB' },
-  logo: { width: 40, height: 38, marginRight: 12 },
-  brand: { fontFamily: 'Inter', fontSize: 20, fontWeight: '800', color: GREEN },
-  area: { fontFamily: 'PlusJakartaSans', fontSize: 12, color: MUTED },
-  dot: { position: 'absolute', top: -2, right: -2, width: 10, height: 10, borderRadius: 5, backgroundColor: '#E52421' },
-  mapWrap: { height: 560, overflow: 'hidden' },
-  search: { zIndex: 6, position: 'absolute', top: 14, left: 14, right: 14, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 18, height: 54, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
-  searchInput: { flex: 1, fontFamily: 'PlusJakartaSans', fontSize: 13.5, color: DARK },
-  filters: { zIndex: 6, position: 'absolute', top: 80, left: 12, right: 12, flexDirection: 'row', gap: 8 },
-  filter: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 13, paddingVertical: 9 },
-  filterText: { fontFamily: 'PlusJakartaSans', fontSize: 12.5, fontWeight: '700', color: DARK },
-  fDot: { width: 9, height: 9, borderRadius: 5 },
-  count: { backgroundColor: '#E7F3EC', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 1 },
-  countText: { fontFamily: 'PlusJakartaSans', fontSize: 11, fontWeight: '800', color: GREEN },
-  pinWrap: { zIndex: 2, position: 'absolute', alignItems: 'center' },
-  pin: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#fff' },
-  mwBadge: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, marginTop: 4 },
-  mwText: { fontFamily: 'PlusJakartaSans', fontSize: 11, fontWeight: '800', color: '#fff' },
-  pinLabel: { fontFamily: 'PlusJakartaSans', fontSize: 9.5, fontWeight: '800', color: '#B3261E', textAlign: 'center', maxWidth: 110, marginTop: 3 },
-  myLoc: { position: 'absolute', top: '52%', left: '30%', width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(59,130,246,0.3)', alignItems: 'center', justifyContent: 'center' },
-  myLocInner: { width: 16, height: 16, borderRadius: 8, backgroundColor: '#2563EB', borderWidth: 3, borderColor: '#fff' },
-  kmLabel: { position: 'absolute', top: '59%', left: '24%', fontFamily: 'PlusJakartaSans', fontSize: 11.5, fontWeight: '700', color: DARK },
-  controls: { zIndex: 6, position: 'absolute', right: 12, top: 150, gap: 12 },
-  ctl: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
-  ctlLine: { width: 22, height: 1, backgroundColor: '#E5E7EB' },
-  legend: { zIndex: 5, position: 'absolute', left: 12, bottom: 36, backgroundColor: '#fff', borderRadius: 14, padding: 12, gap: 5, maxWidth: 210 },
-  legendTitle: { fontFamily: 'PlusJakartaSans', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8, color: DARK },
-  legendText: { fontFamily: 'PlusJakartaSans', fontSize: 11, fontWeight: '600', color: DARK },
-  sheet: { paddingBottom: 28, backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 22, gap: 10, marginTop: -24, zIndex: 10, shadowColor: '#0B3D2C', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: -6 }, elevation: 8 },
-  sheetId: { fontFamily: 'PlusJakartaSans', fontSize: 19, fontWeight: '800', color: DARK },
-  critBadge: { backgroundColor: '#FBE7E4', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  critText: { fontFamily: 'PlusJakartaSans', fontSize: 10.5, fontWeight: '800', color: '#B3261E' },
-  small: { fontFamily: 'PlusJakartaSans', fontSize: 12, color: MUTED },
-  sheetTitle: { fontFamily: 'PlusJakartaSans', fontSize: 16.5, fontWeight: '800', color: DARK },
-  metric: { flex: 1, backgroundColor: '#EEF2FB', borderRadius: 16, padding: 16, gap: 7 },
-  metricLabel: { fontFamily: 'PlusJakartaSans', fontSize: 12, color: MUTED },
-  metricVal: { fontFamily: 'PlusJakartaSans', fontSize: 24, fontWeight: '800', color: DARK },
-  metricUnit: { fontSize: 12, fontWeight: '500', color: MUTED },
-  bar: { height: 6, borderRadius: 3, backgroundColor: '#DCE4F5', overflow: 'hidden' },
-  barFill: { height: 6, borderRadius: 3 },
-  greenBtn: { backgroundColor: GREEN, borderRadius: 14, height: 52, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  greenBtnText: { fontFamily: 'PlusJakartaSans', fontSize: 15, fontWeight: '700', color: '#fff' },
-  viewDetail: { fontFamily: 'PlusJakartaSans', fontWeight: '800', color: GREEN },
+
+// Kompas asap terpisah dari chip label di ujung gradasi. Jarum oranye
+// menunjuk bearing asap yang sama dengan kerucut/partikel (wind.towardDeg:
+// 0=Utara, 45=Timur Laut, 90=Timur, 135=Tenggara, dst), bukan arah hiasan.
+// Huruf U/T/S/B tetap diam sebagai acuan mata angin; hanya jarum berputar.
+function SmokeCompass({ bearing, toward }: { bearing: number; toward: string }) {
+  const rot = useRef(new Animated.Value(bearing)).current;
+  const shown = useRef(bearing);
+  useEffect(() => {
+    // Putar lewat jalur terpendek (mis. 315 -> 0 cukup +45, bukan -315).
+    const delta = ((bearing - shown.current + 540) % 360) - 180;
+    const target = shown.current + delta;
+    shown.current = target;
+    Animated.spring(rot, {
+      toValue: target, useNativeDriver: true, speed: 10, bounciness: 6,
+    }).start();
+  }, [bearing, rot]);
+  const rotate = rot.interpolate({
+    inputRange: [0, 360], outputRange: ['0deg', '360deg'],
+  });
+  return (
+    <View style={ms.compassWrap}
+      accessibilityLabel={`Kompas asap, asap bergerak ke ${toward}`}>
+      <LinearGradient colors={['#064E3B', '#04382A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+        style={ms.compass}>
+        <View pointerEvents="none" style={ms.compassLeaf}>
+          <MaterialCommunityIcons name="leaf" size={54} color="#FFFFFF" />
+        </View>
+        <Text style={[ms.cardinal, ms.cardinalU]}>U</Text>
+        <Text style={[ms.cardinal, ms.cardinalT]}>T</Text>
+        <Text style={[ms.cardinal, ms.cardinalS]}>S</Text>
+        <Text style={[ms.cardinal, ms.cardinalB]}>B</Text>
+        <Animated.View style={[ms.needle, { transform: [{ rotate }] }]}>
+          <View style={ms.needleHead} />
+          <View style={ms.needleTail} />
+        </Animated.View>
+        <View style={ms.compassHub} />
+      </LinearGradient>
+      <View style={ms.compassCaption}>
+        <Text style={ms.compassCaptionText} numberOfLines={1}>Asap ke {toward}</Text>
+      </View>
+    </View>
+  );
+}
+
+function Legend({ color, label }: { color: string; label: string }) {
+  return (
+    <View style={ms.legendItem}>
+      <View style={[ms.legendDot, { backgroundColor: color }]} />
+      <Text style={ms.legendText}>{label}</Text>
+    </View>
+  );
+}
+
+function CircleBtn({ icon, label, onPress, active }: { icon: any; label: string; onPress: () => void; active?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+      style={[ms.circle, active && ms.circleActive]}>
+      <Feather name={icon} size={19} color={active ? LIME : C.green} />
+    </Pressable>
+  );
+}
+
+function Row({ label, value, frac, danger }: { label: string; value: string; frac: number; danger?: boolean }) {
+  return (
+    <View style={ms.row}>
+      <View style={{ flex: 1, gap: 5 }}>
+        <View style={ms.rowTop}>
+          <Text style={ms.rowLabel}>{label}</Text>
+          <Text style={[ms.rowValue, danger && { color: '#C22E24' }]}>{value}</Text>
+        </View>
+        <View style={ms.barBg}>
+          <View style={[ms.bar, { width: `${Math.round(Math.min(1, Math.max(0, frac)) * 100)}%`, backgroundColor: danger ? '#C22E24' : LIME }]} />
+        </View>
+      </View>
+      <View style={ms.rowArrow}><Feather name="chevron-right" size={16} color="#fff" /></View>
+    </View>
+  );
+}
+
+const ms = StyleSheet.create({
+  page: { flex: 1, backgroundColor: C.cream },
+  hero: { position: 'absolute', top: 0, left: 0, right: 0, paddingTop: 54, paddingHorizontal: 20, paddingBottom: 18, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, gap: 10, overflow: 'hidden', shadowColor: '#052E22', shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 7 },
+  leafTexture: { position: 'absolute', left: -24, top: -24, opacity: 0.12 },
+  heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+  levelPill: { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(3,43,32,0.66)', borderRadius: 999, paddingHorizontal: 13, paddingVertical: 8 },
+  levelText: { fontFamily: F, fontSize: 13, fontWeight: '700', color: '#fff' },
+  placePill: { maxWidth: '58%', flexDirection: 'row', gap: 6, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, shadowColor: '#052E22', shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
+  placeDot: { width: 9, height: 9, borderRadius: 5 },
+  placeText: { fontFamily: F, fontSize: 13, fontWeight: '700', color: C.ink },
+  heroRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
+  headline: { fontFamily: F, fontSize: 30, lineHeight: 35, fontWeight: '800', color: '#fff', letterSpacing: -0.5, textShadowColor: 'rgba(3,43,32,0.45)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
+  subPill: { alignSelf: 'flex-start', backgroundColor: 'rgba(3,43,32,0.66)', borderRadius: 16, paddingHorizontal: 13, paddingVertical: 8, marginTop: 9 },
+  sub: { fontFamily: F, fontSize: 14, lineHeight: 20, fontWeight: '600', color: '#fff' },
+  maskot: { width: 104, height: 118, marginRight: -6, marginBottom: -12 },
+  compassWrap: { position: 'absolute', top: 288, left: 16, alignItems: 'center', gap: 6 },
+  compass: { width: 56, height: 56, borderRadius: 28, borderWidth: 2, borderColor: 'rgba(143,230,63,0.85)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', shadowColor: '#052E22', shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  compassLeaf: { position: 'absolute', left: -14, top: -14, opacity: 0.10 },
+  cardinal: { position: 'absolute', fontFamily: F, fontSize: 10, fontWeight: '800', color: 'rgba(255,255,255,0.85)' },
+  cardinalU: { top: 5, left: 0, right: 0, textAlign: 'center', color: LIME },
+  cardinalT: { right: 5, top: 21 },
+  cardinalS: { bottom: 5, left: 0, right: 0, textAlign: 'center' },
+  cardinalB: { left: 5, top: 21 },
+  needle: { width: 10, height: 32, alignItems: 'center', justifyContent: 'center' },
+  needleHead: { width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderBottomWidth: 16, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: '#F97316' },
+  needleTail: { width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderTopWidth: 16, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: 'rgba(221,238,227,0.9)' },
+  compassHub: { position: 'absolute', width: 12, height: 12, borderRadius: 6, backgroundColor: LIME, borderWidth: 2, borderColor: '#04382A' },
+  compassCaption: { backgroundColor: 'rgba(255,255,255,0.94)', borderWidth: 1, borderColor: 'rgba(21,128,61,0.35)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, shadowColor: '#052E22', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  compassCaptionText: { fontFamily: F, fontSize: 11, fontWeight: '700', color: C.green },
+  sideBtns: { position: 'absolute', top: 252, right: 16, gap: 12 },
+  circle: { width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.96)', alignItems: 'center', justifyContent: 'center', shadowColor: '#052E22', shadowOpacity: 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
+  circleActive: { backgroundColor: C.green },
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: C.cream, borderTopLeftRadius: 36, borderTopRightRadius: 36, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 104, gap: 10, shadowColor: '#052E22', shadowOpacity: 0.14, shadowRadius: 18, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
+  handle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#DDD8C8', marginBottom: 2 },
+  sheetTop: { gap: 8 },
+  title: { fontFamily: F, fontSize: 23, fontWeight: '800', color: C.ink },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6 },
+  legendDot: { width: 9, height: 9, borderRadius: 5 },
+  legendText: { fontFamily: F, fontSize: 12, fontWeight: '700', color: C.ink },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 24, paddingHorizontal: 16, paddingVertical: 13 },
+  rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 },
+  rowLabel: { fontFamily: F, fontSize: 14.5, fontWeight: '700', color: C.ink },
+  rowValue: { fontFamily: F, fontSize: 13.5, fontWeight: '700', color: C.muted, textAlign: 'right' },
+  barBg: { height: 6, borderRadius: 3, backgroundColor: C.mint, overflow: 'hidden' },
+  bar: { height: 6, borderRadius: 3 },
+  rowArrow: { width: 34, height: 34, borderRadius: 17, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' },
+  note: { fontFamily: F, fontSize: 12.5, color: C.muted, lineHeight: 18, paddingHorizontal: 4 },
+  retry: { alignSelf: 'flex-start', backgroundColor: C.green, borderRadius: 999, paddingHorizontal: 20, paddingVertical: 12 },
+  retryText: { fontFamily: F, fontSize: 14, fontWeight: '700', color: '#fff' },
 });

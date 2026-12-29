@@ -1,9 +1,13 @@
 """Skor risiko kebakaran dari model LightGBM, cuaca Open-Meteo."""
 from datetime import date, timedelta
 from pathlib import Path
-import lightgbm as lgb, pandas as pd, requests
+
+import lightgbm as lgb
+import pandas as pd
+import requests
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
+
 router = APIRouter(prefix='/predict', tags=['predict'])
 MODEL = lgb.Booster(model_file=str(Path(__file__).parent.parent / 'model' / 'risk_model.txt'))
 FEATURES = ['temp_max','humidity','humidity_min','wind_max','precip','precip_7d','dry_days']
