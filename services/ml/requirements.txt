@@ -9,3 +9,4 @@ loguru
 onnxruntime
 pillow
 numpy
+edge-tts
