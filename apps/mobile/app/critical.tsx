@@ -3,6 +3,7 @@ import { Animated, Image, Modal, PanResponder, Pressable, StyleSheet, Text, View
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import Svg, { Path, Polygon, Circle } from 'react-native-svg';
 import { C, F, FadeIn } from '../src/elegan';
 const GREEN = C.green, DARK = C.ink;
 import InteractiveMap from '../src/InteractiveMap';
@@ -115,6 +116,49 @@ const RIMBA_VO = {
   menyimpang: require('../assets/rimba/menyimpang.mp3'),
 } as const;
 type RimbaVoKey = keyof typeof RIMBA_VO;
+
+// Panah belokan besar ala referensi navigasi: bentuk jalan tebal
+// semi-transparan di belakang, panah putih tebal dengan kepala jelas
+// di depan, terbaca sekilas sambil bergerak. Style tetap AlertForest:
+// jalan lime transparan di atas kartu gradasi hijau hutan.
+type ArrowKind = 'right' | 'left' | 'sharpRight' | 'sharpLeft' | 'slightRight' | 'slightLeft' | 'straight' | 'uturn' | 'arrive';
+function arrowKind(step?: RouteStep | null): ArrowKind {
+  if (!step) return 'straight';
+  const mod = step.maneuverMod;
+  if (step.maneuverType === 'arrive') return 'arrive';
+  if (mod === 'uturn') return 'uturn';
+  if (mod === 'sharp right') return 'sharpRight';
+  if (mod === 'sharp left') return 'sharpLeft';
+  if (mod === 'slight right') return 'slightRight';
+  if (mod === 'slight left') return 'slightLeft';
+  if (mod.includes('right')) return 'right';
+  if (mod.includes('left')) return 'left';
+  return 'straight';
+}
+const ARROW_PATHS: Record<ArrowKind, { road: string; head: string }> = {
+  right: { road: 'M34 90 V46 Q34 32 48 32 H70', head: '66,16 94,32 66,48' },
+  left: { road: 'M66 90 V46 Q66 32 52 32 H30', head: '34,16 6,32 34,48' },
+  sharpRight: { road: 'M32 90 V42 Q32 26 46 32 L70 52', head: '56,38 84,62 52,66' },
+  sharpLeft: { road: 'M68 90 V42 Q68 26 54 32 L30 52', head: '44,38 16,62 48,66' },
+  slightRight: { road: 'M38 90 C40 62 52 42 68 28', head: '52,22 82,16 74,46' },
+  slightLeft: { road: 'M62 90 C60 62 48 42 32 28', head: '48,22 18,16 26,46' },
+  straight: { road: 'M50 90 V28', head: '32,34 50,6 68,34' },
+  uturn: { road: 'M34 90 V44 Q34 24 52 24 Q70 24 70 44 V60', head: '54,56 70,86 86,56' },
+  arrive: { road: 'M50 90 V34', head: '34,40 50,14 66,40' },
+};
+function TurnArrow({ step, size = 76 }: { step?: RouteStep | null; size?: number }) {
+  const kind = arrowKind(step);
+  const { road, head } = ARROW_PATHS[kind];
+  return (
+    <Svg width={size} height={size} viewBox="0 0 100 100">
+      <Path d={road} fill="none" stroke="#8FE63F" strokeOpacity={0.32} strokeWidth={27} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={road} fill="none" stroke="#FFFFFF" strokeWidth={13} strokeLinecap="round" strokeLinejoin="round" />
+      <Polygon points={head} fill="#FFFFFF" stroke="#FFFFFF" strokeWidth={6} strokeLinejoin="round" />
+      {kind === 'arrive' ? <Circle cx={50} cy={88} r={7} fill="#8FE63F" stroke="#FFFFFF" strokeWidth={3} /> : null}
+    </Svg>
+  );
+}
+
 // Frasa VO untuk maneuver langkah saat ini. Jarak langkah OSRM dipakai
 // sebagai kedekatan: <=60 m "sekarang", <=200 m "sebentar lagi".
 function voKeyForStep(step: RouteStep): RimbaVoKey {
@@ -338,16 +382,22 @@ export default function Critical() {
             accessibilityLabel={curStep ? `Instruksi belokan: ${curStep.instruction}, ${fmtDist(curStep.distanceM)}. Ketuk untuk dengar Rimba` : 'Langkah belokan belum tersedia'}>
             <LinearGradient colors={['#064E3B', '#0B2E23']} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={st.turnCard}>
               <View style={st.turnArrow}>
-                <Feather name={(curStep?.icon ?? 'navigation') as any} size={40} color="#064E3B" />
+                <TurnArrow step={curStep} size={76} />
               </View>
               <View style={{ flex: 1, gap: 1 }}>
                 {curStep ? (
                   <>
                     <Text style={st.turnDist}>{fmtDist(curStep.distanceM)}</Text>
                     <Text style={st.turnInstr} numberOfLines={2}>{curStep.instruction}{curStep.roadName ? ` · ${curStep.roadName}` : ''}</Text>
-                    <Text style={st.turnNext} numberOfLines={1}>
-                      {nextStep ? `Lalu ${nextStep.instruction.toLowerCase()} · ${fmtDist(nextStep.distanceM)}` : 'Ke titik aman contoh · jauhi arah asap'}
-                    </Text>
+                    {nextStep ? (
+                      <View style={st.thenRow}>
+                        <Text style={st.thenLabel}>Kemudian</Text>
+                        <TurnArrow step={nextStep} size={30} />
+                        <Text style={st.turnNext} numberOfLines={1}>{nextStep.instruction.toLowerCase()} · {fmtDist(nextStep.distanceM)}</Text>
+                      </View>
+                    ) : (
+                      <Text style={st.turnNext} numberOfLines={1}>Ke titik aman contoh · jauhi arah asap</Text>
+                    )}
                   </>
                 ) : (
                   <>
@@ -615,7 +665,9 @@ const st = StyleSheet.create({
   instructSub: { fontFamily: F, fontSize: 13, lineHeight: 18, fontWeight: '600', color: C.muted },
   instructMascot: { width: 52, height: 58, marginRight: -4 },
   turnCard: { position: 'absolute', top: 52, left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 28, paddingHorizontal: 18, paddingVertical: 16, shadowColor: '#052E22', shadowOpacity: 0.3, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
-  turnArrow: { width: 68, height: 68, borderRadius: 24, backgroundColor: '#8FE63F', alignItems: 'center', justifyContent: 'center' },
+  turnArrow: { width: 84, height: 84, borderRadius: 26, backgroundColor: 'rgba(143,230,63,0.14)', borderWidth: 1.5, borderColor: 'rgba(143,230,63,0.35)', alignItems: 'center', justifyContent: 'center' },
+  thenRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
+  thenLabel: { fontFamily: F, fontSize: 13, lineHeight: 18, fontWeight: '800', color: '#8FE63F' },
   turnDist: { fontFamily: F, fontSize: 30, lineHeight: 34, fontWeight: '800', color: '#8FE63F' },
   turnInstr: { fontFamily: F, fontSize: 17, lineHeight: 22, fontWeight: '800', color: '#fff' },
   turnNext: { fontFamily: F, fontSize: 13, lineHeight: 18, fontWeight: '600', color: 'rgba(255,255,255,0.78)' },
