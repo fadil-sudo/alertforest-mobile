@@ -7,7 +7,7 @@ import Svg, { Path, Polygon, Circle } from 'react-native-svg';
 import { C, F, FadeIn } from '../src/elegan';
 const GREEN = C.green, DARK = C.ink;
 import InteractiveMap from '../src/InteractiveMap';
-import { buildHazardZones } from '../src/hazard';
+import { buildHazardZones, checkRoute, avoidWaypointCandidates, pointInHazard } from '../src/hazard';
 import { loadSavedPlace, FALLBACK_PLACE, refreshPlaceName, type UserPlace } from '../src/location';
 import { setTestLevel, useTestLevel } from '../src/testLevel';
 
@@ -136,6 +136,18 @@ function projectOnRoute(route: LatLon[], cum: number[], pos: LatLon): { progress
   return best;
 }
 
+// Rute memasuki bahaya di depan? Bagian awal yang sudah berada di
+// dalam zona (user memang dekat api) tidak dihitung: yang berbahaya
+// adalah rute yang KELUAR lalu masuk lagi / menembus zona di depan.
+// Tanpa ini, user di dalam radius inti akan selalu "tidak ada rute".
+function routeEntersHazard(route: LatLon[], zones: ReturnType<typeof buildHazardZones>): boolean {
+  let start = 0;
+  while (start < route.length && pointInHazard(route[start], zones)) start++;
+  if (start >= route.length) return true; // tidak pernah keluar zona
+  if (start === 0) return checkRoute(route, zones).intersects;
+  return checkRoute(route.slice(start), zones).intersects;
+}
+
 // Suara Rimba realtime: teks persis yang tampil dikirim ke endpoint
 // suara ML service dan dibacakan apa adanya, termasuk jarak, nama
 // jalan, dan instruksi berikutnya. Bila server gagal/timeout,
@@ -251,6 +263,16 @@ export default function Critical() {
   const [gpsNote, setGpsNote] = useState('');
   const [navCenter, setNavCenter] = useState<LatLon>({ lat: place.lat + 0.0037, lon: place.lon + 0.0038 });
   const announcedRef = useRef<Set<string>>(new Set());
+  // Reroute otomatis: menyimpang >60 m beberapa detik, atau rute di
+  // depan memasuki zona api/asap. Satu fetch berjalan, cooldown antar
+  // reroute, keadaan berhenti+112 bila tidak ada rute aman.
+  const [rerouteState, setRerouteState] = useState<'idle' | 'rerouting' | 'no-safe'>('idle');
+  const [simOffRoute, setSimOffRoute] = useState(false);
+  const rerouteBusyRef = useRef(false);
+  const lastRerouteRef = useRef(0);
+  const offSinceRef = useRef<number | null>(null);
+  const hazardCheckedRef = useRef<string>('');
+  const noSafeAnnouncedRef = useRef(false);
   const startedRef = useRef(false);
   const voiceOnRef = useRef(true);
   voiceOnRef.current = voiceOn;
@@ -277,6 +299,9 @@ export default function Critical() {
     setUserPos({ lat: place.lat, lon: place.lon });
     setNavCenter({ lat: place.lat + 0.0037, lon: place.lon + 0.0038 });
     announcedRef.current = new Set(); startedRef.current = false;
+    setRerouteState('idle'); setSimOffRoute(false);
+    rerouteBusyRef.current = false; offSinceRef.current = null;
+    hazardCheckedRef.current = ''; noSafeAnnouncedRef.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage]);
 
@@ -294,8 +319,19 @@ export default function Critical() {
     return () => clearInterval(id);
   }, [stage, sim, arrived, totalRouteM]);
   useEffect(() => {
-    if (stage === 'route' && sim && totalRouteM > 0) setUserPos(pointAlongRoute(route, routeCum, simProgressM));
-  }, [stage, sim, simProgressM, route, routeCum, totalRouteM]);
+    if (stage === 'route' && sim && totalRouteM > 0) {
+      const onRoute = pointAlongRoute(route, routeCum, simProgressM);
+      if (!simOffRoute) { setUserPos(onRoute); return; }
+      // Uji menyimpang (mode uji, berlabel): posisi digeser tegak lurus
+      // ~140 m dari garis rute supaya pemicu reroute bisa dibuktikan
+      // di tempat. Bukan data resmi, hanya simulasi penyimpangan.
+      const ahead = pointAlongRoute(route, routeCum, simProgressM + 50);
+      const kx = 111320 * Math.cos(onRoute.lat * Math.PI / 180), ky = 110540;
+      const dx = (ahead.lon - onRoute.lon) * kx, dy = (ahead.lat - onRoute.lat) * ky;
+      const len = Math.hypot(dx, dy) || 1;
+      setUserPos({ lat: onRoute.lat + (-dx / len) * 140 / ky, lon: onRoute.lon + (dy / len) * 140 / kx });
+    }
+  }, [stage, sim, simProgressM, route, routeCum, totalRouteM, simOffRoute]);
 
   // Di luar mode uji: GPS hidup expo-location. Izin ditolak / paket
   // tidak ada = catatan jujur, posisi terakhir dipakai, langkah tidak
@@ -347,8 +383,8 @@ export default function Critical() {
     [route, routeCum, userPos],
   );
   const progressM = sim ? simProgressM : projection.progressM;
-  const offRouteM = sim ? 0 : projection.offM;
-  const offRoute = stage === 'route' && !sim && offRouteM > 60 && !arrived;
+  const offRouteM = projection.offM;
+  const offRoute = stage === 'route' && offRouteM > 60 && !arrived;
   const remainingM = Math.max(0, totalRouteM - progressM);
   const navKmText = totalRouteM > 0 ? `${(remainingM / 1000).toFixed(1).replace('.', ',')} km` : kmText;
   const navMins = routeMins != null && totalRouteM > 0 ? Math.max(0, Math.ceil(routeMins * remainingM / totalRouteM)) : routeMins;
@@ -501,6 +537,8 @@ export default function Critical() {
   const rimbaSummaryLive = (() => {
     const head = `Halo, aku Rimba. ${sim ? 'Ini simulasi mode uji. ' : ''}Api dua koma empat kilometer dari lokasimu, asap bergerak ke ${SMOKE_TOWARD}, jauhi arah itu.`;
     const tail = 'Titik aman masih contoh dan belum terverifikasi tim. Bila rute tertutup api, berhenti dan hubungi satu satu dua.';
+    if (rerouteState === 'no-safe') return `${head} Tidak ada rute aman menjauhi api dan asap. Berhenti di tempat terbuka yang aman, dan hubungi satu satu dua. ${tail}`;
+    if (rerouteState === 'rerouting') return `${head} Rute sedang dihitung ulang menjauhi asap. Tetap jauhi arah asap. ${remainingWords} ${tail}`;
     if (arrived) return `${head} Kamu sudah sampai di titik aman. ${remainingWords} Tetap waspada. ${tail}`;
     if (offRoute) return `${head} Kamu menyimpang ${fmtDistWords(offRouteM)} dari garis rute. Kembali ke garis hijau, jauhi arah asap. ${remainingWords} ${tail}`;
     if (curStep) {
@@ -537,6 +575,114 @@ export default function Critical() {
     if (!voiceOn || !curStep) return;
     speakRealtime(stepSpeech, [voKeyForStep(curStep, distToManeuverM ?? curStep.distanceM), 'jauhiAsap']);
   };
+  // --- Reroute otomatis -------------------------------------------------
+  // Ambil rute OSRM dari posisi saat ini (opsional lewat waypoint
+  // penghindar) ke titik aman. Mengembalikan null bila gagal.
+  const fetchOsrmRoute = async (from: LatLon, via?: LatLon) => {
+    const coords = via
+      ? `${from.lon},${from.lat};${via.lon},${via.lat};${safe.lon},${safe.lat}`
+      : `${from.lon},${from.lat};${safe.lon},${safe.lat}`;
+    const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=true`);
+    const j = await res.json();
+    const r0 = j.routes?.[0];
+    if (!r0?.geometry?.coordinates?.length) return null;
+    const rawSteps = (r0.legs ?? []).flatMap((leg: any) => leg.steps ?? []);
+    return {
+      route: r0.geometry.coordinates.map(([lon, lat]: number[]) => ({ lat, lon })) as LatLon[],
+      steps: rawSteps.length ? rawSteps.map(translateStep) : null,
+      km: r0.distance / 1000,
+      mins: Math.max(1, Math.round(r0.duration / 60)),
+    };
+  };
+  const applyReroute = (data: NonNullable<Awaited<ReturnType<typeof fetchOsrmRoute>>>, from: LatLon, reason: 'deviate' | 'hazard') => {
+    setRoute(data.route);
+    if (data.steps) { setSteps(data.steps); setStepsError(false); }
+    setRouteKm(data.km); setRouteMins(data.mins);
+    setRouteInfo(`${data.km.toFixed(1).replace('.', ',')} km · sekitar ${data.mins} menit`);
+    setStepIndex(1); setSimProgressM(0); setSimOffRoute(false);
+    setUserPos(from);
+    setNavCenter({ lat: from.lat + 0.0037, lon: from.lon + 0.0038 });
+    announcedRef.current = new Set(); startedRef.current = true;
+    hazardCheckedRef.current = '';
+    setRerouteState('idle');
+    const first = data.steps?.[1] ?? data.steps?.[0];
+    const firstText = first
+      ? ` ${fmtDistWords(first.distanceM)} lagi, ${first.instruction.toLowerCase()}${first.roadName ? ` ke ${first.roadName}` : ''}.`
+      : ' Ikuti garis rute hijau yang baru.';
+    const text = reason === 'deviate'
+      ? `Kamu menyimpang, rute dihitung ulang.${firstText} Jauhi arah asap.`
+      : `Rute dialihkan menjauhi asap.${firstText} Jauhi area merah dan arah asap.`;
+    if (voiceOnRef.current) {
+      speakRealtime(text, reason === 'deviate' ? ['menyimpang', 'ruteDialihkan', 'jauhiAsap'] : ['ruteDialihkan', 'jauhiAsap']);
+    }
+  };
+  const enterNoSafeRoute = () => {
+    setRerouteState('no-safe');
+    if (voiceOnRef.current && !noSafeAnnouncedRef.current) {
+      noSafeAnnouncedRef.current = true;
+      speakRealtime('Tidak ada rute aman menjauhi api dan asap. Berhenti di tempat terbuka yang aman, dan hubungi satu satu dua.', ['jauhiAsap']);
+    }
+  };
+  const reroute = async (reason: 'deviate' | 'hazard') => {
+    if (rerouteBusyRef.current || arrived || stage !== 'route') return;
+    const now = Date.now();
+    if (now - lastRerouteRef.current < 15000) return; // cooldown anti berulang
+    rerouteBusyRef.current = true;
+    lastRerouteRef.current = now;
+    setRerouteState('rerouting');
+    const from = userPos;
+    try {
+      // Titik aman sendiri di dalam bahaya: jangan memaksa ke sana.
+      if (pointInHazard(safe, zones)) { enterNoSafeRoute(); return; }
+      const direct = await fetchOsrmRoute(from).catch(() => null);
+      if (direct && !routeEntersHazard(direct.route, zones)) {
+        applyReroute(direct, from, reason);
+        return;
+      }
+      // Rute langsung gagal / memasuki zona: coba waypoint penghindar
+      // bertingkat kedua sisi api, tiap kandidat dicek ulang.
+      const hit = direct ? checkRoute(direct.route, zones) : null;
+      const zone = zones[hit?.hitZoneIndex ?? 0];
+      if (zone) {
+        for (const via of avoidWaypointCandidates(from, zone)) {
+          const cand = await fetchOsrmRoute(from, via).catch(() => null);
+          if (cand && !routeEntersHazard(cand.route, zones)) {
+            applyReroute(cand, from, reason);
+            return;
+          }
+        }
+      }
+      enterNoSafeRoute();
+    } finally {
+      rerouteBusyRef.current = false;
+    }
+  };
+  const rerouteRef = useRef(reroute);
+  rerouteRef.current = reroute;
+  // Pemicu 1: menyimpang >60 m selama >=3 detik berturut-turut.
+  useEffect(() => {
+    if (stage !== 'route' || arrived || rerouteState !== 'idle') { offSinceRef.current = null; return; }
+    if (offRouteM <= 60) { offSinceRef.current = null; return; }
+    if (offSinceRef.current == null) offSinceRef.current = Date.now();
+    if (Date.now() - offSinceRef.current >= 3000) {
+      offSinceRef.current = null;
+      rerouteRef.current('deviate');
+    }
+  }, [stage, arrived, rerouteState, offRouteM, userPos]);
+  // Pemicu 2: segmen rute di depan memasuki zona api/asap. Dicek sekali
+  // per rute (kunci dari ujung+panjang rute) agar tidak berulang.
+  useEffect(() => {
+    if (stage !== 'route' || arrived || rerouteState !== 'idle' || route.length < 2 || totalRouteM <= 0) return;
+    const key = `${route.length}:${route[0].lat.toFixed(5)},${route[0].lon.toFixed(5)}:${route[route.length - 1].lat.toFixed(5)},${route[route.length - 1].lon.toFixed(5)}:${Math.round(totalRouteM)}`;
+    if (hazardCheckedRef.current === key) return;
+    hazardCheckedRef.current = key;
+    const ahead: LatLon[] = [pointAlongRoute(route, routeCum, progressM)];
+    route.forEach((pt, i) => { if (routeCum[i] > progressM) ahead.push(pt); });
+    if (ahead.length > 1 && routeEntersHazard(ahead, zones)) {
+      rerouteRef.current('hazard');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, arrived, rerouteState, route, totalRouteM]);
   // Suara Rimba OTOMATIS (keputusan terkunci): tanpa ditekan, sekali
   // per ambang per langkah. Ketuk kartu hanya mengulang, tombol
   // speaker mematikan. Langkah pindah saat <25 m dari maneuver atau
@@ -614,9 +760,13 @@ export default function Critical() {
                 {curStep ? (
                   <>
                     <Text style={st.turnDist}>{arrived ? 'Tiba' : fmtDist(distToManeuverM ?? curStep.distanceM)}</Text>
-                    <Text style={st.turnInstr} numberOfLines={2}>{arrived ? 'Kamu sudah di titik aman' : offRoute ? 'Kamu menyimpang dari rute' : `${curStep.instruction}${curStep.roadName ? ` · ${curStep.roadName}` : ''}`}</Text>
-                    {offRoute ? (
-                      <Text style={st.navWarn} numberOfLines={2}>Posisimu {fmtDist(offRouteM)} dari garis rute. Kembali ke garis hijau, jauhi arah asap. Reroute otomatis menyusul.</Text>
+                    <Text style={st.turnInstr} numberOfLines={2}>{arrived ? 'Kamu sudah di titik aman' : rerouteState === 'no-safe' ? 'Berhenti, hubungi 112' : rerouteState === 'rerouting' ? 'Menghitung rute baru…' : offRoute ? 'Kamu menyimpang dari rute' : `${curStep.instruction}${curStep.roadName ? ` · ${curStep.roadName}` : ''}`}</Text>
+                    {rerouteState === 'no-safe' ? (
+                      <Text style={st.navWarn} numberOfLines={2}>Tidak ada rute aman menjauhi api dan asap. Berhenti di tempat terbuka yang aman, hubungi 112.</Text>
+                    ) : rerouteState === 'rerouting' ? (
+                      <Text style={st.navWarn} numberOfLines={2}>Rimba menghitung rute baru yang aman, tetap jauhi arah asap.</Text>
+                    ) : offRoute ? (
+                      <Text style={st.navWarn} numberOfLines={2}>Posisimu {fmtDist(offRouteM)} dari garis rute. Rute dihitung ulang otomatis, jauhi arah asap.</Text>
                     ) : gpsNote ? (
                       <Text style={st.navWarn} numberOfLines={2}>{gpsNote}</Text>
                     ) : null}
@@ -652,6 +802,11 @@ export default function Critical() {
               <Feather name="alert-triangle" size={13} color={siagaUji ? '#7A4A00' : '#B42318'} />
               <Text style={[st.simChipText, siagaUji && st.simChipTextSiaga]} numberOfLines={1}>{simLabel}</Text>
             </View>
+            <Pressable style={st.simChip} onPress={() => setSimOffRoute((v) => !v)}
+              accessibilityRole="button" accessibilityLabel="Uji menyimpang dari rute, simulasi mode uji">
+              <Feather name="shuffle" size={13} color="#B42318" />
+              <Text style={st.simChipText} numberOfLines={1}>{simOffRoute ? 'Uji menyimpang: aktif' : 'Uji menyimpang'}</Text>
+            </Pressable>
           </View>
         ) : null}
 
