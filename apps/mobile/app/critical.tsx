@@ -26,7 +26,7 @@ const SMOKE_TOWARD = 'Tenggara';
 
 // Langkah belokan asli OSRM diterjemahkan ke bahasa awam Indonesia.
 // Tidak ada langkah karangan: kartu hanya menampilkan steps dari rute.
-type RouteStep = { instruction: string; icon: string; distanceM: number; roadName: string };
+type RouteStep = { instruction: string; icon: string; distanceM: number; roadName: string; maneuverType: string; maneuverMod: string };
 function fmtDist(m: number) {
   if (m < 1000) return `${Math.max(10, Math.round(m / 10) * 10)} m`;
   return `${(m / 1000).toFixed(1).replace('.', ',')} km`;
@@ -68,7 +68,43 @@ function translateStep(step: any): RouteStep {
   else if (type === 'fork') { instruction = mod.includes('left') ? 'Di percabangan ambil kiri' : 'Di percabangan ambil kanan'; icon = mod.includes('left') ? 'arrow-up-left' : 'arrow-up-right'; }
   else if (type === 'end of road') { instruction = mod.includes('left') ? 'Di ujung jalan belok kiri' : 'Di ujung jalan belok kanan'; icon = mod.includes('left') ? 'corner-up-left' : 'corner-up-right'; }
   else if (type === 'ramp') { instruction = mod.includes('left') ? 'Ambil jalan keluar kiri' : 'Ambil jalan keluar kanan'; icon = mod.includes('left') ? 'arrow-up-left' : 'arrow-up-right'; }
-  return { instruction, icon, distanceM: step?.distance ?? 0, roadName };
+  return { instruction, icon, distanceM: step?.distance ?? 0, roadName, maneuverType: type, maneuverMod: mod };
+}
+
+// Suara Rimba = audio VO opsi 3 antusias lembut (pilihan Fadil 29 Des
+// 2026), bukan suara sintesis HP. Frasa tetap direkam sebagai mp3 di
+// assets/rimba; angka dinamis (jarak/waktu) tetap tampil sebagai teks.
+// expo-speech hanya cadangan bila audio VO gagal diputar.
+const RIMBA_VO = {
+  ringkasan: require('../assets/rimba/rimba-ringkasan-bahaya.mp3'),
+  belokKanan: require('../assets/rimba/belok-kanan.mp3'),
+  belokKiri: require('../assets/rimba/belok-kiri.mp3'),
+  lurusTerus: require('../assets/rimba/lurus-terus.mp3'),
+  sebentarBelokKanan: require('../assets/rimba/sebentar-belok-kanan.mp3'),
+  sebentarBelokKiri: require('../assets/rimba/sebentar-belok-kiri.mp3'),
+  belokKananSekarang: require('../assets/rimba/belok-kanan-sekarang.mp3'),
+  belokKiriSekarang: require('../assets/rimba/belok-kiri-sekarang.mp3'),
+  putarBalik: require('../assets/rimba/putar-balik.mp3'),
+  tibaTitikAman: require('../assets/rimba/tiba-titik-aman.mp3'),
+  jauhiAsap: require('../assets/rimba/jauhi-asap.mp3'),
+  ruteDialihkan: require('../assets/rimba/rute-dialihkan.mp3'),
+  menyimpang: require('../assets/rimba/menyimpang.mp3'),
+} as const;
+type RimbaVoKey = keyof typeof RIMBA_VO;
+// Frasa VO untuk maneuver langkah saat ini. Jarak langkah OSRM dipakai
+// sebagai kedekatan: <=60 m "sekarang", <=200 m "sebentar lagi".
+function voKeyForStep(step: RouteStep): RimbaVoKey {
+  const mod = step.maneuverMod;
+  if (step.maneuverType === 'arrive') return 'tibaTitikAman';
+  if (mod === 'uturn') return 'putarBalik';
+  const right = mod.includes('right');
+  const left = mod.includes('left');
+  if (right || left) {
+    if (step.distanceM <= 60) return right ? 'belokKananSekarang' : 'belokKiriSekarang';
+    if (step.distanceM <= 200) return right ? 'sebentarBelokKanan' : 'sebentarBelokKiri';
+    return right ? 'belokKanan' : 'belokKiri';
+  }
+  return 'lurusTerus';
 }
 
 export default function Critical() {
@@ -127,11 +163,57 @@ export default function Critical() {
   const minsText = routeMins != null ? `${routeMins} mnt` : '— mnt';
   const arriveText = routeMins != null ? new Date(Date.now() + routeMins * 60000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(':', '.') : '--.--';
   const rimbaSummary = `Halo, aku Rimba. ${sim ? 'Ini simulasi mode uji. ' : ''}Api 2,4 kilometer dari lokasimu, asap bergerak ke ${SMOKE_TOWARD}, jauhi arah itu. Ikuti rute ke titik aman contoh, ${routeInfo}. Titik aman masih contoh dan belum terverifikasi tim. Bila rute tertutup api, berhenti dan hubungi 112.`;
-  const speakText = async (text: string) => {
+  // Player VO Rimba (expo-audio). Satu player aktif; generasi mencegah
+  // klip lama lanjut setelah modal ditutup / suara dimatikan.
+  const voPlayer = useRef<any>(null);
+  const voGen = useRef(0);
+  const stopRimbaVoice = async () => {
+    voGen.current += 1;
+    try { voPlayer.current?.pause(); voPlayer.current?.remove(); } catch {}
+    voPlayer.current = null;
+    try { const Speech = await import('expo-speech'); Speech.stop(); } catch {}
+    setSpeaking(false);
+  };
+  // Putar rangkaian klip VO berurutan. Bila expo-audio/aset gagal,
+  // fallback jujur ke expo-speech dengan catatan di layar.
+  const playRimbaVo = async (keys: RimbaVoKey[], fallbackText: string) => {
+    await stopRimbaVoice();
+    const gen = voGen.current;
+    setSpeaking(true); setSpeechNote('');
+    try {
+      const Audio = await import('expo-audio');
+      try { await Audio.setAudioModeAsync({ playsInSilentMode: true }); } catch {}
+      for (const key of keys) {
+        if (voGen.current !== gen) return;
+        await new Promise<void>((resolve, reject) => {
+          let settled = false;
+          const done = (err?: any) => { if (!settled) { settled = true; err ? reject(err) : resolve(); } };
+          try {
+            const player = Audio.createAudioPlayer(RIMBA_VO[key]);
+            voPlayer.current = player;
+            const sub = player.addListener('playbackStatusUpdate', (status: any) => {
+              if (status?.didJustFinish) { try { sub?.remove(); } catch {} done(); }
+            });
+            // Pengaman bila event selesai tidak datang.
+            setTimeout(() => done(), 30000);
+            player.play();
+          } catch (e) { done(e); }
+        });
+        try { voPlayer.current?.remove(); } catch {}
+        voPlayer.current = null;
+      }
+      if (voGen.current === gen) setSpeaking(false);
+    } catch {
+      if (voGen.current !== gen) return;
+      setSpeechNote('Audio VO Rimba gagal diputar, memakai suara perangkat sebagai cadangan.');
+      speakText(fallbackText, true);
+    }
+  };
+  const speakText = async (text: string, keepNote = false) => {
     try {
       const Speech = await import('expo-speech');
       Speech.stop();
-      setSpeaking(true); setSpeechNote('');
+      setSpeaking(true); if (!keepNote) setSpeechNote('');
       // Suara khas Rimba: pilih suara Indonesia laki-laki yang ada di
       // perangkat, pitch sedikit naik agar terdengar anak laki-laki berani seperti
       // maskot daun, tempo sedikit pelan, dan ucapkan per kalimat dengan
@@ -154,8 +236,8 @@ export default function Critical() {
       });
     } catch { setSpeaking(false); setSpeechNote('Paket suara belum terpasang, baca teksnya ya.'); }
   };
-  const speakRimba = () => speakText(rimbaSummary);
-  const closeRimba = async () => { try { const Speech = await import('expo-speech'); Speech.stop(); } catch {} setSpeaking(false); setRimbaAudio(false); };
+  const speakRimba = () => playRimbaVo(['ringkasan'], rimbaSummary);
+  const closeRimba = async () => { await stopRimbaVoice(); setRimbaAudio(false); };
   const openRimba = () => { setRimbaAudio(true); setTimeout(speakRimba, 350); };
   const curStep = steps?.[0] ?? null;
   const nextStep = steps?.[1] ?? null;
@@ -163,8 +245,13 @@ export default function Critical() {
     ? `${curStep.instruction}${curStep.roadName ? ` ke ${curStep.roadName}` : ''}. ${fmtDist(curStep.distanceM)}.${nextStep ? ` Lalu ${nextStep.instruction.toLowerCase()}.` : ''} Jauhi area merah dan arah asap.`
     : '';
   const toggleVoice = async () => {
-    if (voiceOn) { try { const Speech = await import('expo-speech'); Speech.stop(); } catch {} }
+    if (voiceOn) await stopRimbaVoice();
     setVoiceOn(!voiceOn);
+  };
+  // Ketuk kartu belokan: frasa VO sesuai maneuver + jauhi asap.
+  const speakStep = () => {
+    if (!voiceOn || !curStep) return;
+    playRimbaVo([voKeyForStep(curStep), 'jauhiAsap'], stepSpeech);
   };
   const simLabel = siagaUji ? 'MODE UJI SIAGA · SIMULASI' : 'MODE UJI BAHAYA · SIMULASI';
 
@@ -180,7 +267,7 @@ export default function Critical() {
             Ketuk kartu untuk Rimba membacakan instruksi; tombol kecil
             suara on/off. GPS pindah langkah otomatis belum tahap ini. */}
         <FadeIn>
-          <Pressable onPress={() => { if (voiceOn && stepSpeech) speakText(stepSpeech); }}
+          <Pressable onPress={speakStep}
             accessibilityRole="button"
             accessibilityLabel={curStep ? `Instruksi belokan: ${curStep.instruction}, ${fmtDist(curStep.distanceM)}. Ketuk untuk dengar Rimba` : 'Langkah belokan belum tersedia'}>
             <LinearGradient colors={['#064E3B', '#0B2E23']} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={st.turnCard}>
@@ -250,7 +337,7 @@ export default function Critical() {
               <Image source={require('../assets/rimba.png')} style={st.audioRimba} resizeMode="cover" accessibilityLabel="Rimba" />
               <Text style={st.audioTitle}>{speaking ? 'Rimba sedang bicara…' : 'Halo, aku Rimba'}</Text>
               <Text style={st.audioBody}>{rimbaSummary}</Text>
-              <Text style={st.audioNote}>Rimba membacakan ringkasan dari data rute, api, dan asap. Pengenalan suara untuk bertanya balik belum aktif.</Text>
+              <Text style={st.audioNote}>Suara Rimba adalah audio VO antusias lembut. Ringkasan teks di atas dari data rute, api, dan asap. Pengenalan suara untuk bertanya balik belum aktif.</Text>
               {speechNote ? <Text style={st.audioWarn}>{speechNote}</Text> : null}
               <Pressable style={st.audioPrimary} onPress={speakRimba} accessibilityRole="button" accessibilityLabel="Dengarkan ulang ringkasan Rimba">
                 <Feather name="volume-2" size={18} color="#064E3B" /><Text style={st.audioPrimaryText}>Dengarkan ulang</Text>
