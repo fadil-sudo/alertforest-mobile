@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Image, Modal, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
@@ -93,6 +93,49 @@ function translateStep(step: any): RouteStep {
   const loc = step?.maneuver?.location; return { instruction, icon, distanceM: step?.distance ?? 0, roadName, maneuverType: type, maneuverMod: mod, lon: Array.isArray(loc) ? loc[0] : undefined, lat: Array.isArray(loc) ? loc[1] : undefined, bearing: step?.maneuver?.bearing_after, bearingBefore: step?.maneuver?.bearing_before };
 }
 
+// Geometri rute untuk navigasi hidup: jarak sepanjang garis rute,
+// titik pada jarak tertentu (simulasi bergerak), dan proyeksi posisi
+// GPS ke rute (progres + jarak menyimpang dari garis).
+type LatLon = { lat: number; lon: number };
+function haversineM(a: LatLon, b: LatLon): number {
+  const R = 6371000, dLat = (b.lat - a.lat) * Math.PI / 180, dLon = (b.lon - a.lon) * Math.PI / 180;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function routeCumulative(route: LatLon[]): number[] {
+  const cum = [0];
+  for (let i = 1; i < route.length; i++) cum.push(cum[i - 1] + haversineM(route[i - 1], route[i]));
+  return cum;
+}
+function pointAlongRoute(route: LatLon[], cum: number[], distM: number): LatLon {
+  if (!route.length) return { lat: 0, lon: 0 };
+  const total = cum[cum.length - 1] ?? 0;
+  const d = Math.max(0, Math.min(total, distM));
+  let i = 1;
+  while (i < cum.length - 1 && cum[i] < d) i++;
+  const seg = (cum[i] - cum[i - 1]) || 1;
+  const t = (d - cum[i - 1]) / seg;
+  const a = route[i - 1], b = route[i] ?? a;
+  return { lat: a.lat + (b.lat - a.lat) * t, lon: a.lon + (b.lon - a.lon) * t };
+}
+function projectOnRoute(route: LatLon[], cum: number[], pos: LatLon): { progressM: number; offM: number } {
+  let best = { progressM: 0, offM: Infinity };
+  for (let i = 1; i < route.length; i++) {
+    const a = route[i - 1], b = route[i];
+    // Proyeksi lokal sederhana (meter) cukup untuk segmen jalan pendek.
+    const kx = 111320 * Math.cos(pos.lat * Math.PI / 180), ky = 110540;
+    const ax = (a.lon - pos.lon) * kx, ay = (a.lat - pos.lat) * ky;
+    const bx = (b.lon - pos.lon) * kx, by = (b.lat - pos.lat) * ky;
+    const dx = bx - ax, dy = by - ay;
+    const len2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2));
+    const px = ax + dx * t, py = ay + dy * t;
+    const off = Math.hypot(px, py);
+    if (off < best.offM) best = { progressM: cum[i - 1] + t * ((cum[i] - cum[i - 1]) || 0), offM: off };
+  }
+  return best;
+}
+
 // Suara Rimba realtime: teks persis yang tampil dikirim ke endpoint
 // suara ML service dan dibacakan apa adanya, termasuk jarak, nama
 // jalan, dan instruksi berikutnya. Bila server gagal/timeout,
@@ -161,15 +204,15 @@ function TurnArrow({ step, size = 76 }: { step?: RouteStep | null; size?: number
 
 // Frasa VO untuk maneuver langkah saat ini. Jarak langkah OSRM dipakai
 // sebagai kedekatan: <=60 m "sekarang", <=200 m "sebentar lagi".
-function voKeyForStep(step: RouteStep): RimbaVoKey {
+function voKeyForStep(step: RouteStep, distM: number = step.distanceM): RimbaVoKey {
   const mod = step.maneuverMod;
   if (step.maneuverType === 'arrive') return 'tibaTitikAman';
   if (mod === 'uturn') return 'putarBalik';
   const right = mod.includes('right');
   const left = mod.includes('left');
   if (right || left) {
-    if (step.distanceM <= 60) return right ? 'belokKananSekarang' : 'belokKiriSekarang';
-    if (step.distanceM <= 200) return right ? 'sebentarBelokKanan' : 'sebentarBelokKiri';
+    if (distM <= 60) return right ? 'belokKananSekarang' : 'belokKiriSekarang';
+    if (distM <= 200) return right ? 'sebentarBelokKanan' : 'sebentarBelokKiri';
     return right ? 'belokKanan' : 'belokKiri';
   }
   return 'lurusTerus';
@@ -197,6 +240,20 @@ export default function Critical() {
   const [steps, setSteps] = useState<RouteStep[] | null>(null);
   const [stepsError, setStepsError] = useState(false);
   const [voiceOn, setVoiceOn] = useState(true);
+  // Navigasi hidup: stepIndex = indeks maneuver BERIKUTNYA yang dituju
+  // (0 = depart, jadi mulai dari 1). Posisi user hidup: mode uji
+  // bergerak menyusuri rute secara simulasi berlabel MODE UJI, di luar
+  // mode uji dari GPS expo-location.
+  const [stepIndex, setStepIndex] = useState(1);
+  const [userPos, setUserPos] = useState<LatLon>({ lat: place.lat, lon: place.lon });
+  const [simProgressM, setSimProgressM] = useState(0);
+  const [arrived, setArrived] = useState(false);
+  const [gpsNote, setGpsNote] = useState('');
+  const [navCenter, setNavCenter] = useState<LatLon>({ lat: place.lat + 0.0037, lon: place.lon + 0.0038 });
+  const announcedRef = useRef<Set<string>>(new Set());
+  const startedRef = useRef(false);
+  const voiceOnRef = useRef(true);
+  voiceOnRef.current = voiceOn;
   // Rute mengikuti jalan asli lewat OSRM (gratis, OpenStreetMap).
   useEffect(() => {
     fetch(`https://router.project-osrm.org/route/v1/driving/${place.lon},${place.lat};${safe.lon},${safe.lat}?overview=full&geometries=geojson&steps=true`)
@@ -212,6 +269,59 @@ export default function Critical() {
         setRouteInfo(`${(r0.distance / 1000).toFixed(1).replace('.', ',')} km · sekitar ${Math.max(1, Math.round(r0.duration / 60))} menit`);
       }).catch(() => setStepsError(true));
   }, [place.lat, place.lon]);
+
+  // Masuk tahap rute = mulai navigasi dari awal.
+  useEffect(() => {
+    if (stage !== 'route') return;
+    setStepIndex(1); setSimProgressM(0); setArrived(false); setGpsNote('');
+    setUserPos({ lat: place.lat, lon: place.lon });
+    setNavCenter({ lat: place.lat + 0.0037, lon: place.lon + 0.0038 });
+    announcedRef.current = new Set(); startedRef.current = false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage]);
+
+  const routeCum = useMemo(() => routeCumulative(route), [route]);
+  const totalRouteM = routeCum[routeCum.length - 1] ?? 0;
+
+  // Mode uji: posisi simulasi bergerak menyusuri rute OSRM 12 m/detik
+  // supaya langkah/suara otomatis bisa diuji di tempat. Berlabel
+  // MODE UJI di pill; bukan GPS asli.
+  useEffect(() => {
+    if (stage !== 'route' || !sim || arrived || totalRouteM <= 0) return;
+    const id = setInterval(() => {
+      setSimProgressM((prev) => Math.min(totalRouteM, prev + 6)); // 6 m / 0,5 dtk
+    }, 500);
+    return () => clearInterval(id);
+  }, [stage, sim, arrived, totalRouteM]);
+  useEffect(() => {
+    if (stage === 'route' && sim && totalRouteM > 0) setUserPos(pointAlongRoute(route, routeCum, simProgressM));
+  }, [stage, sim, simProgressM, route, routeCum, totalRouteM]);
+
+  // Di luar mode uji: GPS hidup expo-location. Izin ditolak / paket
+  // tidak ada = catatan jujur, posisi terakhir dipakai, langkah tidak
+  // bergerak sendiri (tidak dikarang).
+  useEffect(() => {
+    if (stage !== 'route' || sim) return;
+    let sub: any = null; let cancelled = false;
+    (async () => {
+      try {
+        const Location = await import('expo-location');
+        const perm = await Location.requestForegroundPermissionsAsync();
+        if (perm.status !== 'granted') {
+          if (!cancelled) setGpsNote('Izin lokasi belum diberikan, langkah belum bergerak otomatis. Aktifkan lokasi untuk panduan hidup.');
+          return;
+        }
+        sub = await Location.watchPositionAsync(
+          { accuracy: Location.Accuracy.High, distanceInterval: 5, timeInterval: 2000 },
+          (loc: any) => { if (!cancelled) setUserPos({ lat: loc.coords.latitude, lon: loc.coords.longitude }); },
+        );
+        if (cancelled) { try { sub?.remove(); } catch {} }
+      } catch {
+        if (!cancelled) setGpsNote('GPS belum tersedia di perangkat ini, langkah belum bergerak otomatis.');
+      }
+    })();
+    return () => { cancelled = true; try { sub?.remove(); } catch {} };
+  }, [stage, sim]);
 
   // Zona puff asap hazard di sekitar titik api, digambar InteractiveMap
   // persis seperti Peta Bahaya (gradasi + puff, tanpa garis keras).
@@ -230,6 +340,20 @@ export default function Critical() {
   const kmText = routeKm != null ? `${routeKm.toFixed(1).replace('.', ',')} km` : '— km';
   const minsText = routeMins != null ? `${routeMins} mnt` : '— mnt';
   const arriveText = routeMins != null ? new Date(Date.now() + routeMins * 60000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(':', '.') : '--.--';
+  // Progres hidup di sepanjang rute: simulasi memakai simProgressM,
+  // GPS diproyeksikan ke garis rute (sekalian jarak menyimpangnya).
+  const projection = useMemo(
+    () => (route.length > 1 ? projectOnRoute(route, routeCum, userPos) : { progressM: 0, offM: 0 }),
+    [route, routeCum, userPos],
+  );
+  const progressM = sim ? simProgressM : projection.progressM;
+  const offRouteM = sim ? 0 : projection.offM;
+  const offRoute = stage === 'route' && !sim && offRouteM > 60 && !arrived;
+  const remainingM = Math.max(0, totalRouteM - progressM);
+  const navKmText = totalRouteM > 0 ? `${(remainingM / 1000).toFixed(1).replace('.', ',')} km` : kmText;
+  const navMins = routeMins != null && totalRouteM > 0 ? Math.max(0, Math.ceil(routeMins * remainingM / totalRouteM)) : routeMins;
+  const navMinsText = navMins != null ? `${navMins} mnt` : minsText;
+  const navArriveText = navMins != null ? new Date(Date.now() + navMins * 60000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(':', '.') : arriveText;
   const routeInfoWords = routeKm != null && routeMins != null
     ? `${decimalWords(routeKm)} kilometer, sekitar ${numWords(routeMins)} menit`
     : 'menghitung rute';
@@ -347,11 +471,23 @@ export default function Critical() {
   const speakRimba = () => speakRealtime(rimbaSummary, ['ringkasan']);
   const closeRimba = async () => { await stopRimbaVoice(); setRimbaAudio(false); };
   const openRimba = () => { setRimbaAudio(true); setTimeout(speakRimba, 350); };
-  const curStep = steps?.[0] ?? null;
-  const nextStep = steps?.[1] ?? null;
+  const curIdx = steps ? Math.min(stepIndex, steps.length - 1) : 0;
+  const curStep = steps?.[curIdx] ?? null;
+  const nextStep = steps?.[curIdx + 1] ?? null;
+  // Jarak tersisa ke maneuver berikutnya: sepanjang rute bila di jalur,
+  // garis lurus GPS bila menyimpang.
+  const maneuverProgressM = curStep?.lat != null && curStep?.lon != null && route.length > 1
+    ? projectOnRoute(route, routeCum, { lat: curStep.lat, lon: curStep.lon }).progressM
+    : null;
+  const distToManeuverM = curStep == null ? null
+    : offRoute && curStep.lat != null && curStep.lon != null
+      ? haversineM(userPos, { lat: curStep.lat, lon: curStep.lon })
+      : maneuverProgressM != null
+        ? Math.max(0, maneuverProgressM - progressM)
+        : curStep.distanceM;
   // Teks suara = isi kartu belokan persis, jarak ditulis kata.
   const stepSpeech = curStep
-    ? `${fmtDistWords(curStep.distanceM)}. ${curStep.instruction}${curStep.roadName ? ` ke ${curStep.roadName}` : ''}.${nextStep ? ` Lalu ${nextStep.instruction.toLowerCase()}, ${fmtDistWords(nextStep.distanceM)}.` : ' Ke titik aman contoh.'} Jauhi area merah dan arah asap.`
+    ? `${fmtDistWords(distToManeuverM ?? curStep.distanceM)}. ${curStep.instruction}${curStep.roadName ? ` ke ${curStep.roadName}` : ''}.${nextStep ? ` Kemudian ${nextStep.instruction.toLowerCase()}, ${fmtDistWords(nextStep.distanceM)}.` : ' Ke titik aman contoh.'} Jauhi area merah dan arah asap.`
     : '';
   const toggleVoice = async () => {
     if (voiceOn) await stopRimbaVoice();
@@ -361,25 +497,77 @@ export default function Critical() {
   // realtime; rekaman VO maneuver + jauhi asap hanya cadangan.
   const speakStep = () => {
     if (!voiceOn || !curStep) return;
-    speakRealtime(stepSpeech, [voKeyForStep(curStep), 'jauhiAsap']);
+    speakRealtime(stepSpeech, [voKeyForStep(curStep, distToManeuverM ?? curStep.distanceM), 'jauhiAsap']);
   };
+  // Suara Rimba OTOMATIS (keputusan terkunci): tanpa ditekan, sekali
+  // per ambang per langkah. Ketuk kartu hanya mengulang, tombol
+  // speaker mematikan. Langkah pindah saat <25 m dari maneuver atau
+  // posisi melewatinya (progres >= titik maneuver => jarak 0).
+  useEffect(() => {
+    if (stage !== 'route' || !steps || !curStep || distToManeuverM == null || arrived) return;
+    const road = curStep.roadName ? ` ke ${curStep.roadName}` : '';
+    const instrLower = curStep.instruction.toLowerCase();
+    const announce = (key: string, text: string, fallback: RimbaVoKey[]) => {
+      if (!voiceOnRef.current || announcedRef.current.has(key)) return;
+      announcedRef.current.add(key);
+      speakRealtime(text, fallback);
+    };
+    if (distToManeuverM <= 25) {
+      if (curStep.maneuverType === 'arrive') {
+        announce(`${curIdx}:arrive`, 'Kamu sudah sampai di titik aman. Tetap waspada, jauhi arah asap.', ['tibaTitikAman']);
+        setArrived(true);
+        return;
+      }
+      const nowText = curStep.maneuverMod === 'uturn'
+        ? `Putar balik sekarang bila aman.${nextStep ? ` Kemudian ${nextStep.instruction.toLowerCase()}, ${fmtDistWords(nextStep.distanceM)}.` : ''}`
+        : `${curStep.instruction} sekarang${road}.${nextStep ? ` Kemudian ${nextStep.instruction.toLowerCase()}, ${fmtDistWords(nextStep.distanceM)}.` : ''} Jauhi arah asap.`;
+      announce(`${curIdx}:now`, nowText, [voKeyForStep(curStep, 0), 'jauhiAsap']);
+      // Segmen berikutnya pendek: pengingat 300 m-nya sudah tercakup
+      // kalimat "Kemudian ..." di atas, jangan tumpang tindih.
+      if (nextStep && nextStep.distanceM <= 300) announcedRef.current.add(`${curIdx + 1}:300`);
+      setStepIndex(curIdx + 1);
+      setNavCenter({ lat: userPos.lat + 0.0037, lon: userPos.lon + 0.0038 });
+      return;
+    }
+    if (!voiceOn) return;
+    if (!startedRef.current) {
+      startedRef.current = true;
+      const depart = steps[0]?.instruction ?? 'Berangkat mengikuti rute';
+      const firstText = curStep.maneuverType === 'arrive'
+        ? `${depart}. Ikuti rute hijau, ${fmtDistWords(distToManeuverM)} lagi ke titik aman. Jauhi area merah dan arah asap.`
+        : `${depart}. ${fmtDistWords(distToManeuverM)} lagi, ${instrLower}${road}. Jauhi area merah dan arah asap.`;
+      announce('start', firstText, [voKeyForStep(curStep, distToManeuverM), 'jauhiAsap']);
+      if (distToManeuverM <= 300) announcedRef.current.add(`${curIdx}:300`);
+      if (distToManeuverM <= 50) announcedRef.current.add(`${curIdx}:50`);
+      return;
+    }
+    if (distToManeuverM <= 50) {
+      announcedRef.current.add(`${curIdx}:300`);
+      announce(`${curIdx}:50`, `Sebentar lagi, ${instrLower}${road}.`, [voKeyForStep(curStep, 50)]);
+    } else if (distToManeuverM <= 300) {
+      announce(`${curIdx}:300`, `${fmtDistWords(distToManeuverM)} lagi, ${instrLower}${road}. Jauhi arah asap.`,
+        [voKeyForStep(curStep, distToManeuverM), 'jauhiAsap']);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, steps, curIdx, distToManeuverM, voiceOn, arrived]);
+
   const simLabel = siagaUji ? 'MODE UJI SIAGA · SIMULASI' : 'MODE UJI BAHAYA · SIMULASI';
 
   if (stage === 'route') {
     return (
       <View style={st.full}>
-        <InteractiveMap variant="mono3d" center={{ lat: place.lat + 0.0037, lon: place.lon + 0.0038 }} zoom={14.5} mode="3d-nav"
-          userLocation={{ lat: place.lat, lon: place.lon }} route={route} turnPoint={nextStep?.lat != null && nextStep?.lon != null ? { lat: nextStep.lat, lon: nextStep.lon, bearing: nextStep.bearingBefore ?? nextStep.bearing ?? 0, kind: arrowKind(nextStep) } : null}
+        <InteractiveMap variant="mono3d" center={navCenter} zoom={14.5} mode="3d-nav"
+          userLocation={userPos} route={route} turnPoint={curStep?.lat != null && curStep?.lon != null ? { lat: curStep.lat, lon: curStep.lon, bearing: curStep.bearingBefore ?? curStep.bearing ?? 0, kind: arrowKind(curStep) } : null}
           polygons={polygons} markers={markers}
           style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
 
-        {/* Kartu belokan besar di atas peta: langkah asli OSRM indeks 0.
-            Ketuk kartu untuk Rimba membacakan instruksi; tombol kecil
-            suara on/off. GPS pindah langkah otomatis belum tahap ini. */}
+        {/* Kartu belokan besar di atas peta: maneuver berikutnya dari
+            langkah asli OSRM, jarak tersisa hidup. Rimba bersuara
+            otomatis per ambang; ketuk kartu hanya mengulang. */}
         <FadeIn>
           <Pressable onPress={speakStep}
             accessibilityRole="button"
-            accessibilityLabel={curStep ? `Instruksi belokan: ${curStep.instruction}, ${fmtDist(curStep.distanceM)}. Ketuk untuk dengar Rimba` : 'Langkah belokan belum tersedia'}>
+            accessibilityLabel={curStep ? `Instruksi belokan: ${curStep.instruction}, ${fmtDist(distToManeuverM ?? curStep.distanceM)}. Ketuk untuk dengar Rimba` : 'Langkah belokan belum tersedia'}>
             <LinearGradient colors={['#064E3B', '#0B2E23']} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={st.turnCard}>
               <View style={st.turnArrow}>
                 <TurnArrow step={curStep} size={76} />
@@ -387,8 +575,13 @@ export default function Critical() {
               <View style={{ flex: 1, gap: 1 }}>
                 {curStep ? (
                   <>
-                    <Text style={st.turnDist}>{fmtDist(curStep.distanceM)}</Text>
-                    <Text style={st.turnInstr} numberOfLines={2}>{curStep.instruction}{curStep.roadName ? ` · ${curStep.roadName}` : ''}</Text>
+                    <Text style={st.turnDist}>{arrived ? 'Tiba' : fmtDist(distToManeuverM ?? curStep.distanceM)}</Text>
+                    <Text style={st.turnInstr} numberOfLines={2}>{arrived ? 'Kamu sudah di titik aman' : offRoute ? 'Kamu menyimpang dari rute' : `${curStep.instruction}${curStep.roadName ? ` · ${curStep.roadName}` : ''}`}</Text>
+                    {offRoute ? (
+                      <Text style={st.navWarn} numberOfLines={2}>Posisimu {fmtDist(offRouteM)} dari garis rute. Kembali ke garis hijau, jauhi arah asap. Reroute otomatis menyusul.</Text>
+                    ) : gpsNote ? (
+                      <Text style={st.navWarn} numberOfLines={2}>{gpsNote}</Text>
+                    ) : null}
                     {nextStep ? (
                       <View style={st.thenRow}>
                         <Text style={st.thenLabel}>Kemudian</Text>
@@ -435,10 +628,10 @@ export default function Critical() {
             </Pressable>
             <View style={st.navCenter}>
               <View style={st.navTimeRow}>
-                <Text style={st.navTime}>{minsText}</Text>
+                <Text style={st.navTime}>{navMinsText}</Text>
                 <MaterialCommunityIcons name="leaf" size={20} color="#8FE63F" />
               </View>
-              <Text style={st.navSub}>{kmText} · tiba {arriveText}</Text>
+              <Text style={st.navSub}>{navKmText} · tiba {navArriveText}</Text>
             </View>
             <Pressable style={st.navCircle} onPress={openRimba}
               accessibilityRole="button" accessibilityLabel="Bicara dengan Rimba, dengarkan ringkasan keselamatan">
@@ -671,6 +864,7 @@ const st = StyleSheet.create({
   turnDist: { fontFamily: F, fontSize: 30, lineHeight: 34, fontWeight: '800', color: '#8FE63F' },
   turnInstr: { fontFamily: F, fontSize: 17, lineHeight: 22, fontWeight: '800', color: '#fff' },
   turnNext: { fontFamily: F, fontSize: 13, lineHeight: 18, fontWeight: '600', color: 'rgba(255,255,255,0.78)' },
+  navWarn: { fontFamily: F, fontSize: 12.5, lineHeight: 17, fontWeight: '700', color: '#FFD9A8' },
   voiceToggle: { width: 38, height: 38, borderRadius: 19, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.45)', backgroundColor: 'rgba(255,255,255,0.10)', alignItems: 'center', justifyContent: 'center' },
   pillRow: { position: 'absolute', top: 186, left: 16, right: 16, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 10 },
   simChip: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FEE4E2', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
