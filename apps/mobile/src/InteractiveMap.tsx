@@ -293,13 +293,47 @@ function userMarkerHtml() {
 // tiap +-150 m mengikuti bearing segmen; panah belokan lebih besar di
 // titik maneuver berikutnya bila turnPoint diberikan. Rute casing putih
 // + hijau daun yang sudah ada tidak diubah.
-const CHEVRON_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">'
-  + '<path d="M24 5 L43 40 L24 29 L5 40 Z" fill="#FFFFFF" stroke="#064E3B" stroke-width="4" stroke-linejoin="round"/></svg>');
-const TURN_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72">'
-  + '<circle cx="36" cy="36" r="32" fill="#064E3B" stroke="#FFFFFF" stroke-width="5"/>'
-  + '<path d="M36 14 L54 50 L36 39 L18 50 Z" fill="#FFFFFF"/></svg>');
+// Ikon panah digambar ke canvas 96px lalu addImage sinkron dari ImageData.
+// map.loadImage dengan SVG data-URI gagal di MapLibre WebView native
+// (callback error, layer tidak pernah ditambah) sehingga panah tidak muncul
+// di HP walau data chevron-nya ada; canvas menghindari jalur itu sepenuhnya.
+function drawArrowIcon(kind: 'chevron' | 'turn') {
+  const c = document.createElement('canvas');
+  c.width = 96; c.height = 96;
+  const x = c.getContext('2d')!;
+  x.lineJoin = 'round';
+  if (kind === 'turn') {
+    x.beginPath(); x.arc(48, 48, 41, 0, Math.PI * 2);
+    x.fillStyle = '#064E3B'; x.fill();
+    x.lineWidth = 8; x.strokeStyle = '#FFFFFF'; x.stroke();
+    x.beginPath();
+    x.moveTo(48, 20); x.lineTo(73, 71); x.lineTo(48, 56); x.lineTo(23, 71); x.closePath();
+    x.fillStyle = '#FFFFFF'; x.fill();
+  } else {
+    x.beginPath();
+    x.moveTo(48, 9); x.lineTo(87, 81); x.lineTo(48, 58); x.lineTo(9, 81); x.closePath();
+    x.fillStyle = '#FFFFFF'; x.fill();
+    x.lineWidth = 8; x.strokeStyle = '#064E3B'; x.stroke();
+  }
+  return x.getImageData(0, 0, 96, 96);
+}
+function ensureArrowImages(map: any) {
+  if (!map.hasImage('af-chevron')) map.addImage('af-chevron', drawArrowIcon('chevron'), { pixelRatio: 2 });
+  if (!map.hasImage('af-turn')) map.addImage('af-turn', drawArrowIcon('turn'), { pixelRatio: 96 / 72 });
+}
+// Versi JS yang sama untuk inject WebView native.
+const ARROW_ICONS_JS = `
+  const drawArrowIcon=(kind)=>{const c=document.createElement('canvas');c.width=96;c.height=96;
+    const x=c.getContext('2d');x.lineJoin='round';
+    if(kind==='turn'){x.beginPath();x.arc(48,48,41,0,Math.PI*2);x.fillStyle='#064E3B';x.fill();
+      x.lineWidth=8;x.strokeStyle='#FFFFFF';x.stroke();x.beginPath();
+      x.moveTo(48,20);x.lineTo(73,71);x.lineTo(48,56);x.lineTo(23,71);x.closePath();
+      x.fillStyle='#FFFFFF';x.fill();}
+    else{x.beginPath();x.moveTo(48,9);x.lineTo(87,81);x.lineTo(48,58);x.lineTo(9,81);x.closePath();
+      x.fillStyle='#FFFFFF';x.fill();x.lineWidth=8;x.strokeStyle='#064E3B';x.stroke();}
+    return x.getImageData(0,0,96,96);};
+  if(!map.hasImage('af-chevron'))map.addImage('af-chevron',drawArrowIcon('chevron'),{pixelRatio:2});
+  if(!map.hasImage('af-turn'))map.addImage('af-turn',drawArrowIcon('turn'),{pixelRatio:96/72});`;
 function bearingDeg(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
   const y = Math.sin(((b.lon - a.lon) * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180);
   const x = Math.cos((a.lat * Math.PI) / 180) * Math.sin((b.lat * Math.PI) / 180)
@@ -608,25 +642,23 @@ export default function InteractiveMap({
           paint: { 'line-color': '#B6F09C', 'line-width': 2.2, 'line-dasharray': [0, 2.4] },
         });
     }
-    // Chevron arah + panah belokan di dalam peta, di atas garis rute.
+    // Chevron arah + panah belokan di dalam peta, di atas garis rute
+    // dan bangunan: ikon canvas sinkron, layer ditambah terakhir lalu
+    // moveLayer ke paling atas tiap redraw.
     setSource('af-route-arrows', routeArrowsGeoJson(route, turnPoint));
-    const addArrowLayers = () => {
-      if (!map.getLayer('af-route-chevrons') && map.hasImage('af-chevron'))
-        map.addLayer({ id: 'af-route-chevrons', type: 'symbol', source: 'af-route-arrows',
-          filter: ['==', ['get', 'kind'], 'chevron'],
-          layout: { 'icon-image': 'af-chevron', 'icon-size': 0.62, 'icon-rotate': ['get', 'bearing'],
-            'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
-      if (!map.getLayer('af-route-turn') && map.hasImage('af-turn'))
-        map.addLayer({ id: 'af-route-turn', type: 'symbol', source: 'af-route-arrows',
-          filter: ['==', ['get', 'kind'], 'turn'],
-          layout: { 'icon-image': 'af-turn', 'icon-size': 0.85, 'icon-rotate': ['get', 'bearing'],
-            'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
-    };
-    if (map.hasImage('af-chevron') && map.hasImage('af-turn')) addArrowLayers();
-    else {
-      if (!map.hasImage('af-chevron')) map.loadImage(CHEVRON_SVG, (e: any, img: any) => { if (!e && img && !map.hasImage('af-chevron')) { map.addImage('af-chevron', img); addArrowLayers(); } });
-      if (!map.hasImage('af-turn')) map.loadImage(TURN_SVG, (e: any, img: any) => { if (!e && img && !map.hasImage('af-turn')) { map.addImage('af-turn', img); addArrowLayers(); } });
-    }
+    ensureArrowImages(map);
+    if (!map.getLayer('af-route-chevrons'))
+      map.addLayer({ id: 'af-route-chevrons', type: 'symbol', source: 'af-route-arrows',
+        filter: ['==', ['get', 'kind'], 'chevron'],
+        layout: { 'icon-image': 'af-chevron', 'icon-size': 0.62, 'icon-rotate': ['get', 'bearing'],
+          'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
+    if (!map.getLayer('af-route-turn'))
+      map.addLayer({ id: 'af-route-turn', type: 'symbol', source: 'af-route-arrows',
+        filter: ['==', ['get', 'kind'], 'turn'],
+        layout: { 'icon-image': 'af-turn', 'icon-size': 0.85, 'icon-rotate': ['get', 'bearing'],
+          'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
+    map.moveLayer('af-route-chevrons');
+    map.moveLayer('af-route-turn');
   };
 
   useEffect(() => {
@@ -827,13 +859,10 @@ export default function InteractiveMap({
         map.addLayer({id:'rtd',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#B6F09C','line-width':2.2,'line-dasharray':[0,2.4]}});` : ''}
       ${route && route.length > 1 || turnPoint ? `(()=>{const data=${JSON.stringify(routeArrowsGeoJson(route, turnPoint))};
         map.addSource('rtarr',{type:'geojson',data});
-        const addArrowLayers=()=>{
-          if(!map.getLayer('rtchev')&&map.hasImage('af-chevron'))map.addLayer({id:'rtchev',type:'symbol',source:'rtarr',filter:['==',['get','kind'],'chevron'],layout:{'icon-image':'af-chevron','icon-size':0.62,'icon-rotate':['get','bearing'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
-          if(!map.getLayer('rtturn')&&map.hasImage('af-turn'))map.addLayer({id:'rtturn',type:'symbol',source:'rtarr',filter:['==',['get','kind'],'turn'],layout:{'icon-image':'af-turn','icon-size':0.85,'icon-rotate':['get','bearing'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});};
-        if(map.hasImage('af-chevron')&&map.hasImage('af-turn'))addArrowLayers();
-        else{
-          if(!map.hasImage('af-chevron'))map.loadImage(${JSON.stringify(CHEVRON_SVG)},(e,img)=>{if(!e&&img&&!map.hasImage('af-chevron')){map.addImage('af-chevron',img);addArrowLayers();}});
-          if(!map.hasImage('af-turn'))map.loadImage(${JSON.stringify(TURN_SVG)},(e,img)=>{if(!e&&img&&!map.hasImage('af-turn')){map.addImage('af-turn',img);addArrowLayers();}});}
+        ${ARROW_ICONS_JS}
+        if(!map.getLayer('rtchev'))map.addLayer({id:'rtchev',type:'symbol',source:'rtarr',filter:['==',['get','kind'],'chevron'],layout:{'icon-image':'af-chevron','icon-size':0.62,'icon-rotate':['get','bearing'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
+        if(!map.getLayer('rtturn'))map.addLayer({id:'rtturn',type:'symbol',source:'rtarr',filter:['==',['get','kind'],'turn'],layout:{'icon-image':'af-turn','icon-size':0.85,'icon-rotate':['get','bearing'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
+        map.moveLayer('rtchev');map.moveLayer('rtturn');
         })();` : ''}
       ${userLocation ? `const u=document.createElement('div');u.innerHTML=${JSON.stringify(userMarkerHtml())};window.__afMarkers.push(new maplibregl.Marker({element:u,anchor:'bottom'}).setLngLat([${userLocation.lon},${userLocation.lat}]).addTo(map));` : ''}
       ${markers.map((m) => { const c = m.color ?? (m.kind === 'safe' ? '#15803D' : m.kind === 'home' ? '#064E3B' : '#E52421'); const g = m.kind === 'home' ? '⌂' : '●'; return `(()=>{const el=document.createElement('div');el.style.cssText='display:flex;flex-direction:column;align-items:center';el.innerHTML=${JSON.stringify(monoMarker(m, c, g))};el.onclick=()=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('${m.id}');window.__afMarkers.push(new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([${m.lon},${m.lat}]).addTo(map));})();`; }).join(' ')}
