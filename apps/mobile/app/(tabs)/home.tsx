@@ -32,6 +32,7 @@ export default function Home() {
     return () => { live = false; };
   }, [place.lat, place.lon, retry]);
 
+  // Level murni dari data asli: penilaian alert, cadangan skor risiko.
   const level = alert?.level ?? (risk?.level === 'critical' ? 'critical' : risk?.level === 'moderate' ? 'siaga' : 'aman');
   const headline = state === 'loading' ? 'Memeriksa sekitarmu…'
     : level === 'critical' ? 'Api mendekat.\nBergerak sekarang.'
@@ -91,7 +92,10 @@ export default function Home() {
             </View> : null}
           </View></FadeIn>
           <FadeIn delay={160}><View style={{ gap: 10, paddingHorizontal: 20 }}>
-            <BigBtn label="Lihat peta api" icon="map" onPress={() => router.push('/(tabs)/map' as any)} />
+            {level === 'critical' ? (
+              <BigBtn label="Mulai rute ke titik aman" icon="navigation" onPress={() => router.push('/critical' as any)} />
+            ) : null}
+            <BigBtn label="Lihat peta api" icon="map" tone={level === 'critical' ? 'ghost' : undefined} onPress={() => router.push('/(tabs)/map' as any)} />
             <BigBtn label="Laporkan asap atau api" icon="camera" tone="ghost" onPress={() => router.push('/(tabs)/report' as any)} />
           </View></FadeIn>
         </>

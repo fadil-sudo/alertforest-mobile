@@ -82,6 +82,7 @@ export default function PrediksiScreen() {
 
   useEffect(() => { muat(); }, [muat]);
 
+  // Suasana maskot murni dari data asli alert/risiko/asap.
   const suasana = suasanaDari(memuat ? null : keadaan);
   const gelapHero = suasana === 'bahaya';
 
@@ -226,7 +227,7 @@ const s = StyleSheet.create({
   tempat: { fontFamily: huruf.keluarga, ...huruf.kecil, color: warna.daunMuda },
   sapa: { fontFamily: huruf.keluarga, fontSize: 25, lineHeight: 32, fontWeight: '800', color: warna.putih, letterSpacing: -0.3 },
   subPill: { alignSelf: 'flex-start', backgroundColor: 'rgba(3,43,32,0.66)', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 9, marginTop: 10 },
-  heroKecil: { color: '#fff', fontFamily: huruf.keluarga, fontSize: 13, lineHeight: 19, color: '#D7EADF' },
+  heroKecil: { fontFamily: huruf.keluarga, fontSize: 13, lineHeight: 19, color: '#fff' },
   judulKartu: { fontFamily: huruf.keluarga, ...huruf.judul, color: warna.tinta },
   badan: { fontFamily: huruf.keluarga, ...huruf.badan, color: '#405047' },
   memuat: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
