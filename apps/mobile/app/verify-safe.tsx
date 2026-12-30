@@ -65,10 +65,10 @@ function hazardFor(c: Candidate, fires: Hotspot[], smokeIndex: number | null): H
     ? Math.min(...fires.map((f) => haversineKm(c.lat, c.lon, f.lat, f.lon)))
     : null;
   const facCount = c.facilities?.filter(Boolean).length ?? 0;
-  // Skor prioritas relevansi kejadian (bukan skor kelayakan):
-  // api dekat 0-50 (meluruh eksponensial, api 5 km jauh lebih
-  // mendesak daripada 25 km), asap 0-30, fasilitas lengkap 0-20
-  // (6 fasilitas acuan form report-safe).
+  // Skor prioritas relevansi kejadian (bukan skor kelayakan, dan
+  // BUKAN dari lokasi admin): kedekatan kandidat ke api aktif
+  // 0-50 (meluruh eksponensial, api 5 km jauh lebih mendesak
+  // daripada 25 km), asap 0-30, fasilitas lengkap 0-20.
   const firePts = nearestKm == null ? 0 : 50 * Math.exp(-nearestKm / 15);
   const smokePts = smokeIndex == null ? 0 : (30 * smokeIndex) / 100;
   const facPts = (20 * Math.min(facCount, 6)) / 6;
@@ -413,8 +413,8 @@ export default function VerifySafe() {
             <>
               <Text style={s.count}>{ordered.length} dari {candidates.length} kandidat menunggu pemeriksaan</Text>
               <View style={s.filterCard}>
-                <Text style={s.filterTitle}>Saringan radius dari lokasi admin</Text>
-                <Text style={s.small}>Acuan: {place.name} ({place.lat.toFixed(5)}, {place.lon.toFixed(5)}). Lokasi tersimpan/manual adalah bawaan dan menang atas GPS otomatis.</Text>
+                <Text style={s.filterTitle}>Wilayah periksa saya (admin)</Text>
+                <Text style={s.small}>Prioritas antrean dari kedekatan ke api aktif, bukan lokasi admin. Saringan ini hanya alat bantu memeriksa wilayah sendiri. Acuan: {place.name} ({place.lat.toFixed(5)}, {place.lon.toFixed(5)}).</Text>
                 <View style={s.filterRow}>
                   {([3, 5, 10, null] as (number | null)[]).map((r) => (
                     <Pressable key={String(r)} accessibilityRole="button"
