@@ -129,7 +129,16 @@ export default function VerifySafe() {
   const [notice, setNotice] = useState('');
   // Moderasi api/asap: fires untuk penanda peta, hazardById untuk
   // vonis + skor prioritas tiap kandidat.
-  const [place] = useState<UserPlace>(() => loadSavedPlace() ?? FALLBACK_PLACE);
+  const [savedPlace] = useState<UserPlace | null>(() => loadSavedPlace());
+  const [place, setPlace] = useState<UserPlace>(() => savedPlace ?? FALLBACK_PLACE);
+  const [gpsBusy, setGpsBusy] = useState(false);
+  const [gpsNote, setGpsNote] = useState('');
+  const [radiusKm, setRadiusKm] = useState<number | null>(25);
+  const [bulkMode, setBulkMode] = useState(false);
+  const [bulkIds, setBulkIds] = useState<number[]>([]);
+  const [bulkConfirm, setBulkConfirm] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkReport, setBulkReport] = useState<string[]>([]);
   const [fires, setFires] = useState<Hotspot[]>([]);
   const [hazardById, setHazardById] = useState<Record<number, Hazard> | null>(null);
   const [hazardState, setHazardState] = useState<'idle' | 'loading' | 'ok' | 'partial' | 'error'>('idle');
@@ -138,6 +147,71 @@ export default function VerifySafe() {
   const smokeCache = useRef(new Map<string, number>());
 
   const select = (id: number) => { setSelectedId(id); setConfirmId(null); };
+
+  // GPS hanya atas ketukan tombol admin. Lokasi tersimpan/manual
+  // adalah bawaan dan tidak ditimpa otomatis; tombol ini pilihan
+  // eksplisit admin untuk menyaring dari posisi fisiknya sekarang.
+  const useGps = async () => {
+    if (gpsBusy) return;
+    setGpsBusy(true);
+    setGpsNote('');
+    try {
+      const Location = await import('expo-location');
+      const perm = await Location.requestForegroundPermissionsAsync();
+      if (perm.status !== 'granted') {
+        setGpsNote('Izin lokasi belum diberikan. Saringan tetap memakai lokasi tersimpan/manual.');
+        return;
+      }
+      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      setPlace({ ...place, lat: loc.coords.latitude, lon: loc.coords.longitude, name: 'Lokasi GPS admin' });
+      setGpsNote('Saringan memakai lokasi GPS admin saat ini.');
+    } catch {
+      setGpsNote('GPS belum tersedia di perangkat ini. Saringan tetap memakai lokasi tersimpan/manual.');
+    } finally {
+      setGpsBusy(false);
+    }
+  };
+
+  const useSavedPlace = () => {
+    setPlace(savedPlace ?? FALLBACK_PLACE);
+    setGpsNote(savedPlace ? 'Saringan kembali memakai lokasi tersimpan/manual.' : 'Belum ada lokasi tersimpan, memakai lokasi cadangan.');
+  };
+
+  const toggleBulk = (c: Candidate) => {
+    const hz = hazardById?.[c.id];
+    if (!hz || hz.level === 'merah') return;
+    setBulkConfirm(false);
+    setBulkIds((prev) => prev.includes(c.id) ? prev.filter((id) => id !== c.id) : [...prev, c.id]);
+  };
+
+  const approveBulk = async () => {
+    if (bulkBusy || !bulkIds.length) return;
+    const chosen = (candidates ?? []).filter((c) => bulkIds.includes(c.id)
+      && hazardById?.[c.id] && hazardById[c.id].level !== 'merah');
+    setBulkBusy(true);
+    setError('');
+    const report: string[] = [];
+    for (const c of chosen) {
+      try {
+        const res = await fetch(FN, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-team-key': teamKey },
+          body: JSON.stringify({ id: c.id, action: 'approve' }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error ?? 'server menolak');
+        report.push(`Berhasil: ${c.name} disahkan.`);
+      } catch (e: any) {
+        report.push(`Gagal: ${c.name} — ${e?.message ?? 'tidak bisa terhubung'}.`);
+      }
+    }
+    setBulkReport(report);
+    setBulkIds([]);
+    setBulkConfirm(false);
+    setBulkMode(false);
+    setBulkBusy(false);
+    await load(teamKey.trim());
+  };
 
   // Muat data api/asap asli lalu hitung vonis + prioritas di layar.
   // Api: satu panggilan fetchHotspots dari titik tengah kandidat
@@ -258,11 +332,21 @@ export default function VerifySafe() {
 
   // Antrean prioritas: skor relevansi tertinggi di atas. Tanpa data
   // api/asap yang berhasil dimuat, urutan bawaan server dipertahankan.
-  const ordered = useMemo(() => {
+  const orderedAll = useMemo(() => {
     if (!candidates) return [];
     if (!hazardById || (hazardState !== 'ok' && hazardState !== 'partial')) return candidates;
     return [...candidates].sort((a, b) => (hazardById[b.id]?.score ?? 0) - (hazardById[a.id]?.score ?? 0));
   }, [candidates, hazardById, hazardState]);
+  const distanceById = useMemo(() => {
+    const map: Record<number, number> = {};
+    for (const c of candidates ?? []) map[c.id] = haversineKm(place.lat, place.lon, c.lat, c.lon);
+    return map;
+  }, [candidates, place.lat, place.lon]);
+  const ordered = useMemo(() => radiusKm == null
+    ? orderedAll
+    : orderedAll.filter((c) => (distanceById[c.id] ?? Infinity) <= radiusKm),
+  [orderedAll, radiusKm, distanceById]);
+  const bulkChosen = ordered.filter((c) => bulkIds.includes(c.id));
   const selected = ordered.find((c) => c.id === selectedId) ?? ordered[0] ?? null;
   const selectedHazard = selected ? hazardById?.[selected.id] ?? null : null;
   const verdict = selectedHazard ? VERDICT[selectedHazard.level] : null;
@@ -327,7 +411,81 @@ export default function VerifySafe() {
             </View>
           ) : (
             <>
-              <Text style={s.count}>{candidates.length} kandidat menunggu pemeriksaan</Text>
+              <Text style={s.count}>{ordered.length} dari {candidates.length} kandidat menunggu pemeriksaan</Text>
+              <View style={s.filterCard}>
+                <Text style={s.filterTitle}>Saringan radius dari lokasi admin</Text>
+                <Text style={s.small}>Acuan: {place.name} ({place.lat.toFixed(5)}, {place.lon.toFixed(5)}). Lokasi tersimpan/manual adalah bawaan dan menang atas GPS otomatis.</Text>
+                <View style={s.filterRow}>
+                  {([10, 25, null] as (number | null)[]).map((r) => (
+                    <Pressable key={String(r)} accessibilityRole="button"
+                      accessibilityLabel={r == null ? 'Semua wilayah' : `Radius ${r} kilometer`}
+                      onPress={() => { setRadiusKm(r); setBulkIds([]); setBulkConfirm(false); }}
+                      style={[s.filterChip, radiusKm === r && s.filterChipActive]}>
+                      <Text style={[s.filterChipText, radiusKm === r && s.filterChipTextActive]}>{r == null ? 'Semua wilayah' : `${r} km`}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+                <View style={s.filterRow}>
+                  <Pressable accessibilityRole="button" disabled={gpsBusy} onPress={useGps}
+                    style={[s.secondaryBtn, s.filterBtn, gpsBusy && s.btnDisabled]}>
+                    {gpsBusy ? <ActivityIndicator color={C.green} /> : <Text style={s.secondaryBtnText}>Pakai GPS saya</Text>}
+                  </Pressable>
+                  <Pressable accessibilityRole="button" onPress={useSavedPlace} style={[s.secondaryBtn, s.filterBtn]}>
+                    <Text style={s.secondaryBtnText}>Lokasi tersimpan</Text>
+                  </Pressable>
+                  <Pressable accessibilityRole="button"
+                    onPress={() => { setBulkMode((v) => !v); setBulkIds([]); setBulkConfirm(false); }}
+                    style={[s.secondaryBtn, s.filterBtn, bulkMode && s.filterChipActive]}>
+                    <Text style={[s.secondaryBtnText, bulkMode && s.filterChipTextActive]}>{bulkMode ? 'Keluar mode pilih' : 'Pilih beberapa'}</Text>
+                  </Pressable>
+                </View>
+                {gpsNote ? <Text style={s.small}>{gpsNote}</Text> : null}
+                {bulkMode ? (
+                  <Text style={s.small}>Mode pilih massal: hanya vonis Hijau/Kuning yang bisa dipilih. Vonis Merah harus diputuskan satu per satu karena api/asapnya berbahaya.</Text>
+                ) : null}
+              </View>
+              {bulkReport.length ? (
+                <View style={s.notice}>
+                  <Feather name="check-circle" size={18} color={C.green} />
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <Text style={s.noticeText}>Laporan pengesahan massal:</Text>
+                    {bulkReport.map((line) => <Text key={line} style={s.noticeText}>{line}</Text>)}
+                  </View>
+                </View>
+              ) : null}
+              {bulkMode && bulkChosen.length ? (
+                <View style={s.bulkCard}>
+                  <Text style={s.h2}>{bulkChosen.length} kandidat dipilih untuk disahkan</Text>
+                  {bulkChosen.map((c) => (
+                    <Text key={c.id} style={s.small}>• {c.name} — vonis {hazardById?.[c.id]?.level}, {kmFmt(distanceById[c.id] ?? 0)} km dari admin</Text>
+                  ))}
+                  {bulkConfirm ? (
+                    <>
+                      <Text style={s.verdictFact}>Sahkan {bulkChosen.length} kandidat ini sekarang? Semuanya akan bisa jadi tujuan rute warga.</Text>
+                      <View style={s.row}>
+                        <Pressable accessibilityRole="button" disabled={bulkBusy} onPress={approveBulk}
+                          style={[s.approveBtn, bulkBusy && s.btnDisabled]}>
+                          {bulkBusy ? <ActivityIndicator color="#fff" /> : <Text style={s.primaryBtnText}>Ya, sahkan semua</Text>}
+                        </Pressable>
+                        <Pressable accessibilityRole="button" disabled={bulkBusy} onPress={() => setBulkConfirm(false)}
+                          style={[s.rejectBtn, bulkBusy && s.btnDisabled]}>
+                          <Text style={s.rejectBtnText}>Batal</Text>
+                        </Pressable>
+                      </View>
+                    </>
+                  ) : (
+                    <Pressable accessibilityRole="button" onPress={() => setBulkConfirm(true)} style={s.primaryBtn}>
+                      <Text style={s.primaryBtnText}>Periksa ringkasan dan sahkan</Text>
+                    </Pressable>
+                  )}
+                </View>
+              ) : null}
+              {ordered.length === 0 ? (
+                <View style={s.card}>
+                  <Text style={s.h2}>Tidak ada kandidat dalam radius ini</Text>
+                  <Text style={s.small}>Perbesar radius atau pilih Semua wilayah untuk melihat kandidat lain.</Text>
+                </View>
+              ) : null}
               {hazardState === 'loading' ? (
                 <View style={s.hazardNote}>
                   <ActivityIndicator color={C.green} />
@@ -419,6 +577,25 @@ export default function VerifySafe() {
                     </View>
                   ) : null}
                   <Text style={s.h2}>{c.name}</Text>
+                  <Text style={s.small}>{kmFmt(distanceById[c.id] ?? 0)} km dari lokasi admin ({place.name})</Text>
+                  {bulkMode ? (
+                    hz && hz.level !== 'merah' ? (
+                      <Pressable accessibilityRole="checkbox"
+                        accessibilityState={{ checked: bulkIds.includes(c.id) }}
+                        accessibilityLabel={`Pilih ${c.name} untuk pengesahan massal`}
+                        onPress={() => toggleBulk(c)} style={s.bulkToggle}>
+                        <Feather name={bulkIds.includes(c.id) ? 'check-square' : 'square'} size={20} color={C.green} />
+                        <Text style={s.bulkToggleText}>{bulkIds.includes(c.id) ? 'Dipilih untuk disahkan massal' : 'Pilih untuk disahkan massal'}</Text>
+                      </Pressable>
+                    ) : (
+                      <View style={s.bulkToggle}>
+                        <Feather name="x-square" size={20} color={C.red} />
+                        <Text style={[s.bulkToggleText, { color: C.red }]}>
+                          {hz ? 'Vonis Merah: tidak bisa massal, putuskan satu per satu.' : 'Vonis belum tersedia: tidak bisa dipilih massal.'}
+                        </Text>
+                      </View>
+                    )
+                  ) : null}
                   {hz ? <Text style={s.small}>{hz.reason}</Text> : null}
                   <Text style={s.small}>{c.lat.toFixed(5)}, {c.lon.toFixed(5)}</Text>
                   <Text style={s.small}>
@@ -529,4 +706,15 @@ const s = StyleSheet.create({
   chipReason: { fontFamily: F, fontSize: 12, fontWeight: '700' },
   confirmBox: { backgroundColor: C.redBg, borderRadius: 20, padding: 16, gap: 9 },
   approveDanger: { backgroundColor: C.red },
+  filterCard: { marginHorizontal: 20, backgroundColor: C.white, borderRadius: 24, borderWidth: 1, borderColor: C.line, padding: 18, gap: 10 },
+  filterTitle: { fontFamily: F, fontSize: 16, fontWeight: '800', color: C.ink },
+  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  filterChip: { borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: '#FBFAF6' },
+  filterChipActive: { backgroundColor: C.green, borderColor: C.green },
+  filterChipText: { fontFamily: F, fontSize: 14, fontWeight: '800', color: C.ink },
+  filterChipTextActive: { color: '#fff' },
+  filterBtn: { flexGrow: 1, paddingHorizontal: 14 },
+  bulkCard: { marginHorizontal: 20, backgroundColor: C.mint, borderRadius: 24, padding: 18, gap: 9 },
+  bulkToggle: { flexDirection: 'row', gap: 9, alignItems: 'center', paddingVertical: 6 },
+  bulkToggleText: { fontFamily: F, fontSize: 13, lineHeight: 19, fontWeight: '700', color: C.green, flex: 1 },
 });
