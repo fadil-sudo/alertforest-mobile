@@ -100,6 +100,9 @@ export default function Home() {
           </View></FadeIn>
         </>
       ) : null}
+      <Pressable accessibilityRole="button" accessibilityLabel="Tim AlertForest, verifikasi titik aman" onPress={() => router.push('/verify-safe' as any)} style={s.teamLink}>
+        <Text style={s.teamText}>Tim AlertForest · Verifikasi titik aman</Text>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -136,4 +139,6 @@ const s = StyleSheet.create({
   whyText: { fontFamily: F, fontSize: 15, fontWeight: '700', color: C.green },
   body: { fontFamily: F, fontSize: 15, lineHeight: 22, color: '#3C4A42' },
   small: { fontFamily: F, fontSize: 13, lineHeight: 19, color: C.muted },
+  teamLink: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 },
+  teamText: { fontFamily: F, fontSize: 13, fontWeight: '600', color: C.muted, textDecorationLine: 'underline' },
 });
