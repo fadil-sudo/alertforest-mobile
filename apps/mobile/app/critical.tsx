@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Image, Modal, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg, { Path, Polygon, Circle } from 'react-native-svg';
 import { C, F, FadeIn } from '../src/elegan';
@@ -373,13 +373,6 @@ function voKeyForStep(step: RouteStep, distM: number = step.distanceM): RimbaVoK
 }
 
 export default function Critical() {
-  // Pintu tenang dari Beranda (?tenang=1): melihat rekomendasi titik
-  // aman yang sama tanpa keadaan darurat. Parameter hanya meminta
-  // nada tenang; bahaya asli yang terdeteksi tetap mengambil alih
-  // tampilan peringatan di bawah, dan modal menyela global tidak
-  // dipicu dari sini.
-  const params = useLocalSearchParams<{ tenang?: string | string[] }>();
-  const tenangDiminta = params.tenang === '1' || (Array.isArray(params.tenang) && params.tenang.includes('1'));
   const [stage, setStage] = useState<'alert' | 'route'>('alert');
   const [rimbaAudio, setRimbaAudio] = useState(false);
   const [speaking, setSpeaking] = useState(false);
@@ -633,10 +626,6 @@ export default function Critical() {
     : fireState === 'ok' && nearest
       ? nearest.distanceKm <= 5 ? 'bahaya' : nearest.distanceKm <= 10 ? 'siaga' : 'aman'
       : 'aman';
-  // Nada tenang hanya berlaku setelah data api termuat dan tidak ada
-  // bahaya dekat (<=10 km). Bila api mendekat atau data gagal dimuat,
-  // layar kembali ke bahasa peringatan yang jujur seperti semula.
-  const tenang = tenangDiminta && fireState === 'ok' && !nearDanger;
   const ladderText = fireState === 'loading' ? 'Memeriksa titik api di sekitarmu…'
     : fireState === 'error' ? 'Data titik api belum bisa dimuat'
     : !nearest ? 'Tidak ada titik api terdeteksi di sekitar'
@@ -651,18 +640,11 @@ export default function Critical() {
     : fireState === 'error' ? 'Data api belum termuat'
     : nearest ? `Api ${km1(nearest.distanceKm)} km`
     : 'Tidak ada api terdeteksi';
-  const headline = tenang ? 'Titik aman\nterdekatmu.'
-    : fireState === 'loading' ? 'Memeriksa\napi sekitarmu…'
+  const headline = fireState === 'loading' ? 'Memeriksa\napi sekitarmu…'
     : fireState === 'error' ? 'Data api\nbelum termuat.'
     : nearDanger && nearest ? `Api ${km1(nearest.distanceKm)} km\ndari lokasimu.`
     : 'Tidak ada bahaya\ndekat.';
-  const subText = tenang
-    ? safeStatus === 'verified'
-      ? `${place.name}. Rekomendasi utamamu ${safeName}${backupSafe ? `, cadangannya ${backupSafe.point.name}` : ''}. Belum perlu bergerak; lihat alasannya dan rutenya untuk berjaga-jaga.`
-      : safeStatus === 'loading'
-        ? `${place.name}. Sedang menilai titik aman terverifikasi di sekitarmu.`
-        : `${place.name}. Belum ada rekomendasi titik aman terverifikasi yang bisa ditampilkan saat ini.`
-    : fireState === 'loading'
+  const subText = fireState === 'loading'
     ? `${place.name}. Sedang memeriksa titik api dan arah asap di sekitarmu.`
     : fireState === 'error'
       ? `${place.name}. Data titik api belum bisa dimuat, tetap waspada dan jauhi asap yang terlihat.`
@@ -1126,7 +1108,7 @@ export default function Critical() {
                         <Text style={st.turnNext} numberOfLines={1}>{nextStep.instruction.toLowerCase()} · {fmtDist(nextStep.distanceM)}</Text>
                       </View>
                     ) : (
-                      <Text style={st.turnNext} numberOfLines={1}>{tenang ? `Ke ${safeName}` : `Ke ${safeName} · jauhi arah asap`}</Text>
+                      <Text style={st.turnNext} numberOfLines={1}>Ke {safeName} · jauhi arah asap</Text>
                     )}
                   </>
                 ) : (
@@ -1151,10 +1133,10 @@ export default function Critical() {
         ) : null}
 
         <View style={st.routeSheet}>
-          <DraggableDetail><DetailRows ladderText={ladderText} smokeText={smokeText} safeStatus={safeStatus} safeName={safeName} safeFacilities={safeFacilities} safeReason={safeReason} backupName={backupSafe?.point.name ?? ''} backupReason={backupSafe?.reason ?? ''} blockedCount={blockedSafeCount} tenang={tenang} /></DraggableDetail>
+          <DraggableDetail><DetailRows ladderText={ladderText} smokeText={smokeText} safeStatus={safeStatus} safeName={safeName} safeFacilities={safeFacilities} safeReason={safeReason} backupName={backupSafe?.point.name ?? ''} backupReason={backupSafe?.reason ?? ''} blockedCount={blockedSafeCount} /></DraggableDetail>
           <View style={st.navBar}>
             <Pressable style={st.navCircle} onPress={() => { routeLockedRef.current = false; setLockedSafeId(null); setStage('alert'); }}
-              accessibilityRole="button" accessibilityLabel={tenang ? 'Tutup rute, kembali ke panel titik aman' : 'Tutup rute, kembali ke panel peringatan'}>
+              accessibilityRole="button" accessibilityLabel="Tutup rute, kembali ke panel peringatan">
               <Feather name="x" size={24} color="#fff" />
             </Pressable>
             <View style={st.navCenter}>
@@ -1206,7 +1188,7 @@ export default function Critical() {
           </View>
           <View style={st.pillRight}>
             <View style={[st.critDot, { backgroundColor: tone === 'bahaya' ? '#E52421' : tone === 'siaga' ? '#D99A16' : '#15803D' }]} />
-            <Text style={[st.pillRightText, { color: tone === 'bahaya' ? '#B42318' : tone === 'siaga' ? '#7A4A00' : '#064E3B' }]}>{tenang ? 'TITIK AMAN TERDEKAT' : fireState === 'loading' ? 'MEMERIKSA' : fireState === 'error' ? 'DATA BELUM TERMUAT' : tone === 'bahaya' ? 'BAHAYA' : tone === 'siaga' ? 'WASPADA' : 'TIDAK ADA BAHAYA DEKAT'}</Text>
+            <Text style={[st.pillRightText, { color: tone === 'bahaya' ? '#B42318' : tone === 'siaga' ? '#7A4A00' : '#064E3B' }]}>{fireState === 'loading' ? 'MEMERIKSA' : fireState === 'error' ? 'DATA BELUM TERMUAT' : tone === 'bahaya' ? 'BAHAYA' : tone === 'siaga' ? 'WASPADA' : 'TIDAK ADA BAHAYA DEKAT'}</Text>
             <Pressable onPress={() => router.back()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Tutup">
               <Feather name="chevron-down" size={18} color={C.ink} />
             </Pressable>
@@ -1231,7 +1213,7 @@ export default function Critical() {
 
       <FadeIn delay={80}>
         <View style={st.bottom}>
-          <DraggableDetail><DetailRows ladderText={ladderText} smokeText={smokeText} safeStatus={safeStatus} safeName={safeName} safeFacilities={safeFacilities} safeReason={safeReason} backupName={backupSafe?.point.name ?? ''} backupReason={backupSafe?.reason ?? ''} blockedCount={blockedSafeCount} tenang={tenang} /></DraggableDetail>
+          <DraggableDetail><DetailRows ladderText={ladderText} smokeText={smokeText} safeStatus={safeStatus} safeName={safeName} safeFacilities={safeFacilities} safeReason={safeReason} backupName={backupSafe?.point.name ?? ''} backupReason={backupSafe?.reason ?? ''} blockedCount={blockedSafeCount} /></DraggableDetail>
           <View style={st.infoRow}>
             <View style={st.infoChip}>
               <MaterialCommunityIcons name="shield-check" size={15} color={GREEN} />
@@ -1243,15 +1225,15 @@ export default function Critical() {
             </View>
           </View>
           {safeStatus === 'none' || safeStatus === 'blocked' ? (
-            <View style={[st.startBtn, { backgroundColor: tenang ? '#5B6B62' : '#7A1E16' }]}>
-              <Feather name={tenang ? 'shield' : 'phone-call'} size={20} color="#fff" />
-              <Text style={st.startText}>{tenang ? (safeStatus === 'blocked' ? 'Titik terverifikasi sedang di jalur asap' : 'Belum ada titik aman terverifikasi di sekitarmu') : safeStatus === 'blocked' ? 'Semua titik aman di jalur bahaya · hubungi 112' : 'Belum ada titik aman terverifikasi · hubungi 112'}</Text>
+            <View style={[st.startBtn, { backgroundColor: '#7A1E16' }]}>
+              <Feather name="phone-call" size={20} color="#fff" />
+              <Text style={st.startText}>{safeStatus === 'blocked' ? 'Semua titik aman di jalur bahaya · hubungi 112' : 'Belum ada titik aman terverifikasi · hubungi 112'}</Text>
             </View>
           ) : (
-            <Pressable onPress={() => { if (safeStatus !== 'loading' && primarySafe) { setLockedSafeId(primarySafe.point.id); routeLockedRef.current = true; setStage('route'); } }} accessibilityRole="button" accessibilityLabel={tenang ? `Lihat rute ke ${safeName}` : 'Mulai rute ke titik aman'}>
+            <Pressable onPress={() => { if (safeStatus !== 'loading' && primarySafe) { setLockedSafeId(primarySafe.point.id); routeLockedRef.current = true; setStage('route'); } }} accessibilityRole="button" accessibilityLabel="Mulai rute ke titik aman">
               <LinearGradient colors={['#15803D', '#064E3B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={st.startBtn}>
                 <Feather name="navigation" size={20} color="#fff" />
-                <Text style={st.startText}>{safeStatus === 'loading' ? 'Menilai titik aman terverifikasi…' : tenang ? `Lihat rute ke ${safeName}` : `Mulai rute ke ${safeName}`}</Text>
+                <Text style={st.startText}>{safeStatus === 'loading' ? 'Menilai titik aman terverifikasi…' : `Mulai rute ke ${safeName}`}</Text>
               </LinearGradient>
             </Pressable>
           )}
@@ -1300,21 +1282,19 @@ function DraggableDetail({ children }: { children: React.ReactNode }) {
   );
 }
 
-function DetailRows({ ladderText, smokeText, safeStatus, safeName, safeFacilities, safeReason, backupName, backupReason, blockedCount, tenang }: { ladderText: string; smokeText: string; safeStatus: string; safeName: string; safeFacilities: string; safeReason: string; backupName: string; backupReason: string; blockedCount: number; tenang?: boolean }) {
+function DetailRows({ ladderText, smokeText, safeStatus, safeName, safeFacilities, safeReason, backupName, backupReason, blockedCount }: { ladderText: string; smokeText: string; safeStatus: string; safeName: string; safeFacilities: string; safeReason: string; backupName: string; backupReason: string; blockedCount: number }) {
   // Detail TIDAK mengulang chip/kartu (jarak/waktu rute): isinya konteks
   // lain yang membantu keputusan — tangga alert dari api terdekat asli,
   // arah asap asli, status verifikasi titik aman, alasan rekomendasi
   // titik utama + cadangan, dan darurat. Alasan yang sama disebut
   // Rimba dalam bentuk kata.
   const rows: [string, string][] = [
-    [tenang ? 'Keadaan api' : 'Tangga alert', ladderText],
+    ['Tangga alert', ladderText],
     ['Arah asap', smokeText],
     ['Status titik aman', safeStatus === 'verified' ? `${safeName} · terverifikasi tim${safeFacilities ? ` · ${safeFacilities}` : ''}` : safeStatus === 'loading' ? 'Menilai titik aman terverifikasi…' : safeStatus === 'blocked' ? 'Semua yang terverifikasi di jalur api/asap' : 'Belum ada yang terverifikasi di sekitar'],
-    ['Alasan pilihan', safeStatus === 'verified' ? safeReason : safeStatus === 'loading' ? 'Menilai kandidat melawan arah asap…' : safeStatus === 'blocked' ? (tenang ? `${blockedCount} titik terverifikasi sedang di jalur asap` : `${blockedCount} titik terverifikasi gugur di jalur bahaya, hubungi 112`) : 'Tidak ada kandidat terverifikasi'],
+    ['Alasan pilihan', safeStatus === 'verified' ? safeReason : safeStatus === 'loading' ? 'Menilai kandidat melawan arah asap…' : safeStatus === 'blocked' ? `${blockedCount} titik terverifikasi gugur di jalur bahaya, hubungi 112` : 'Tidak ada kandidat terverifikasi'],
     ['Cadangan', backupName ? `${backupName} · ${backupReason}` : safeStatus === 'verified' ? 'Tidak ada cadangan bebas jalur bahaya' : '—'],
-    tenang
-      ? ['Catatan', 'Rekomendasi berubah mengikuti api dan asap terbaru']
-      : ['Darurat', 'Rute tertutup api? Berhenti, hubungi 112'],
+    ['Darurat', 'Rute tertutup api? Berhenti, hubungi 112'],
   ];
   return (
     <View style={{ gap: 7 }}>

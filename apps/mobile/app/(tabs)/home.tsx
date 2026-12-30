@@ -96,7 +96,6 @@ export default function Home() {
               <BigBtn label="Mulai rute ke titik aman" icon="navigation" onPress={() => router.push('/critical' as any)} />
             ) : null}
             <BigBtn label="Lihat peta api" icon="map" tone={level === 'critical' ? 'ghost' : undefined} onPress={() => router.push('/(tabs)/map' as any)} />
-            <BigBtn label="Titik aman terdekat" icon="shield" tone="ghost" onPress={() => router.push('/critical?tenang=1' as any)} />
             <BigBtn label="Laporkan asap atau api" icon="camera" tone="ghost" onPress={() => router.push('/(tabs)/report' as any)} />
           </View></FadeIn>
         </>
