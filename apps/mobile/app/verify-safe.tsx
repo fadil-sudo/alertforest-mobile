@@ -14,6 +14,11 @@
 //    kedekatan api aktif, indeks asap, dan kelengkapan fasilitas,
 //    dengan label alasan yang terbaca. Bila data api/asap gagal dimuat,
 //    layar menyatakan itu apa adanya dan urutan kembali bawaan.
+// Kandidat usulan AI ditandai label 'Usulan AI' di facilities (alasan
+// usulannya, bila ada, disimpan sebagai entri 'Alasan AI: ...' atau
+// sejenisnya di facilities yang sama): kartunya menampilkan chip
+// "Usulan AI" + alasan itu supaya tim tahu asal kandidatnya. Label
+// ini hanya penanda asal, tidak mengubah vonis/prioritas/keputusan.
 import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
@@ -47,6 +52,29 @@ type Hazard = {
 };
 
 const kmFmt = (n: number) => n.toFixed(1).replace('.', ',');
+
+// Pisahkan penanda usulan AI dari daftar fasilitas untuk ditampilkan:
+// entri yang mengandung label 'Usulan AI' menandai asal kandidat, dan
+// alasan usulannya dibaca dari entri 'Alasan AI: ...', 'Alasan usulan
+// AI: ...', 'Alasan: ...', atau teks sesudah 'Usulan AI: ...' bila
+// tersimpan di facilities. Entri meta itu tidak ditampilkan sebagai
+// fasilitas. Kandidat tanpa label dikembalikan apa adanya.
+function aiProposal(c: Candidate): { isAi: boolean; reason: string | null; facilities: string[] } {
+  const entries = (c.facilities ?? []).map((f) => f?.trim()).filter(Boolean) as string[];
+  const isAi = entries.some((f) => f.toLowerCase().includes('usulan ai'));
+  if (!isAi) return { isAi, reason: null, facilities: entries };
+  let reason: string | null = null;
+  const facilities: string[] = [];
+  for (const f of entries) {
+    const labelReason = f.match(/^usulan ai\s*[:\-—]\s*(.+)$/i);
+    const reasonEntry = f.match(/^alasan(?: usulan)?(?: ai)?\s*[:\-—]\s*(.+)$/i);
+    if (labelReason) { if (!reason) reason = labelReason[1].trim(); continue; }
+    if (reasonEntry) { if (!reason) reason = reasonEntry[1].trim(); continue; }
+    if (f.toLowerCase().includes('usulan ai')) continue; // label murni / penanda sumber
+    facilities.push(f);
+  }
+  return { isAi, reason: reason || null, facilities };
+}
 
 function haversineKm(aLat: number, aLon: number, bLat: number, bLon: number) {
   const R = 6371;
@@ -559,25 +587,42 @@ export default function VerifySafe() {
               ) : null}
               {ordered.map((c, idx) => {
                 const hz = hazardById?.[c.id] ?? null;
+                const ai = aiProposal(c);
                 const danger = hz != null && hz.nearestKm != null && hz.nearestKm < 5;
                 return (
                 <Pressable key={c.id} onPress={() => select(c.id)}
                   style={[s.card, c.id === selected?.id && s.cardSelected]}>
-                  {hz ? (
+                  {hz || ai.isAi ? (
                     <View style={s.chipRow}>
-                      <View style={[s.chip, hz.urgency === 'Mendesak' ? s.chipRed : hz.urgency === 'Prioritas' ? s.chipAmber : s.chipMint]}>
-                        <Text style={[s.chipText, { color: hz.urgency === 'Mendesak' ? C.red : hz.urgency === 'Prioritas' ? '#8A5A00' : C.green }]}>
-                          #{idx + 1} {hz.urgency} · skor {hz.score}
-                        </Text>
-                      </View>
-                      <Text style={[s.chipReason, { color: VERDICT[hz.level].color }]}>
-                        {hz.nearestKm != null ? `Api ${kmFmt(hz.nearestKm)} km` : 'Tanpa api terdeteksi'}
-                        {hz.smokeIndex != null ? ` · asap ${hz.smokeIndex}/100` : ' · asap belum tersedia'}
-                      </Text>
+                      {hz ? (
+                        <>
+                          <View style={[s.chip, hz.urgency === 'Mendesak' ? s.chipRed : hz.urgency === 'Prioritas' ? s.chipAmber : s.chipMint]}>
+                            <Text style={[s.chipText, { color: hz.urgency === 'Mendesak' ? C.red : hz.urgency === 'Prioritas' ? '#8A5A00' : C.green }]}>
+                              #{idx + 1} {hz.urgency} · skor {hz.score}
+                            </Text>
+                          </View>
+                          <Text style={[s.chipReason, { color: VERDICT[hz.level].color }]}>
+                            {hz.nearestKm != null ? `Api ${kmFmt(hz.nearestKm)} km` : 'Tanpa api terdeteksi'}
+                            {hz.smokeIndex != null ? ` · asap ${hz.smokeIndex}/100` : ' · asap belum tersedia'}
+                          </Text>
+                        </>
+                      ) : null}
+                      {ai.isAi ? (
+                        <View style={[s.chip, s.chipAi]}>
+                          <Feather name="cpu" size={12} color="#fff" />
+                          <Text style={[s.chipText, { color: '#fff' }]}>Usulan AI</Text>
+                        </View>
+                      ) : null}
                     </View>
                   ) : null}
                   <Text style={s.h2}>{c.name}</Text>
                   <Text style={s.small}>{kmFmt(distanceById[c.id] ?? 0)} km dari lokasi admin ({place.name})</Text>
+                  {ai.isAi && ai.reason ? (
+                    <View style={s.aiReason}>
+                      <Feather name="cpu" size={15} color={C.green} />
+                      <Text style={s.aiReasonText}>Alasan usulan AI: {ai.reason}</Text>
+                    </View>
+                  ) : null}
                   {bulkMode ? (
                     hz && hz.level !== 'merah' ? (
                       <Pressable accessibilityRole="checkbox"
@@ -599,8 +644,8 @@ export default function VerifySafe() {
                   {hz ? <Text style={s.small}>{hz.reason}</Text> : null}
                   <Text style={s.small}>{c.lat.toFixed(5)}, {c.lon.toFixed(5)}</Text>
                   <Text style={s.small}>
-                    {c.facilities && c.facilities.length
-                      ? `Fasilitas: ${c.facilities.join(', ')}`
+                    {ai.facilities.length
+                      ? `Fasilitas: ${ai.facilities.join(', ')}`
                       : 'Fasilitas belum tercatat. Periksa sebelum mengesahkan.'}
                   </Text>
                   {confirmId === c.id && danger ? (
@@ -702,6 +747,9 @@ const s = StyleSheet.create({
   chipRed: { backgroundColor: C.redBg },
   chipAmber: { backgroundColor: C.amberBg },
   chipMint: { backgroundColor: C.mint },
+  chipAi: { backgroundColor: C.ink, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  aiReason: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', backgroundColor: '#FBFAF6', borderWidth: 1, borderColor: C.line, borderRadius: 16, padding: 12 },
+  aiReasonText: { fontFamily: F, fontSize: 13, lineHeight: 19, color: C.ink, flex: 1 },
   chipText: { fontFamily: F, fontSize: 12, fontWeight: '800' },
   chipReason: { fontFamily: F, fontSize: 12, fontWeight: '700' },
   confirmBox: { backgroundColor: C.redBg, borderRadius: 20, padding: 16, gap: 9 },
