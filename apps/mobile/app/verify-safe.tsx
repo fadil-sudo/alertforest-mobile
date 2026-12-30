@@ -133,7 +133,7 @@ export default function VerifySafe() {
   const [place, setPlace] = useState<UserPlace>(() => savedPlace ?? FALLBACK_PLACE);
   const [gpsBusy, setGpsBusy] = useState(false);
   const [gpsNote, setGpsNote] = useState('');
-  const [radiusKm, setRadiusKm] = useState<number | null>(25);
+  const [radiusKm, setRadiusKm] = useState<number | null>(5);
   const [bulkMode, setBulkMode] = useState(false);
   const [bulkIds, setBulkIds] = useState<number[]>([]);
   const [bulkConfirm, setBulkConfirm] = useState(false);
@@ -416,7 +416,7 @@ export default function VerifySafe() {
                 <Text style={s.filterTitle}>Saringan radius dari lokasi admin</Text>
                 <Text style={s.small}>Acuan: {place.name} ({place.lat.toFixed(5)}, {place.lon.toFixed(5)}). Lokasi tersimpan/manual adalah bawaan dan menang atas GPS otomatis.</Text>
                 <View style={s.filterRow}>
-                  {([10, 25, null] as (number | null)[]).map((r) => (
+                  {([3, 5, 10, null] as (number | null)[]).map((r) => (
                     <Pressable key={String(r)} accessibilityRole="button"
                       accessibilityLabel={r == null ? 'Semua wilayah' : `Radius ${r} kilometer`}
                       onPress={() => { setRadiusKm(r); setBulkIds([]); setBulkConfirm(false); }}
