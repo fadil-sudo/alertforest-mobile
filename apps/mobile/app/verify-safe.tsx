@@ -3,13 +3,27 @@
 // tim memeriksa nama, lokasi di peta, dan fasilitasnya, lalu mengesahkan
 // atau menolak. Hanya yang disahkan yang jadi tujuan rute warga.
 // Kunci tim hanya hidup di memori layar ini, tidak disimpan permanen.
-import { useState } from 'react';
+//
+// AI Moderation Bagian 1+2 (dihitung di layar dari data asli aplikasi,
+// pola sama seperti ui-resmi/critical.tsx dan report-safe):
+// 1) Kandidat terpilih menampilkan vonis api/asap: jarak api terdekat
+//    (fetchHotspots, FIRMS), indeks asap area (fetchSmokeSpread), vonis
+//    hijau/kuning/merah, dan peringatan keras + konfirmasi dua langkah
+//    pada tombol Sahkan bila api <5 km. Tim tetap yang memutuskan.
+// 2) Antrean diurutkan relevansi kejadian: skor prioritas dari
+//    kedekatan api aktif, indeks asap, dan kelengkapan fasilitas,
+//    dengan label alasan yang terbaca. Bila data api/asap gagal dimuat,
+//    layar menyatakan itu apa adanya dan urutan kembali bawaan.
+import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { C, F } from '../src/elegan';
 import InteractiveMap from '../src/InteractiveMap';
+import { loadSavedPlace, FALLBACK_PLACE, type UserPlace } from '../src/location';
+import { fetchHotspots, type Hotspot } from '../src/hotspots';
+import { fetchSmokeSpread } from '../src/smoke';
 
 const FN = 'https://jbreprhampqevtjcnyxg.supabase.co/functions/v1/verify-safe-points';
 
@@ -22,6 +36,88 @@ type Candidate = {
   created_at: string | null;
 };
 
+// Hasil moderasi per kandidat, seluruhnya dari data asli di atas.
+type Hazard = {
+  nearestKm: number | null; // null = tidak ada api terdeteksi di radius pantau
+  smokeIndex: number | null; // null = data asap area ini belum tersedia
+  score: number; // skor prioritas 0-100
+  reason: string; // label alasan mendesak, terbaca tim
+  urgency: 'Mendesak' | 'Prioritas' | 'Rutin';
+  level: 'merah' | 'kuning' | 'hijau';
+};
+
+const kmFmt = (n: number) => n.toFixed(1).replace('.', ',');
+
+function haversineKm(aLat: number, aLon: number, bLat: number, bLon: number) {
+  const R = 6371;
+  const dLat = ((bLat - aLat) * Math.PI) / 180;
+  const dLon = ((bLon - aLon) * Math.PI) / 180;
+  const s = Math.sin(dLat / 2) ** 2
+    + Math.cos((aLat * Math.PI) / 180) * Math.cos((bLat * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+
+// Ambang vonis mengikuti tangga yang sudah dipakai aplikasi:
+// api <5 km peringatan keras, <10 km siaga (report-safe/critical);
+// indeks asap >=70 bahaya, >=40 waspada (prediksi/peta).
+function hazardFor(c: Candidate, fires: Hotspot[], smokeIndex: number | null): Hazard {
+  const nearestKm = fires.length
+    ? Math.min(...fires.map((f) => haversineKm(c.lat, c.lon, f.lat, f.lon)))
+    : null;
+  const facCount = c.facilities?.filter(Boolean).length ?? 0;
+  // Skor prioritas relevansi kejadian (bukan skor kelayakan):
+  // api dekat 0-50 (meluruh eksponensial, api 5 km jauh lebih
+  // mendesak daripada 25 km), asap 0-30, fasilitas lengkap 0-20
+  // (6 fasilitas acuan form report-safe).
+  const firePts = nearestKm == null ? 0 : 50 * Math.exp(-nearestKm / 15);
+  const smokePts = smokeIndex == null ? 0 : (30 * smokeIndex) / 100;
+  const facPts = (20 * Math.min(facCount, 6)) / 6;
+  const score = Math.round(firePts + smokePts + facPts);
+
+  const parts: string[] = [];
+  if (nearestKm != null && nearestKm < 5) parts.push(`Api sangat dekat (${kmFmt(nearestKm)} km)`);
+  else if (nearestKm != null && nearestKm < 10) parts.push(`Api dekat (${kmFmt(nearestKm)} km)`);
+  else if (nearestKm != null && nearestKm < 25) parts.push(`Api ${kmFmt(nearestKm)} km dari sini`);
+  if (smokeIndex != null && smokeIndex >= 70) parts.push(`Asap tinggi (${smokeIndex}/100)`);
+  else if (smokeIndex != null && smokeIndex >= 40) parts.push(`Asap sedang (${smokeIndex}/100)`);
+  if (facCount >= 4) parts.push(`Fasilitas lengkap (${facCount})`);
+  else if (facCount === 0) parts.push('Fasilitas belum tercatat');
+
+  const level: Hazard['level'] =
+    (nearestKm != null && nearestKm < 5) || (smokeIndex != null && smokeIndex >= 70)
+      ? 'merah'
+      : (nearestKm != null && nearestKm < 10) || (smokeIndex != null && smokeIndex >= 40)
+        ? 'kuning'
+        : 'hijau';
+
+  return {
+    nearestKm,
+    smokeIndex,
+    score,
+    reason: parts.length ? parts.join(' · ') : 'Tidak ada api atau asap menonjol di sekitarnya',
+    urgency: score >= 55 ? 'Mendesak' : score >= 30 ? 'Prioritas' : 'Rutin',
+    level,
+  };
+}
+
+const VERDICT = {
+  merah: {
+    title: 'Merah — berbahaya',
+    color: C.red, bg: C.redBg, icon: 'alert-triangle' as const,
+    guide: 'Tempat ini sedang terancam api dan/atau asap berat. Sahkan hanya bila tim yakin tempatnya benar-benar aman; warga akan diarahkan ke sini.',
+  },
+  kuning: {
+    title: 'Kuning — waspada',
+    color: '#8A5A00', bg: C.amberBg, icon: 'alert-triangle' as const,
+    guide: 'Api atau asap sudah terasa di sekitar tempat ini. Periksa arah angin dan perkembangan api sebelum mengesahkan.',
+  },
+  hijau: {
+    title: 'Hijau — relatif aman',
+    color: C.green, bg: C.mint, icon: 'shield' as const,
+    guide: 'Tidak ada api dekat dan asap rendah saat ini. Tetap periksa nama, lokasi, dan fasilitasnya sebelum mengesahkan.',
+  },
+};
+
 export default function VerifySafe() {
   const [teamKey, setTeamKey] = useState('');
   const [unlocked, setUnlocked] = useState(false);
@@ -31,6 +127,90 @@ export default function VerifySafe() {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [notice, setNotice] = useState('');
+  // Moderasi api/asap: fires untuk penanda peta, hazardById untuk
+  // vonis + skor prioritas tiap kandidat.
+  const [place] = useState<UserPlace>(() => loadSavedPlace() ?? FALLBACK_PLACE);
+  const [fires, setFires] = useState<Hotspot[]>([]);
+  const [hazardById, setHazardById] = useState<Record<number, Hazard> | null>(null);
+  const [hazardState, setHazardState] = useState<'idle' | 'loading' | 'ok' | 'partial' | 'error'>('idle');
+  const [confirmId, setConfirmId] = useState<number | null>(null);
+  const hazardToken = useRef(0);
+  const smokeCache = useRef(new Map<string, number>());
+
+  const select = (id: number) => { setSelectedId(id); setConfirmId(null); };
+
+  // Muat data api/asap asli lalu hitung vonis + prioritas di layar.
+  // Api: satu panggilan fetchHotspots dari titik tengah kandidat
+  // dengan radius menjangkau kandidat terjauh + 50 km (maks 200 km,
+  // batas endpoint); jarak tiap kandidat ke api terdekat dihitung
+  // haversine dari koordinat titik api, bukan distanceKm titik tengah.
+  // Asap: fetchSmokeSpread per sel area 0,1 derajat (sekitar 11 km,
+  // sekelas resolusi data CAMS) supaya 100+ kandidat tidak membanjiri
+  // ML service; kandidat dalam satu sel berbagi indeks asap areanya.
+  // Kegagalan total api atau asap: hazardState 'error', antrean
+  // kembali urutan bawaan dan vonis tidak ditampilkan.
+  const loadHazard = async (list: Candidate[]) => {
+    if (!list.length) { setHazardById(null); setFires([]); setHazardState('idle'); return; }
+    const token = ++hazardToken.current;
+    setHazardState('loading');
+    setHazardById(null);
+    const centroid = {
+      lat: list.reduce((a, c) => a + c.lat, 0) / list.length,
+      lon: list.reduce((a, c) => a + c.lon, 0) / list.length,
+    };
+    const spreadKm = Math.max(...list.map((c) => haversineKm(centroid.lat, centroid.lon, c.lat, c.lon)));
+    const radiusKm = Math.min(200, Math.max(50, Math.ceil(spreadKm + 50)));
+
+    let fireList: Hotspot[] = [];
+    let fireFailed = false;
+    try {
+      fireList = await fetchHotspots({ ...place, lat: centroid.lat, lon: centroid.lon }, radiusKm);
+    } catch {
+      fireFailed = true;
+    }
+
+    const cells = new Map<string, { lat: number; lon: number }>();
+    for (const c of list) {
+      const lat = Math.round(c.lat * 10) / 10;
+      const lon = Math.round(c.lon * 10) / 10;
+      cells.set(`${lat},${lon}`, { lat, lon });
+    }
+    const smokeByCell = new Map<string, number | null>();
+    const cellEntries = [...cells.entries()];
+    for (let i = 0; i < cellEntries.length; i += 4) {
+      await Promise.all(cellEntries.slice(i, i + 4).map(async ([key, cell]) => {
+        const cached = smokeCache.current.get(key);
+        if (cached != null) { smokeByCell.set(key, cached); return; }
+        try {
+          const r = await fetchSmokeSpread({ ...place, lat: cell.lat, lon: cell.lon });
+          const v = r?.smokeIndex ?? null;
+          if (v != null) smokeCache.current.set(key, v);
+          smokeByCell.set(key, v);
+        } catch {
+          smokeByCell.set(key, null);
+        }
+      }));
+      if (token !== hazardToken.current) return;
+    }
+    if (token !== hazardToken.current) return;
+
+    const smokeValues = [...smokeByCell.values()];
+    const smokeAllFailed = smokeValues.length > 0 && smokeValues.every((v) => v == null);
+    if (fireFailed || smokeAllFailed) {
+      setFires([]);
+      setHazardById(null);
+      setHazardState('error');
+      return;
+    }
+    const map: Record<number, Hazard> = {};
+    for (const c of list) {
+      const key = `${Math.round(c.lat * 10) / 10},${Math.round(c.lon * 10) / 10}`;
+      map[c.id] = hazardFor(c, fireList, smokeByCell.get(key) ?? null);
+    }
+    setFires(fireList);
+    setHazardById(map);
+    setHazardState(smokeValues.some((v) => v == null) ? 'partial' : 'ok');
+  };
 
   const load = async (key: string) => {
     setLoading(true);
@@ -40,8 +220,10 @@ export default function VerifySafe() {
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) throw new Error('Kunci tim salah. Periksa lagi, lalu coba.');
       if (!res.ok) throw new Error(data.error ?? 'Server bermasalah. Coba lagi nanti.');
-      setCandidates(Array.isArray(data.candidates) ? data.candidates : []);
+      const list: Candidate[] = Array.isArray(data.candidates) ? data.candidates : [];
+      setCandidates(list);
       setUnlocked(true);
+      void loadHazard(list);
     } catch (e: any) {
       setError(e?.message ?? 'Tidak bisa terhubung. Periksa koneksi, lalu coba lagi.');
     } finally {
@@ -62,6 +244,7 @@ export default function VerifySafe() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? 'Gagal memproses. Coba lagi.');
+      setConfirmId(null);
       setCandidates((prev) => (prev ?? []).filter((x) => x.id !== c.id));
       setNotice(action === 'approve'
         ? `${c.name} disahkan. Sekarang bisa jadi tujuan rute warga.`
@@ -73,7 +256,23 @@ export default function VerifySafe() {
     }
   };
 
-  const selected = candidates?.find((c) => c.id === selectedId) ?? candidates?.[0] ?? null;
+  // Antrean prioritas: skor relevansi tertinggi di atas. Tanpa data
+  // api/asap yang berhasil dimuat, urutan bawaan server dipertahankan.
+  const ordered = useMemo(() => {
+    if (!candidates) return [];
+    if (!hazardById || (hazardState !== 'ok' && hazardState !== 'partial')) return candidates;
+    return [...candidates].sort((a, b) => (hazardById[b.id]?.score ?? 0) - (hazardById[a.id]?.score ?? 0));
+  }, [candidates, hazardById, hazardState]);
+  const selected = ordered.find((c) => c.id === selectedId) ?? ordered[0] ?? null;
+  const selectedHazard = selected ? hazardById?.[selected.id] ?? null : null;
+  const verdict = selectedHazard ? VERDICT[selectedHazard.level] : null;
+  // Penanda api di peta: 30 titik terdekat dari kandidat terpilih.
+  const mapFires = selected
+    ? [...fires]
+      .sort((a, b) => haversineKm(selected.lat, selected.lon, a.lat, a.lon)
+        - haversineKm(selected.lat, selected.lon, b.lat, b.lon))
+      .slice(0, 30)
+    : [];
 
   return (
     <ScrollView style={s.page} contentContainerStyle={s.content}>
@@ -129,47 +328,154 @@ export default function VerifySafe() {
           ) : (
             <>
               <Text style={s.count}>{candidates.length} kandidat menunggu pemeriksaan</Text>
+              {hazardState === 'loading' ? (
+                <View style={s.hazardNote}>
+                  <ActivityIndicator color={C.green} />
+                  <Text style={s.hazardNoteText}>Memeriksa api dan asap di sekitar kandidat untuk menyusun prioritas…</Text>
+                </View>
+              ) : hazardState === 'error' ? (
+                <View style={[s.hazardNote, { backgroundColor: C.amberBg }]}>
+                  <Feather name="alert-triangle" size={17} color="#8A5A00" />
+                  <Text style={s.hazardNoteText}>
+                    Data api/asap gagal dimuat, jadi vonis dan prioritas tidak tersedia dan antrean memakai urutan bawaan. Periksa keadaan api/asap secara manual sebelum mengesahkan.
+                  </Text>
+                </View>
+              ) : hazardState === 'partial' ? (
+                <View style={[s.hazardNote, { backgroundColor: C.amberBg }]}>
+                  <Feather name="alert-triangle" size={17} color="#8A5A00" />
+                  <Text style={s.hazardNoteText}>
+                    Sebagian data asap belum tersedia. Prioritas dihitung dari data api, fasilitas, dan asap area yang berhasil dimuat.
+                  </Text>
+                </View>
+              ) : hazardState === 'ok' ? (
+                <Text style={[s.small, s.pad]}>
+                  Diurutkan dari yang paling relevan dengan kejadian: api aktif terdekat, indeks asap tertinggi, dan fasilitas terlengkap lebih dulu diperiksa.
+                </Text>
+              ) : null}
               {selected ? (
                 <View style={s.mapWrap}>
                   <InteractiveMap
                     center={{ lat: selected.lat, lon: selected.lon }}
                     zoom={14}
-                    markers={candidates.map((c) => ({
-                      id: String(c.id), lat: c.lat, lon: c.lon,
-                      kind: 'safe' as const, label: c.id === selected.id ? c.name : undefined,
-                    }))}
-                    onMarkerPress={(id) => setSelectedId(Number(id))}
+                    markers={[
+                      ...ordered.map((c) => ({
+                        id: String(c.id), lat: c.lat, lon: c.lon,
+                        kind: 'safe' as const, label: c.id === selected.id ? c.name : undefined,
+                      })),
+                      // Label api hanya kekuatan apinya: f.label memuat
+                      // jarak dari titik tengah pencarian, bukan dari
+                      // kandidat, jadi tidak ditampilkan di sini.
+                      ...mapFires.map((f) => ({
+                        id: `fire-${f.id}`, lat: f.lat, lon: f.lon,
+                        kind: 'fire' as const,
+                        label: `${(f.frpMw ?? 0).toFixed(1).replace('.', ',')} MW`,
+                      })),
+                    ]}
+                    onMarkerPress={(id) => { if (!id.startsWith('fire-')) select(Number(id)); }}
                     style={s.map}
                   />
                 </View>
               ) : null}
-              {candidates.map((c) => (
-                <Pressable key={c.id} onPress={() => setSelectedId(c.id)}
+              {selected && selectedHazard && verdict ? (
+                <View style={[s.verdict, { backgroundColor: verdict.bg }]}>
+                  <View style={s.verdictHead}>
+                    <Feather name={verdict.icon} size={19} color={verdict.color} />
+                    <Text style={[s.verdictTitle, { color: verdict.color }]}>
+                      Vonis api/asap {selected.name}: {verdict.title}
+                    </Text>
+                  </View>
+                  <Text style={s.verdictFact}>
+                    {selectedHazard.nearestKm != null
+                      ? `Api terdekat ${kmFmt(selectedHazard.nearestKm)} km dari kandidat ini.`
+                      : 'Tidak ada api terdeteksi satelit di sekitar kandidat ini.'}
+                    {' '}
+                    {selectedHazard.smokeIndex != null
+                      ? `Indeks asap area sekitar ${selectedHazard.smokeIndex}/100.`
+                      : 'Indeks asap area ini belum tersedia, vonis hanya dari data api.'}
+                  </Text>
+                  <Text style={s.verdictFact}>{verdict.guide}</Text>
+                  <Text style={s.verdictNote}>
+                    Data api satelit FIRMS bersifat near-realtime dan bisa terlambat sekitar 3 jam dari kejadian; indeks asap mewakili area sekitar kandidat, bukan titik persisnya. Vonis ini alat bantu, keputusan tetap di tim.
+                  </Text>
+                </View>
+              ) : null}
+              {ordered.map((c, idx) => {
+                const hz = hazardById?.[c.id] ?? null;
+                const danger = hz != null && hz.nearestKm != null && hz.nearestKm < 5;
+                return (
+                <Pressable key={c.id} onPress={() => select(c.id)}
                   style={[s.card, c.id === selected?.id && s.cardSelected]}>
+                  {hz ? (
+                    <View style={s.chipRow}>
+                      <View style={[s.chip, hz.urgency === 'Mendesak' ? s.chipRed : hz.urgency === 'Prioritas' ? s.chipAmber : s.chipMint]}>
+                        <Text style={[s.chipText, { color: hz.urgency === 'Mendesak' ? C.red : hz.urgency === 'Prioritas' ? '#8A5A00' : C.green }]}>
+                          #{idx + 1} {hz.urgency} · skor {hz.score}
+                        </Text>
+                      </View>
+                      <Text style={[s.chipReason, { color: VERDICT[hz.level].color }]}>
+                        {hz.nearestKm != null ? `Api ${kmFmt(hz.nearestKm)} km` : 'Tanpa api terdeteksi'}
+                        {hz.smokeIndex != null ? ` · asap ${hz.smokeIndex}/100` : ' · asap belum tersedia'}
+                      </Text>
+                    </View>
+                  ) : null}
                   <Text style={s.h2}>{c.name}</Text>
+                  {hz ? <Text style={s.small}>{hz.reason}</Text> : null}
                   <Text style={s.small}>{c.lat.toFixed(5)}, {c.lon.toFixed(5)}</Text>
                   <Text style={s.small}>
                     {c.facilities && c.facilities.length
                       ? `Fasilitas: ${c.facilities.join(', ')}`
                       : 'Fasilitas belum tercatat. Periksa sebelum mengesahkan.'}
                   </Text>
-                  <View style={s.row}>
-                    <Pressable accessibilityRole="button" disabled={busyId != null}
-                      onPress={() => decide(c, 'approve')}
-                      style={[s.approveBtn, busyId != null && s.btnDisabled]}>
-                      {busyId === c.id
-                        ? <ActivityIndicator color="#fff" />
-                        : <><Feather name="shield" size={16} color="#fff" /><Text style={s.primaryBtnText}>Sahkan</Text></>}
-                    </Pressable>
-                    <Pressable accessibilityRole="button" disabled={busyId != null}
-                      onPress={() => decide(c, 'reject')}
-                      style={[s.rejectBtn, busyId != null && s.btnDisabled]}>
-                      <Feather name="x" size={16} color="#B42318" />
-                      <Text style={s.rejectBtnText}>Tolak</Text>
-                    </Pressable>
-                  </View>
+                  {confirmId === c.id && danger ? (
+                    <View style={s.confirmBox}>
+                      <View style={s.verdictHead}>
+                        <Feather name="alert-triangle" size={18} color={C.red} />
+                        <Text style={[s.verdictTitle, { color: C.red }]}>Api hanya {hz?.nearestKm != null ? kmFmt(hz.nearestKm) : ''} km dari sini</Text>
+                      </View>
+                      <Text style={s.verdictFact}>
+                        Mengesahkan titik ini berarti warga bisa diarahkan ke tempat yang sedang terancam api. Sahkan hanya bila tim yakin tempat ini benar-benar aman.
+                      </Text>
+                      <View style={s.row}>
+                        <Pressable accessibilityRole="button" accessibilityLabel={`Ya, tetap sahkan ${c.name} meski api dekat`}
+                          disabled={busyId != null}
+                          onPress={() => decide(c, 'approve')}
+                          style={[s.approveBtn, s.approveDanger, busyId != null && s.btnDisabled]}>
+                          {busyId === c.id
+                            ? <ActivityIndicator color="#fff" />
+                            : <Text style={s.primaryBtnText}>Ya, tetap sahkan</Text>}
+                        </Pressable>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Batal mengesahkan"
+                          disabled={busyId != null}
+                          onPress={() => setConfirmId(null)}
+                          style={[s.rejectBtn, busyId != null && s.btnDisabled]}>
+                          <Text style={s.rejectBtnText}>Batal</Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  ) : (
+                    <View style={s.row}>
+                      <Pressable accessibilityRole="button"
+                        accessibilityLabel={danger ? `Sahkan ${c.name}, peringatan api kurang dari 5 kilometer` : `Sahkan ${c.name}`}
+                        disabled={busyId != null}
+                        onPress={() => (danger ? setConfirmId(c.id) : decide(c, 'approve'))}
+                        style={[s.approveBtn, danger && s.approveDanger, busyId != null && s.btnDisabled]}>
+                        {busyId === c.id
+                          ? <ActivityIndicator color="#fff" />
+                          : danger
+                            ? <><Feather name="alert-triangle" size={16} color="#fff" /><Text style={s.primaryBtnText}>Sahkan — api &lt;5 km!</Text></>
+                            : <><Feather name="shield" size={16} color="#fff" /><Text style={s.primaryBtnText}>Sahkan</Text></>}
+                      </Pressable>
+                      <Pressable accessibilityRole="button" disabled={busyId != null}
+                        onPress={() => decide(c, 'reject')}
+                        style={[s.rejectBtn, busyId != null && s.btnDisabled]}>
+                        <Feather name="x" size={16} color="#B42318" />
+                        <Text style={s.rejectBtnText}>Tolak</Text>
+                      </Pressable>
+                    </View>
+                  )}
                 </Pressable>
-              ))}
+                );
+              })}
             </>
           )}
         </>
@@ -207,4 +513,20 @@ const s = StyleSheet.create({
   approveBtn: { flex: 1, backgroundColor: C.green, borderRadius: 999, paddingVertical: 14, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
   rejectBtn: { flex: 1, borderWidth: 1, borderColor: 'rgba(180,35,24,.4)', borderRadius: 999, paddingVertical: 14, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
   rejectBtnText: { fontFamily: F, fontSize: 15, fontWeight: '800', color: '#B42318' },
+  hazardNote: { marginHorizontal: 20, flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: C.mint, borderRadius: 20, padding: 16 },
+  hazardNoteText: { fontFamily: F, fontSize: 13, lineHeight: 19, color: C.ink, flex: 1 },
+  verdict: { marginHorizontal: 20, borderRadius: 24, padding: 18, gap: 8 },
+  verdictHead: { flexDirection: 'row', gap: 9, alignItems: 'flex-start' },
+  verdictTitle: { fontFamily: F, fontSize: 16, lineHeight: 22, fontWeight: '800', flex: 1 },
+  verdictFact: { fontFamily: F, fontSize: 14, lineHeight: 20, color: C.ink },
+  verdictNote: { fontFamily: F, fontSize: 12, lineHeight: 17, color: C.muted },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
+  chip: { borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5 },
+  chipRed: { backgroundColor: C.redBg },
+  chipAmber: { backgroundColor: C.amberBg },
+  chipMint: { backgroundColor: C.mint },
+  chipText: { fontFamily: F, fontSize: 12, fontWeight: '800' },
+  chipReason: { fontFamily: F, fontSize: 12, fontWeight: '700' },
+  confirmBox: { backgroundColor: C.redBg, borderRadius: 20, padding: 16, gap: 9 },
+  approveDanger: { backgroundColor: C.red },
 });

@@ -7,7 +7,7 @@ import Svg, { Path, Polygon, Circle } from 'react-native-svg';
 import { C, F, FadeIn } from '../src/elegan';
 const GREEN = C.green, DARK = C.ink;
 import InteractiveMap from '../src/InteractiveMap';
-import { buildHazardZones, checkRoute, avoidWaypointCandidates, pointInHazard } from '../src/hazard';
+import { buildHazardZones, checkRoute, avoidWaypointCandidates, pointInHazard, pointInPolygon } from '../src/hazard';
 import { loadSavedPlace, FALLBACK_PLACE, refreshPlaceName, type UserPlace } from '../src/location';
 import { fetchHotspots, type Hotspot } from '../src/hotspots';
 import { fetchSmokeSpread, type SmokeResult } from '../src/smoke';
@@ -26,6 +26,13 @@ import { fetchSmokeSpread, type SmokeResult } from '../src/smoke';
 // OSRM. Bila data tidak ada (tidak ada api dekat, asap belum
 // tersedia, belum ada titik aman terverifikasi), layar menyatakan
 // keadaan itu apa adanya dan tidak mengarang angka, arah, atau rute.
+// Bagian 3 AI Moderation: endpoint mengembalikan beberapa kandidat
+// terverifikasi terdekat; aplikasi menilai tiap kandidat melawan
+// kerucut asap, jarak ke api, fasilitas, dan jarak pengguna, lalu
+// merekomendasikan titik utama + cadangan beserta alasannya. AI
+// hanya merekomendasikan titik yang sudah disahkan tim, tidak
+// mengesahkan titik baru. Bila semua kandidat berada di jalur
+// api/asap, layar jujur menyuruh hubungi 112 tanpa rute palsu.
 const LIME = '#8FE63F';
 // Nama arah mata angin dari smoke.wind.toward dipetakan ke bearing
 // kompas/kerucut hazard (0=Utara, 45=Timur Laut, dst), sama seperti
@@ -157,6 +164,132 @@ function routeEntersHazard(route: LatLon[], zones: ReturnType<typeof buildHazard
   return checkRoute(route.slice(start), zones).intersects;
 }
 
+// --- Rekomendasi titik terbaik per pengguna (AI Moderation) ------
+// Kandidat HANYA titik terverifikasi tim dari endpoint safe-points.
+// Penilaian tiap kandidat memakai data asli yang sama dengan peta:
+// zona inti + kerucut asap hazard, titik api FIRMS, fasilitas titik,
+// dan jarak garis lurus dari pengguna. Kandidat di dalam zona inti
+// api atau kerucut asap DIBUANG dari pilihan (bukan sekadar skor
+// rendah): mengarahkan warga ke jalur asap tidak boleh menang oleh
+// kedekatan. Skor sisanya titik awal metode sendiri, belum
+// terkalibrasi: jauh dari api (dibatasi 10 km) x2, berlawanan arah
+// asap +6 / searah asap di luar kerucut -6, fasilitas +1,5 per item
+// (maks 4), jarak pengguna -2,5 per km. Alasan dibangun dari faktor
+// yang benar-benar dinilai, dalam dua bentuk: angka untuk layar dan
+// kata untuk suara Rimba, supaya keduanya menyebut alasan yang sama.
+type SafePoint = { id: string | number; name: string; lat: number; lon: number; facilities?: any; distance_km?: number; verified: true };
+type ScoredSafePoint = {
+  point: SafePoint;
+  distUserKm: number;
+  nearestFireKm: number | null;
+  facilities: string[];
+  score: number;
+  reason: string;
+  reasonWords: string;
+  shortReason: string;
+};
+function facilitiesOf(sp: SafePoint): string[] {
+  const f = sp?.facilities;
+  if (!f) return [];
+  if (Array.isArray(f)) return f.filter(Boolean).map(String);
+  if (typeof f === 'string') return f ? [f] : [];
+  if (typeof f === 'object') return Object.entries(f).filter(([, v]) => v).map(([k]) => k);
+  return [];
+}
+function bearingDeg(from: LatLon, to: LatLon): number {
+  const dLon = (to.lon - from.lon) * Math.PI / 180;
+  const y = Math.sin(dLon) * Math.cos(to.lat * Math.PI / 180);
+  const x = Math.cos(from.lat * Math.PI / 180) * Math.sin(to.lat * Math.PI / 180)
+    - Math.sin(from.lat * Math.PI / 180) * Math.cos(to.lat * Math.PI / 180) * Math.cos(dLon);
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+function angleDiffDeg(a: number, b: number): number {
+  return Math.abs(((a - b + 540) % 360) - 180);
+}
+function scoreSafeCandidates(
+  candidates: SafePoint[],
+  user: LatLon,
+  fires: Hotspot[],
+  zones: ReturnType<typeof buildHazardZones>,
+  smokeBearing: number | null,
+  smokeToward: string | null,
+  fireState: 'loading' | 'ok' | 'error',
+): { ranked: ScoredSafePoint[]; blockedCount: number } {
+  const ranked: ScoredSafePoint[] = [];
+  let blockedCount = 0;
+  for (const point of candidates) {
+    const inCore = zones.some((z) => pointInPolygon(point, z.core));
+    const inCone = zones.some((z) => z.cone !== null && pointInPolygon(point, z.cone));
+    if (inCore || inCone) { blockedCount += 1; continue; }
+    const distUserKm = Number.isFinite(point.distance_km)
+      ? Number(point.distance_km)
+      : haversineM(user, point) / 1000;
+    let nearestFire: Hotspot | null = null;
+    let nearestFireKm: number | null = null;
+    for (const fire of fires) {
+      const d = haversineM(point, fire) / 1000;
+      if (nearestFireKm == null || d < nearestFireKm) { nearestFireKm = d; nearestFire = fire; }
+    }
+    const facilities = facilitiesOf(point);
+    // Kedudukan terhadap arah asap dari api terdekat: berlawanan
+    // arah tiup paling aman, searah tiup (walau di luar kerucut
+    // yang digambar) tetap kena penalti karena asap menuju ke sana.
+    let smokeScore = 0;
+    let smokePart = '';
+    let smokePartWords = '';
+    let shortReason = '';
+    if (smokeBearing != null && smokeToward && nearestFire) {
+      const diff = angleDiffDeg(bearingDeg(nearestFire, point), smokeBearing);
+      if (diff >= 135) {
+        smokeScore = 6;
+        smokePart = `berlawanan arah asap ke ${smokeToward}`;
+        shortReason = 'berlawanan arah asap';
+      } else if (diff <= 25) {
+        smokeScore = -6;
+        smokePart = `searah asap ke ${smokeToward} tetapi di luar kerucut asap saat ini`;
+        shortReason = 'di luar kerucut asap';
+      } else {
+        smokePart = `di luar jalur asap ke ${smokeToward}`;
+        shortReason = 'di luar jalur asap';
+      }
+      smokePartWords = smokePart.replace(smokeToward, smokeToward.toLowerCase());
+    }
+    const score = (nearestFireKm != null ? Math.min(nearestFireKm, 10) * 2 : 0)
+      + smokeScore
+      + Math.min(facilities.length, 4) * 1.5
+      - distUserKm * 2.5;
+    const facText = facilities.length
+      ? `fasilitas ${facilities.slice(0, 3).join(', ')}${facilities.length > 3 ? ', dan lainnya' : ''}`
+      : '';
+    const parts: string[] = [];
+    const partsWords: string[] = [];
+    if (smokePart) { parts.push(smokePart); partsWords.push(smokePartWords); }
+    if (nearestFireKm != null) {
+      parts.push(`${km1(nearestFireKm)} km dari api terdekat`);
+      partsWords.push(`${decimalWords(nearestFireKm)} kilometer dari api terdekat`);
+      if (!shortReason) shortReason = nearestFireKm >= 5 ? 'jauh dari api' : 'di luar zona api';
+    } else if (fireState === 'ok') {
+      parts.push('tidak ada api terdeteksi di sekitar');
+      partsWords.push('tidak ada api terdeteksi di sekitar');
+      if (!shortReason) shortReason = 'tanpa api dekat';
+    } else if (fireState === 'error') {
+      parts.push('data api belum termuat, pilihan sementara');
+      partsWords.push('data api belum termuat, pilihan sementara');
+      if (!shortReason) shortReason = 'pilihan sementara';
+    }
+    parts.push(`${km1(distUserKm)} km dari lokasimu`);
+    partsWords.push(`${decimalWords(distUserKm)} kilometer dari lokasimu`);
+    if (facText) { parts.push(facText); partsWords.push(facText); }
+    if (!shortReason) shortReason = 'terdekat terverifikasi';
+    ranked.push({
+      point, distUserKm, nearestFireKm, facilities, score,
+      reason: parts.join(', '), reasonWords: partsWords.join(', '), shortReason,
+    });
+  }
+  ranked.sort((a, b) => b.score - a.score || a.distUserKm - b.distUserKm);
+  return { ranked, blockedCount };
+}
+
 // Suara Rimba realtime: teks persis yang tampil dikirim ke endpoint
 // suara ML service dan dibacakan apa adanya, termasuk jarak, nama
 // jalan, dan instruksi berikutnya. Bila server gagal/timeout,
@@ -272,41 +405,73 @@ export default function Critical() {
     const id = setInterval(() => load(true), 5 * 60 * 1000);
     return () => { live = false; clearInterval(id); };
   }, [place.lat, place.lon]);
-  // Safe point ASLI: titik aman terverifikasi terdekat dari backend
-  // Supabase (tabel safe_points, hanya verified=true yang boleh jadi
-  // tujuan rute; usulan warga belum terverifikasi tidak dipakai).
+  // Zona hazard dihitung di sini (bukan hanya untuk peta) karena
+  // penilaian kandidat titik aman memakainya. Kerucut asap hanya
+  // bila arah angin asli dikenali; tanpa data asap zona inti api
+  // tetap ada tanpa kerucut, dan alasan pilihan tidak mengklaim
+  // kedudukan terhadap asap.
+  const smokeDirIdx = smoke ? DIRS.indexOf(smoke.wind.toward) : -1;
+  const smokeBearing = smokeDirIdx >= 0 ? smokeDirIdx * 45 : null;
+  const wind = smoke && smokeBearing != null
+    ? { towardDeg: smokeBearing, speedKmh: smoke.wind.speedKmh }
+    : null;
+  const zones = buildHazardZones(fires, wind);
+  // Kandidat titik aman ASLI: daftar titik terverifikasi terdekat
+  // dari backend Supabase (tabel safe_points, hanya verified=true;
+  // usulan warga belum terverifikasi tidak pernah masuk daftar dan
+  // AI tidak mengesahkannya). Endpoint lama yang hanya mengembalikan
+  // safePoint tunggal tetap diterima sebagai daftar satu kandidat.
   // Bila tidak ada/gagal: keadaan jujur belum ada titik terverifikasi
   // dan tidak ada rute yang digambar atau dimulai.
-  type SafePoint = { id: string; name: string; lat: number; lon: number; facilities?: any; distance_km?: number; verified: true };
-  const [safePoint, setSafePoint] = useState<SafePoint | null>(null);
-  const [safeStatus, setSafeStatus] = useState<'loading' | 'verified' | 'none'>('loading');
-  const safe: LatLon | null = safePoint ? { lat: safePoint.lat, lon: safePoint.lon } : null;
-  const safeFacilities = (() => {
-    const f = safePoint?.facilities;
-    if (!f) return '';
-    if (Array.isArray(f)) return f.filter(Boolean).join(', ');
-    if (typeof f === 'string') return f;
-    if (typeof f === 'object') return Object.entries(f).filter(([, v]) => v).map(([k]) => k).join(', ');
-    return '';
-  })();
-  const safeName = safePoint?.name || 'titik aman';
+  const [safeCandidates, setSafeCandidates] = useState<SafePoint[]>([]);
+  const [safeFetch, setSafeFetch] = useState<'loading' | 'ok' | 'none'>('loading');
   useEffect(() => {
     let cancelled = false;
-    setSafeStatus('loading');
-    fetch(`https://jbreprhampqevtjcnyxg.supabase.co/functions/v1/safe-points?lat=${place.lat}&lon=${place.lon}&radiusKm=25`)
+    setSafeFetch('loading');
+    fetch(`https://jbreprhampqevtjcnyxg.supabase.co/functions/v1/safe-points?lat=${place.lat}&lon=${place.lon}&radiusKm=25&limit=5`)
       .then((r) => r.json())
       .then((j) => {
         if (cancelled) return;
-        const sp = j?.safePoint;
-        if (sp && sp.verified === true && Number.isFinite(sp.lat) && Number.isFinite(sp.lon)) {
-          setSafePoint(sp); setSafeStatus('verified');
-        } else {
-          setSafePoint(null); setSafeStatus('none');
-        }
+        const raw = Array.isArray(j?.safePoints) ? j.safePoints : j?.safePoint ? [j.safePoint] : [];
+        const seen = new Set<string>();
+        const list = raw.filter((sp: any) => {
+          if (!sp || sp.verified !== true || !Number.isFinite(sp.lat) || !Number.isFinite(sp.lon)) return false;
+          const key = String(sp.id ?? `${sp.lat},${sp.lon}`);
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        setSafeCandidates(list);
+        setSafeFetch(list.length ? 'ok' : 'none');
       })
-      .catch(() => { if (!cancelled) { setSafePoint(null); setSafeStatus('none'); } });
+      .catch(() => { if (!cancelled) { setSafeCandidates([]); setSafeFetch('none'); } });
     return () => { cancelled = true; };
   }, [place.lat, place.lon]);
+  // Pilihan utama + cadangan dinilai ulang tiap data api/asap
+  // berubah (muat ulang 5 menit), jadi titik yang baru masuk jalur
+  // asap gugur dan cadangan naik. Saat navigasi berjalan pilihan
+  // dikunci (lockedSafeId) supaya tujuan tidak berpindah diam-diam
+  // di tengah jalan; perpindahan hanya lewat reroute yang
+  // mengumumkannya, atau keadaan semua kandidat terblokir.
+  const [lockedSafeId, setLockedSafeId] = useState<string | number | null>(null);
+  const { ranked: rankedSafe, blockedCount: blockedSafeCount } = scoreSafeCandidates(
+    safeCandidates, place, fires, zones, smokeBearing,
+    smoke && smokeBearing != null ? smoke.wind.toward : null, fireState,
+  );
+  const primarySafe = rankedSafe.find((r) => lockedSafeId != null && r.point.id === lockedSafeId)
+    ?? rankedSafe[0] ?? null;
+  const backupSafe = rankedSafe.find((r) => r.point.id !== primarySafe?.point.id) ?? null;
+  const safePoint = primarySafe?.point ?? null;
+  const safeStatus: 'loading' | 'verified' | 'none' | 'blocked' = safeFetch === 'loading'
+    ? 'loading'
+    : safeFetch === 'none' ? 'none'
+    : primarySafe ? 'verified' : 'blocked';
+  const safe: LatLon | null = safePoint ? { lat: safePoint.lat, lon: safePoint.lon } : null;
+  const safeFacilities = primarySafe ? primarySafe.facilities.join(', ') : '';
+  const safeName = safePoint?.name || 'titik aman';
+  const safeReason = primarySafe?.reason ?? '';
+  const safeReasonWords = primarySafe?.reasonWords ?? '';
+  const safeShortReason = primarySafe?.shortReason ?? '';
   const [route, setRoute] = useState<{ lat: number; lon: number }[]>([]);
   const [routeInfo, setRouteInfo] = useState('menghitung rute…');
   const [routeKm, setRouteKm] = useState<number | null>(null);
@@ -337,19 +502,34 @@ export default function Critical() {
   const startedRef = useRef(false);
   const voiceOnRef = useRef(true);
   voiceOnRef.current = voiceOn;
+  // Selama navigasi berjalan rute dimiliki reroute otomatis; efek
+  // rute awal di bawah tidak boleh menimpanya saat tujuan berpindah
+  // ke cadangan. Pengecualian: rute kosong (semua kandidat sempat
+  // terblokir lalu ada yang bebas lagi) dihitung ulang dari posisi
+  // hidup supaya tidak ada keadaan tanpa rute yang menggantung.
+  const routeLockedRef = useRef(false);
+  const routeLenRef = useRef(0);
+  routeLenRef.current = route.length;
+  const userPosRef = useRef(userPos);
+  userPosRef.current = userPos;
   // Rute mengikuti jalan asli lewat OSRM (gratis, OpenStreetMap),
-  // dihitung SETELAH safe point ditentukan. Tanpa titik aman
-  // terverifikasi tidak ada rute palsu.
+  // dihitung SETELAH titik utama rekomendasi ditentukan. Tanpa
+  // titik terverifikasi yang bebas jalur bahaya tidak ada rute
+  // palsu: keadaan none/blocked menghapus rute dan menyuruh 112.
   useEffect(() => {
     if (safeStatus === 'loading') return;
-    if (safeStatus === 'none' || !safe) {
+    if (safeStatus === 'none' || safeStatus === 'blocked' || !safe) {
       setRoute([]); setSteps(null); setStepsError(false);
       setRouteKm(null); setRouteMins(null);
-      setRouteInfo('belum ada titik aman terverifikasi di sekitar');
+      setRouteInfo(safeStatus === 'blocked'
+        ? 'semua titik aman terverifikasi di jalur api/asap'
+        : 'belum ada titik aman terverifikasi di sekitar');
       return;
     }
+    if (routeLockedRef.current && routeLenRef.current > 0) return;
+    const origin = routeLockedRef.current ? userPosRef.current : place;
     let cancelled = false;
-    fetch(`https://router.project-osrm.org/route/v1/driving/${place.lon},${place.lat};${safe.lon},${safe.lat}?overview=full&geometries=geojson&steps=true`)
+    fetch(`https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${safe.lon},${safe.lat}?overview=full&geometries=geojson&steps=true`)
       .then((r) => r.json())
       .then((j) => {
         if (cancelled) return;
@@ -358,6 +538,9 @@ export default function Critical() {
         const rawSteps = r0.legs?.[0]?.steps;
         if (Array.isArray(rawSteps) && rawSteps.length) setSteps(rawSteps.map(translateStep));
         else setStepsError(true);
+        // Pemulihan rute kosong di tengah navigasi: langkah mulai
+        // lagi dari awal rute baru, bukan indeks rute lama.
+        if (routeLockedRef.current) { setStepIndex(1); announcedRef.current = new Set(); }
         setRoute(r0.geometry.coordinates.map(([lon, lat]: number[]) => ({ lat, lon })));
         setRouteKm(r0.distance / 1000); setRouteMins(Math.max(1, Math.round(r0.duration / 60)));
         setRouteInfo(`${(r0.distance / 1000).toFixed(1).replace('.', ',')} km · sekitar ${Math.max(1, Math.round(r0.duration / 60))} menit`);
@@ -416,14 +599,7 @@ export default function Critical() {
 
   // Zona puff asap hazard di sekitar titik api asli, digambar
   // InteractiveMap persis seperti Peta Bahaya (gradasi + puff, tanpa
-  // garis keras). Kerucut asap hanya bila arah angin asli dikenali;
-  // tanpa data asap zona inti api tetap digambar tanpa kerucut.
-  const smokeDirIdx = smoke ? DIRS.indexOf(smoke.wind.toward) : -1;
-  const smokeBearing = smokeDirIdx >= 0 ? smokeDirIdx * 45 : null;
-  const wind = smoke && smokeBearing != null
-    ? { towardDeg: smokeBearing, speedKmh: smoke.wind.speedKmh }
-    : null;
-  const zones = buildHazardZones(fires, wind);
+  // garis keras). Zona yang sama dipakai penilaian kandidat di atas.
   const polygons = zones.flatMap((z: any, i: number) => [
     { id: `core-${i}`, coordinates: z.core, color: '#DC2626', opacity: 0.22 },
     ...(z.cone ? [{ id: `cone-${i}`, coordinates: z.cone, color: '#F97316', opacity: 0.16, dashed: false }] : []),
@@ -431,6 +607,11 @@ export default function Critical() {
   const markers = [
     ...(safeStatus === 'verified' && safe
       ? [{ id: 'safe', lat: safe.lat, lon: safe.lon, kind: 'safe' as const, label: safeName }]
+      : []),
+    // Cadangan hanya ditandai di panel peringatan supaya peta
+    // navigasi tetap fokus ke tujuan utama.
+    ...(stage === 'alert' && backupSafe
+      ? [{ id: 'safe-backup', lat: backupSafe.point.lat, lon: backupSafe.point.lon, kind: 'safe' as const, label: `Cadangan: ${backupSafe.point.name}` }]
       : []),
     ...fires.map((h) => ({ id: String(h.id), lat: h.lat, lon: h.lon, kind: 'fire' as const, label: `Api ${km1(h.distanceKm)} km` })),
   ];
@@ -656,11 +837,16 @@ export default function Critical() {
       ? ` Asap bergerak ke ${smoke.wind.toward.toLowerCase()}, jauhi arah itu.`
       : ' Data arah asap belum tersedia, jauhi asap yang terlihat.';
     const head = `Halo, aku Rimba. ${fireWords}${smokeWords}`;
+    // Rimba menyebut alasan pilihan yang sama dengan detail layar
+    // (bentuk kata), plus cadangan bila ada, supaya pengguna tahu
+    // kenapa tujuan itu yang dipilih dan ke mana bila tertutup.
     const tail = safeStatus === 'verified'
-      ? `Tujuanmu ${safeName}, titik aman terverifikasi tim${safeFacilities ? `, fasilitasnya ${safeFacilities}` : ''}. Bila rute tertutup api, berhenti dan hubungi satu satu dua.`
-      : 'Belum ada titik aman terverifikasi di sekitarmu. Berhenti di tempat terbuka yang aman dan hubungi satu satu dua.';
-    if (safeStatus === 'none') return `${head} ${tail}`;
-    if (safeStatus === 'loading') return `${head} Sedang mencari titik aman terverifikasi terdekat. Tetap jauhi arah asap.`;
+      ? `Tujuanmu ${safeName}, titik aman terverifikasi tim. Dipilih karena ${safeReasonWords}.${backupSafe ? ` Cadangannya ${backupSafe.point.name} bila tujuan utama tertutup.` : ''} Bila rute tertutup api, berhenti dan hubungi satu satu dua.`
+      : safeStatus === 'blocked'
+        ? 'Semua titik aman terverifikasi di sekitarmu sedang berada di jalur api atau asap, jadi aku tidak membuat rute ke sana. Berhenti di tempat terbuka yang aman dan hubungi satu satu dua.'
+        : 'Belum ada titik aman terverifikasi di sekitarmu. Berhenti di tempat terbuka yang aman dan hubungi satu satu dua.';
+    if (safeStatus === 'none' || safeStatus === 'blocked') return `${head} ${tail}`;
+    if (safeStatus === 'loading') return `${head} Sedang menilai titik aman terverifikasi terdekat melawan arah asap. Tetap jauhi arah asap.`;
     if (rerouteState === 'no-safe') return `${head} Tidak ada rute aman menjauhi api dan asap. Berhenti di tempat terbuka yang aman, dan hubungi satu satu dua. ${tail}`;
     if (rerouteState === 'rerouting') return `${head} Rute sedang dihitung ulang menjauhi asap. Tetap jauhi arah asap. ${remainingWords} ${tail}`;
     if (arrived) return `${head} Kamu sudah sampai di titik aman. ${remainingWords} Tetap waspada. ${tail}`;
@@ -701,12 +887,13 @@ export default function Critical() {
   };
   // --- Reroute otomatis -------------------------------------------------
   // Ambil rute OSRM dari posisi saat ini (opsional lewat waypoint
-  // penghindar) ke titik aman. Mengembalikan null bila gagal.
-  const fetchOsrmRoute = async (from: LatLon, via?: LatLon) => {
-    if (!safe) return null;
+  // penghindar) ke titik tujuan (utama atau cadangan). Mengembalikan
+  // null bila gagal.
+  const fetchOsrmRoute = async (from: LatLon, via?: LatLon, dest: LatLon | null = safe) => {
+    if (!dest) return null;
     const coords = via
-      ? `${from.lon},${from.lat};${via.lon},${via.lat};${safe.lon},${safe.lat}`
-      : `${from.lon},${from.lat};${safe.lon},${safe.lat}`;
+      ? `${from.lon},${from.lat};${via.lon},${via.lat};${dest.lon},${dest.lat}`
+      : `${from.lon},${from.lat};${dest.lon},${dest.lat}`;
     const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=true`);
     const j = await res.json();
     const r0 = j.routes?.[0];
@@ -719,7 +906,7 @@ export default function Critical() {
       mins: Math.max(1, Math.round(r0.duration / 60)),
     };
   };
-  const applyReroute = (data: NonNullable<Awaited<ReturnType<typeof fetchOsrmRoute>>>, from: LatLon, reason: 'deviate' | 'hazard') => {
+  const applyReroute = (data: NonNullable<Awaited<ReturnType<typeof fetchOsrmRoute>>>, from: LatLon, reason: 'deviate' | 'hazard', announcePrefix?: string) => {
     setRoute(data.route);
     if (data.steps) { setSteps(data.steps); setStepsError(false); }
     setRouteKm(data.km); setRouteMins(data.mins);
@@ -734,9 +921,11 @@ export default function Critical() {
     const firstText = first
       ? ` ${fmtDistWords(first.distanceM)} lagi, ${first.instruction.toLowerCase()}${first.roadName ? ` ke ${first.roadName}` : ''}.`
       : ' Ikuti garis rute hijau yang baru.';
-    const text = reason === 'deviate'
-      ? `Kamu menyimpang, rute dihitung ulang.${firstText} Jauhi arah asap.`
-      : `Rute dialihkan menjauhi asap.${firstText} Jauhi area merah dan arah asap.`;
+    const text = announcePrefix
+      ? `${announcePrefix}${firstText} Jauhi arah asap.`
+      : reason === 'deviate'
+        ? `Kamu menyimpang, rute dihitung ulang.${firstText} Jauhi arah asap.`
+        : `Rute dialihkan menjauhi asap.${firstText} Jauhi area merah dan arah asap.`;
     if (voiceOnRef.current) {
       speakRealtime(text, reason === 'deviate' ? ['menyimpang', 'ruteDialihkan', 'jauhiAsap'] : ['ruteDialihkan', 'jauhiAsap']);
     }
@@ -757,23 +946,40 @@ export default function Critical() {
     setRerouteState('rerouting');
     const from = userPos;
     try {
-      // Titik aman sendiri di dalam bahaya: jangan memaksa ke sana.
-      if (!safe || pointInHazard(safe, zones)) { enterNoSafeRoute(); return; }
-      const direct = await fetchOsrmRoute(from).catch(() => null);
-      if (direct && !routeEntersHazard(direct.route, zones)) {
-        applyReroute(direct, from, reason);
-        return;
-      }
-      // Rute langsung gagal / memasuki zona: coba waypoint penghindar
-      // bertingkat kedua sisi api, tiap kandidat dicek ulang.
-      const hit = direct ? checkRoute(direct.route, zones) : null;
-      const zone = zones[hit?.hitZoneIndex ?? 0];
-      if (zone) {
-        for (const via of avoidWaypointCandidates(from, zone)) {
-          const cand = await fetchOsrmRoute(from, via).catch(() => null);
-          if (cand && !routeEntersHazard(cand.route, zones)) {
-            applyReroute(cand, from, reason);
-            return;
+      // Semua kandidat terverifikasi di jalur bahaya (atau tidak
+      // ada): jangan memaksa rute, berhenti + 112.
+      if (!primarySafe) { enterNoSafeRoute(); return; }
+      // Tujuan dicoba berurutan: utama dulu, lalu cadangan bila rute
+      // ke utama tidak ada yang aman. Perpindahan tujuan selalu
+      // diumumkan Rimba beserta alasannya, tidak diam-diam.
+      const destinations = backupSafe ? [primarySafe, backupSafe] : [primarySafe];
+      for (const dest of destinations) {
+        const destPoint = { lat: dest.point.lat, lon: dest.point.lon };
+        if (pointInHazard(destPoint, zones)) continue;
+        const switched = lockedSafeId != null && dest.point.id !== lockedSafeId;
+        const announcePrefix = !switched ? undefined
+          : dest === primarySafe
+            ? `Tujuan utama masuk jalur bahaya, pindah ke ${dest.point.name}, titik aman terverifikasi. Dipilih karena ${dest.reasonWords}.`
+            : `Rute ke tujuan utama tidak aman, pindah ke cadangan ${dest.point.name}, titik aman terverifikasi. Dipilih karena ${dest.reasonWords}.`;
+        const direct = await fetchOsrmRoute(from, undefined, destPoint).catch(() => null);
+        if (direct && !routeEntersHazard(direct.route, zones)) {
+          if (switched) setLockedSafeId(dest.point.id);
+          applyReroute(direct, from, reason, announcePrefix);
+          return;
+        }
+        // Rute langsung gagal / memasuki zona: coba waypoint
+        // penghindar bertingkat kedua sisi api, tiap kandidat
+        // dicek ulang sebelum dipakai.
+        const hit = direct ? checkRoute(direct.route, zones) : null;
+        const zone = zones[hit?.hitZoneIndex ?? 0];
+        if (zone) {
+          for (const via of avoidWaypointCandidates(from, zone)) {
+            const cand = await fetchOsrmRoute(from, via, destPoint).catch(() => null);
+            if (cand && !routeEntersHazard(cand.route, zones)) {
+              if (switched) setLockedSafeId(dest.point.id);
+              applyReroute(cand, from, reason, announcePrefix);
+              return;
+            }
           }
         }
       }
@@ -907,8 +1113,8 @@ export default function Critical() {
                   </>
                 ) : (
                   <>
-                    <Text style={st.turnInstr}>{safeStatus === 'none' ? 'Belum ada titik aman terverifikasi' : safeStatus === 'loading' ? 'Mencari titik aman terverifikasi…' : stepsError ? 'Langkah belokan belum tersedia' : 'Menghitung langkah rute…'}</Text>
-                    <Text style={st.turnNext} numberOfLines={2}>{safeStatus === 'none' ? 'Di sekitarmu belum ada titik aman terverifikasi tim. Berhenti di tempat terbuka yang aman, hubungi 112.' : stepsError ? 'Ikuti garis rute hijau ke titik aman, jauhi area merah dan arah asap.' : routeInfo}</Text>
+                    <Text style={st.turnInstr}>{safeStatus === 'blocked' ? 'Semua titik aman di jalur bahaya' : safeStatus === 'none' ? 'Belum ada titik aman terverifikasi' : safeStatus === 'loading' ? 'Menilai titik aman terverifikasi…' : stepsError ? 'Langkah belokan belum tersedia' : 'Menghitung langkah rute…'}</Text>
+                    <Text style={st.turnNext} numberOfLines={2}>{safeStatus === 'blocked' ? 'Semua titik aman terverifikasi sedang di jalur api/asap. Berhenti di tempat terbuka yang aman, hubungi 112.' : safeStatus === 'none' ? 'Di sekitarmu belum ada titik aman terverifikasi tim. Berhenti di tempat terbuka yang aman, hubungi 112.' : stepsError ? 'Ikuti garis rute hijau ke titik aman, jauhi area merah dan arah asap.' : routeInfo}</Text>
                   </>
                 )}
               </View>
@@ -927,9 +1133,9 @@ export default function Critical() {
         ) : null}
 
         <View style={st.routeSheet}>
-          <DraggableDetail><DetailRows ladderText={ladderText} smokeText={smokeText} safeStatus={safeStatus} safeName={safeName} safeFacilities={safeFacilities} /></DraggableDetail>
+          <DraggableDetail><DetailRows ladderText={ladderText} smokeText={smokeText} safeStatus={safeStatus} safeName={safeName} safeFacilities={safeFacilities} safeReason={safeReason} backupName={backupSafe?.point.name ?? ''} backupReason={backupSafe?.reason ?? ''} blockedCount={blockedSafeCount} /></DraggableDetail>
           <View style={st.navBar}>
-            <Pressable style={st.navCircle} onPress={() => setStage('alert')}
+            <Pressable style={st.navCircle} onPress={() => { routeLockedRef.current = false; setLockedSafeId(null); setStage('alert'); }}
               accessibilityRole="button" accessibilityLabel="Tutup rute, kembali ke panel peringatan">
               <Feather name="x" size={24} color="#fff" />
             </Pressable>
@@ -1007,27 +1213,27 @@ export default function Critical() {
 
       <FadeIn delay={80}>
         <View style={st.bottom}>
-          <DraggableDetail><DetailRows ladderText={ladderText} smokeText={smokeText} safeStatus={safeStatus} safeName={safeName} safeFacilities={safeFacilities} /></DraggableDetail>
+          <DraggableDetail><DetailRows ladderText={ladderText} smokeText={smokeText} safeStatus={safeStatus} safeName={safeName} safeFacilities={safeFacilities} safeReason={safeReason} backupName={backupSafe?.point.name ?? ''} backupReason={backupSafe?.reason ?? ''} blockedCount={blockedSafeCount} /></DraggableDetail>
           <View style={st.infoRow}>
             <View style={st.infoChip}>
               <MaterialCommunityIcons name="shield-check" size={15} color={GREEN} />
-              <Text style={st.infoChipText} numberOfLines={1}>{safeStatus === 'verified' ? `${safeName} · ${kmText}` : safeStatus === 'loading' ? 'Mencari titik aman…' : 'Belum ada titik aman terverifikasi'}</Text>
+              <Text style={st.infoChipText} numberOfLines={1}>{safeStatus === 'verified' ? `${safeName} · ${safeShortReason}` : safeStatus === 'loading' ? 'Menilai titik aman…' : safeStatus === 'blocked' ? 'Semua titik aman di jalur bahaya' : 'Belum ada titik aman terverifikasi'}</Text>
             </View>
             <View style={[st.infoChip, nearDanger && st.infoChipDanger]}>
               <MaterialCommunityIcons name="fire" size={15} color={nearDanger ? '#B42318' : GREEN} />
               <Text style={[st.infoChipText, nearDanger && { color: '#B42318' }]} numberOfLines={1}>{fireChipText}</Text>
             </View>
           </View>
-          {safeStatus === 'none' ? (
+          {safeStatus === 'none' || safeStatus === 'blocked' ? (
             <View style={[st.startBtn, { backgroundColor: '#7A1E16' }]}>
               <Feather name="phone-call" size={20} color="#fff" />
-              <Text style={st.startText}>Belum ada titik aman terverifikasi · hubungi 112</Text>
+              <Text style={st.startText}>{safeStatus === 'blocked' ? 'Semua titik aman di jalur bahaya · hubungi 112' : 'Belum ada titik aman terverifikasi · hubungi 112'}</Text>
             </View>
           ) : (
-            <Pressable onPress={() => safeStatus !== 'loading' && setStage('route')} accessibilityRole="button" accessibilityLabel="Mulai rute ke titik aman">
+            <Pressable onPress={() => { if (safeStatus !== 'loading' && primarySafe) { setLockedSafeId(primarySafe.point.id); routeLockedRef.current = true; setStage('route'); } }} accessibilityRole="button" accessibilityLabel="Mulai rute ke titik aman">
               <LinearGradient colors={['#15803D', '#064E3B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={st.startBtn}>
                 <Feather name="navigation" size={20} color="#fff" />
-                <Text style={st.startText}>{safeStatus === 'loading' ? 'Mencari titik aman terverifikasi…' : `Mulai rute ke ${safeName}`}</Text>
+                <Text style={st.startText}>{safeStatus === 'loading' ? 'Menilai titik aman terverifikasi…' : `Mulai rute ke ${safeName}`}</Text>
               </LinearGradient>
             </Pressable>
           )}
@@ -1045,7 +1251,7 @@ function DraggableDetail({ children }: { children: React.ReactNode }) {
   const h = useRef(new Animated.Value(0)).current;
   const open = useRef(false);
   const start = useRef(0);
-  const DETAIL_H = 128;
+  const DETAIL_H = 264;
   const snap = (toOpen: boolean) => {
     open.current = toOpen;
     Animated.spring(h, { toValue: toOpen ? DETAIL_H : 0, useNativeDriver: false, speed: 14, bounciness: 4 }).start();
@@ -1076,14 +1282,18 @@ function DraggableDetail({ children }: { children: React.ReactNode }) {
   );
 }
 
-function DetailRows({ ladderText, smokeText, safeStatus, safeName, safeFacilities }: { ladderText: string; smokeText: string; safeStatus: string; safeName: string; safeFacilities: string }) {
+function DetailRows({ ladderText, smokeText, safeStatus, safeName, safeFacilities, safeReason, backupName, backupReason, blockedCount }: { ladderText: string; smokeText: string; safeStatus: string; safeName: string; safeFacilities: string; safeReason: string; backupName: string; backupReason: string; blockedCount: number }) {
   // Detail TIDAK mengulang chip/kartu (jarak/waktu rute): isinya konteks
   // lain yang membantu keputusan — tangga alert dari api terdekat asli,
-  // arah asap asli, status verifikasi titik aman, dan darurat.
+  // arah asap asli, status verifikasi titik aman, alasan rekomendasi
+  // titik utama + cadangan, dan darurat. Alasan yang sama disebut
+  // Rimba dalam bentuk kata.
   const rows: [string, string][] = [
     ['Tangga alert', ladderText],
     ['Arah asap', smokeText],
-    ['Status titik aman', safeStatus === 'verified' ? `${safeName} · terverifikasi tim${safeFacilities ? ` · ${safeFacilities}` : ''}` : safeStatus === 'loading' ? 'Mencari titik aman terverifikasi…' : 'Belum ada yang terverifikasi di sekitar'],
+    ['Status titik aman', safeStatus === 'verified' ? `${safeName} · terverifikasi tim${safeFacilities ? ` · ${safeFacilities}` : ''}` : safeStatus === 'loading' ? 'Menilai titik aman terverifikasi…' : safeStatus === 'blocked' ? 'Semua yang terverifikasi di jalur api/asap' : 'Belum ada yang terverifikasi di sekitar'],
+    ['Alasan pilihan', safeStatus === 'verified' ? safeReason : safeStatus === 'loading' ? 'Menilai kandidat melawan arah asap…' : safeStatus === 'blocked' ? `${blockedCount} titik terverifikasi gugur di jalur bahaya, hubungi 112` : 'Tidak ada kandidat terverifikasi'],
+    ['Cadangan', backupName ? `${backupName} · ${backupReason}` : safeStatus === 'verified' ? 'Tidak ada cadangan bebas jalur bahaya' : '—'],
     ['Darurat', 'Rute tertutup api? Berhenti, hubungi 112'],
   ];
   return (
@@ -1091,7 +1301,7 @@ function DetailRows({ ladderText, smokeText, safeStatus, safeName, safeFacilitie
       {rows.map(([k, v]) => (
         <View key={k} style={st.detailRow}>
           <Text style={st.detailKey}>{k}</Text>
-          <Text style={st.detailVal} numberOfLines={1}>{v}</Text>
+          <Text style={st.detailVal} numberOfLines={k === 'Alasan pilihan' || k === 'Cadangan' ? 2 : 1}>{v}</Text>
         </View>
       ))}
     </View>
