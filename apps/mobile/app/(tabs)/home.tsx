@@ -10,6 +10,7 @@ import { computeRisk, type RiskResult } from '../../src/risk';
 import { fetchSmokeSpread, type SmokeResult } from '../../src/smoke';
 import { fetchAlertAssess, type AlertResult } from '../../src/alert';
 import { C, F, FadeIn, BigBtn, Empty } from '../../src/elegan';
+import { aktifkanPush } from '../../src/push';
 
 const km = (n: number) => n.toFixed(1).replace('.', ',');
 
@@ -21,6 +22,7 @@ export default function Home() {
   const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
   const [why, setWhy] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [pushPesan, setPushPesan] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -97,6 +99,8 @@ export default function Home() {
             ) : null}
             <BigBtn label="Lihat peta api" icon="map" tone={level === 'critical' ? 'ghost' : undefined} onPress={() => router.push('/(tabs)/map' as any)} />
             <BigBtn label="Laporkan asap atau api" icon="camera" tone="ghost" onPress={() => router.push('/(tabs)/report' as any)} />
+            <BigBtn label="Aktifkan peringatan jarak jauh" icon="bell" tone="ghost" onPress={async () => setPushPesan((await aktifkanPush(place)).pesan)} />
+            {pushPesan ? <Text style={s.small}>{pushPesan}</Text> : null}
           </View></FadeIn>
         </>
       ) : null}
