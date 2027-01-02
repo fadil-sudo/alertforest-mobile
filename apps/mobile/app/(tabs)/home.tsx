@@ -99,8 +99,6 @@ export default function Home() {
             ) : null}
             <BigBtn label="Lihat peta api" icon="map" tone={level === 'critical' ? 'ghost' : undefined} onPress={() => router.push('/(tabs)/map' as any)} />
             <BigBtn label="Laporkan asap atau api" icon="camera" tone="ghost" onPress={() => router.push('/(tabs)/report' as any)} />
-            <BigBtn label="Aktifkan peringatan jarak jauh" icon="bell" tone="ghost" onPress={async () => setPushPesan((await aktifkanPush(place)).pesan)} />
-            {pushPesan ? <Text style={s.small}>{pushPesan}</Text> : null}
           </View></FadeIn>
         </>
       ) : null}
