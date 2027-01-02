@@ -21,7 +21,7 @@ export async function aktifkanPush(place: UserPlace): Promise<{ state: PushState
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('peringatan-api', {
         name: 'Peringatan api', importance: Notifications.AndroidImportance.MAX,
-        vibrationPattern: [0, 250, 250, 250], sound: 'default',
+        vibrationPattern: [0, 250, 250, 250],
       });
     }
     const izin = await Notifications.requestPermissionsAsync();
