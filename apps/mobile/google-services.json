@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "472712604365",
+    "project_id": "alertforest-8c5eb",
+    "storage_bucket": "alertforest-8c5eb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:472712604365:android:ac6b7dc8ecc1466e62d784",
+        "android_client_info": {
+          "package_name": "id.alertforest.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCaNosDZmHSDVI6IRxq2n9X4SyVbqKWasg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
