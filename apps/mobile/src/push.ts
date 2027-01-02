@@ -35,8 +35,8 @@ export async function aktifkanPush(place: UserPlace): Promise<{ state: PushState
     });
     if (!res.ok) return { state: 'gagal', pesan: 'Token belum tersimpan di server. Coba lagi nanti.' };
     return { state: 'aktif', pesan: 'Peringatan jarak jauh aktif untuk daerahmu.' };
-  } catch {
-    return { state: 'gagal', pesan: 'Push belum bisa diaktifkan di perangkat ini.' };
+  } catch (e: any) {
+    return { state: 'gagal', pesan: `Push belum bisa diaktifkan: ${e?.message ?? e}` };
   }
 }
 
