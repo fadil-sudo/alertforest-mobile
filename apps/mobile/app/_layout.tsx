@@ -7,6 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { LocaleProvider } from '../src/locale';
 import { loadSavedPlace, FALLBACK_PLACE } from '../src/location';
 import { fetchAlertAssess, type AlertResult } from '../src/alert';
+import { pasangPenanganPush, aktifkanPush } from '../src/push';
 
 const km = (n: number) => n.toFixed(1).replace('.', ',');
 
@@ -24,6 +25,11 @@ function DangerModal() {
   // true selama kejadian critical yang sama sudah pernah ditampilkan.
   const shownForIncident = useRef(false);
 
+  useEffect(() => pasangPenanganPush(() => router.push('/critical' as any)), []);
+  // Push otomatis: begitu aplikasi dibuka, izin diminta sekali dan token
+  // terdaftar sendiri, tanpa tombol. Lokasi tersimpan/manual dipakai;
+  // GPS tidak disentuh. Gagal diam, dicoba lagi pembukaan berikutnya.
+  useEffect(() => { aktifkanPush(loadSavedPlace() ?? FALLBACK_PLACE).catch(() => {}); }, []);
   useEffect(() => {
     let live = true;
     const cek = async () => {
